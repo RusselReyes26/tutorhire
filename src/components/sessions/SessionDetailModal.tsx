@@ -1,0 +1,132 @@
+import { Icon } from '@iconify/react'
+import type { SessionItem } from '@/utils/sessionDisplay'
+import { getElapsedLabel, getSessionSubjectMeta } from '@/utils/sessionDisplay'
+import { SessionJoinLink, SessionModeTag, SessionStatusBadge } from './SessionParts'
+
+interface SessionDetailModalProps {
+  session: SessionItem | null
+  elapsed?: string
+  open: boolean
+  onClose: () => void
+}
+
+export function SessionDetailModal({
+  session,
+  elapsed,
+  open,
+  onClose,
+}: SessionDetailModalProps) {
+  if (!session) return null
+
+  const meta = getSessionSubjectMeta(session.subject)
+  const liveElapsed =
+    elapsed ?? (session.startedAt ? getElapsedLabel(session.startedAt) : '')
+
+  return (
+    <div
+      className={`sess-modal-backdrop${open ? ' open' : ''}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+      role="presentation"
+    >
+      <div className="sess-modal-box" role="dialog" aria-modal="true" aria-label="Session details">
+        <div className="sess-modal-head">
+          <div className="sess-modal-head-left">
+            <div className="sess-subject-icon" style={{ background: meta.gradient, width: 48, height: 48 }}>
+              <Icon
+                icon={session.mode === 'Online' ? 'ph:video-camera-fill' : 'ph:map-pin-fill'}
+                style={{ color: meta.color, fontSize: 22 }}
+              />
+            </div>
+            <div>
+              <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--text-primary)' }}>
+                {session.subject}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }}>
+                with {session.tutor}
+              </div>
+            </div>
+          </div>
+          <button type="button" className="sess-modal-close" onClick={onClose} aria-label="Close">
+            <Icon icon="ph:x" width={20} />
+          </button>
+        </div>
+
+        <div className="sess-modal-badges">
+          <SessionStatusBadge status={session.status} />
+          <SessionModeTag mode={session.mode} />
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              padding: '4px 12px',
+              borderRadius: 8,
+              fontSize: 11,
+              fontWeight: 500,
+              background: 'var(--bg-hover)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <Icon icon="ph:timer" width={11} />
+            {session.duration} min
+          </span>
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 5,
+              padding: '4px 12px',
+              borderRadius: 8,
+              fontSize: 11,
+              fontWeight: 500,
+              background: 'var(--bg-hover)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <Icon icon="ph:calendar" width={11} />
+            {session.date} at {session.time}
+          </span>
+        </div>
+
+        <div className="sess-modal-section-label">Session Notes</div>
+        <p className="sess-modal-notes">{session.notes || 'No notes for this session.'}</p>
+
+        <div className="sess-modal-section-label">Location</div>
+        <div className="sess-modal-location">
+          <Icon
+            icon={session.mode === 'Online' ? 'ph:video-camera' : 'ph:map-pin'}
+            width={15}
+            style={{ color: 'var(--text-faint)' }}
+          />
+          {session.location || 'N/A'}
+        </div>
+
+        {session.status === 'completed' && (
+          <div className="sess-modal-summary">
+            <div className="sess-modal-section-label">Session Summary</div>
+            <div className="sess-modal-summary-grid">
+              <div className="sess-modal-summary-item">
+                <div className="sess-modal-summary-label">Duration</div>
+                <div className="sess-modal-summary-value">{session.duration} min</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {session.status === 'live' && (
+          <div className="sess-modal-live-box" style={{ marginTop: 20 }}>
+            <div className="sess-live-dot" style={{ margin: '0 auto 10px' }} />
+            <div className="sess-modal-live-title">Session is Live</div>
+            <div className="sess-modal-live-elapsed">{liveElapsed}</div>
+            <SessionJoinLink sessionId={session.id} className="sess-action-btn join">
+              <Icon icon="ph:video-camera-fill" width={14} />
+              Join Now
+            </SessionJoinLink>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

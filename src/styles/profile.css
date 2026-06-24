@@ -1,0 +1,802 @@
+/* My Profile — student shell */
+
+.student-shell .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.student-shell {
+  --bg-inset: rgba(0, 0, 0, 0.2);
+  --tab-active-border: #06b6d4;
+  --tab-active-bg: rgba(6, 182, 212, 0.06);
+  --free-bg: rgba(113, 113, 122, 0.1);
+  --free-text: #71717a;
+  --danger-bg: rgba(244, 63, 94, 0.08);
+  --danger-border: rgba(244, 63, 94, 0.15);
+  --danger-text: #f43f5e;
+  --success-bg: rgba(16, 185, 129, 0.08);
+  --success-border: rgba(16, 185, 129, 0.15);
+  --success-text: #10b981;
+  --info-bg: rgba(6, 182, 212, 0.08);
+  --info-border: rgba(6, 182, 212, 0.15);
+  --info-text: #06b6d4;
+  --tutor-connected-bg: rgba(6, 182, 212, 0.06);
+  --tutor-connected-border: rgba(6, 182, 212, 0.12);
+  --pro-grad: linear-gradient(135deg, #8b5cf6, #06b6d4);
+  --pro-glow: rgba(139, 92, 246, 0.2);
+}
+
+.student-shell[data-theme='light'] {
+  --bg-inset: rgba(0, 0, 0, 0.03);
+  --tab-active-border: #0891b2;
+  --tab-active-bg: rgba(6, 182, 212, 0.06);
+  --free-bg: rgba(100, 116, 139, 0.08);
+  --free-text: #64748b;
+  --danger-bg: rgba(225, 29, 72, 0.05);
+  --danger-border: rgba(225, 29, 72, 0.12);
+  --danger-text: #e11d48;
+  --success-bg: rgba(5, 150, 105, 0.06);
+  --success-border: rgba(5, 150, 105, 0.12);
+  --success-text: #059669;
+  --info-bg: rgba(8, 145, 178, 0.06);
+  --info-border: rgba(8, 145, 178, 0.12);
+  --info-text: #0891b2;
+  --tutor-connected-bg: rgba(8, 145, 178, 0.04);
+  --tutor-connected-border: rgba(8, 145, 178, 0.1);
+  --pro-grad: linear-gradient(135deg, #7c3aed, #0891b2);
+  --pro-glow: rgba(124, 58, 237, 0.15);
+}
+
+@keyframes profileFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.student-shell .profile-fade-in {
+  opacity: 0;
+  animation: profileFadeInUp 0.5s ease forwards;
+}
+
+.student-shell .profile-fd1 { animation-delay: 0.05s; }
+.student-shell .profile-fd2 { animation-delay: 0.1s; }
+.student-shell .profile-fd3 { animation-delay: 0.15s; }
+.student-shell .profile-fd4 { animation-delay: 0.2s; }
+
+.student-shell .profile-page-header {
+  margin-bottom: 24px;
+}
+
+.student-shell .profile-page-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 500;
+}
+
+.student-shell .profile-page-breadcrumb-muted {
+  color: var(--text-faint);
+  text-decoration: none;
+}
+
+.student-shell .profile-page-breadcrumb-muted:hover {
+  color: var(--text-tertiary);
+}
+
+.student-shell .profile-page-breadcrumb-active {
+  color: #06b6d4;
+}
+
+.student-shell .profile-page-title {
+  font-size: calc(28px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.student-shell .profile-page-subtitle {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  margin-top: 4px;
+}
+
+.student-shell .profile-section-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  transition: all 0.3s ease;
+}
+
+.student-shell .profile-header-card {
+  padding: 28px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.student-shell .profile-header-banner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 80px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(139, 92, 246, 0.1));
+}
+
+.student-shell .profile-header-body {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.student-shell .profile-avatar-wrap {
+  position: relative;
+  margin-top: 30px;
+}
+
+.student-shell .profile-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #06b6d4, #3b82f6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(28px * var(--student-fs-scale, 1));
+  font-weight: 700;
+  color: #fff;
+  border: 3px solid var(--bg-card);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.student-shell .profile-avatar-btn {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 2px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: var(--card-shadow);
+}
+
+.student-shell .profile-avatar-btn:hover {
+  border-color: var(--border-hover);
+  transform: scale(1.1);
+}
+
+.student-shell .profile-header-info {
+  flex: 1;
+  min-width: 200px;
+  padding-bottom: 4px;
+}
+
+.student-shell .profile-header-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.student-shell .profile-header-name {
+  font-size: calc(22px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.student-shell .profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  background: var(--free-bg);
+  color: var(--free-text);
+}
+
+.student-shell .profile-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.student-shell .profile-header-meta-item {
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.student-shell .profile-header-actions {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.student-shell .profile-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: 24px;
+  overflow-x: auto;
+}
+
+.student-shell .profile-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.student-shell .profile-tab-btn:hover {
+  color: var(--text-tertiary);
+}
+
+.student-shell .profile-tab-btn.active {
+  color: var(--text-primary);
+  border-bottom-color: var(--tab-active-border);
+  background: var(--tab-active-bg);
+}
+
+.student-shell .profile-input {
+  background: var(--bg-input);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: var(--text-primary);
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-family: inherit;
+  outline: none;
+  transition: all 0.3s ease;
+  width: 100%;
+}
+
+.student-shell .profile-input:focus {
+  border-color: rgba(6, 182, 212, 0.4);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.08);
+}
+
+.student-shell .profile-input::placeholder {
+  color: var(--text-faint);
+}
+
+.student-shell .profile-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.student-shell select.profile-input {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2371717a' viewBox='0 0 256 256'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+.student-shell select.profile-input option {
+  background: var(--bg-body);
+  color: var(--text-primary);
+}
+
+.student-shell textarea.profile-input {
+  resize: vertical;
+  min-height: 80px;
+}
+
+.student-shell .profile-label {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.student-shell .profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.student-shell .profile-grid-span-2 {
+  grid-column: span 2;
+}
+
+.student-shell .profile-card-title {
+  font-size: calc(15px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.student-shell .profile-card-title-tight {
+  margin-bottom: 18px;
+}
+
+.student-shell .profile-card-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.student-shell .profile-card-subtitle {
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  margin-bottom: 18px;
+  margin-top: -14px;
+}
+
+.student-shell .profile-edit-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.student-shell .profile-security-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.student-shell .profile-security-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--bg-inset);
+  border-radius: 10px;
+}
+
+.student-shell .profile-security-item-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.student-shell .profile-security-label {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.student-shell .profile-security-value {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+}
+
+.student-shell .profile-verified {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: #10b981;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.student-shell .profile-toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.student-shell .profile-toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.student-shell .profile-toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--border-medium, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.student-shell .profile-toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  top: 3px;
+  left: 3px;
+  transition: all 0.3s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.student-shell .profile-toggle-switch input:checked + .profile-toggle-slider {
+  background: #06b6d4;
+}
+
+.student-shell .profile-toggle-switch input:checked + .profile-toggle-slider::before {
+  transform: translateX(20px);
+}
+
+.student-shell .profile-notif-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  gap: 16px;
+}
+
+.student-shell .profile-notif-label {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.student-shell .profile-notif-desc {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+.student-shell .profile-notif-toggles {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.student-shell .profile-notif-channel {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  min-width: 40px;
+}
+
+.student-shell .profile-learning-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.student-shell .profile-learning-stat {
+  padding: 20px;
+  text-align: center;
+}
+
+.student-shell .profile-learning-stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px;
+}
+
+.student-shell .profile-learning-stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: calc(22px * var(--student-fs-scale, 1));
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.student-shell .profile-learning-stat-label {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.student-shell .profile-subject-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.student-shell .profile-subject-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.student-shell .profile-subject-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.student-shell .profile-subject-name {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.student-shell .profile-subject-meta {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  margin-left: 8px;
+}
+
+.student-shell .profile-subject-bar-track {
+  height: 6px;
+  background: var(--border-subtle);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.student-shell .profile-subject-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s ease;
+}
+
+.student-shell .profile-subject-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: calc(14px * var(--student-fs-scale, 1));
+  font-weight: 700;
+  min-width: 40px;
+  text-align: right;
+}
+
+.student-shell .profile-tutor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.student-shell .profile-tutor-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--tutor-connected-border);
+  background: var(--tutor-connected-bg);
+  transition: all 0.25s ease;
+}
+
+.student-shell .profile-tutor-card:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-hover);
+}
+
+.student-shell .profile-tutor-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(15px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.student-shell .profile-tutor-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.student-shell .profile-tutor-name {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.student-shell .profile-tutor-meta {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.student-shell .profile-tutor-rating {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+  color: #f59e0b;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+}
+
+.student-shell .profile-info-box {
+  margin-top: 18px;
+  padding: 16px 20px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: var(--info-text);
+}
+
+.student-shell .profile-info-box a {
+  color: #06b6d4;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.student-shell .profile-info-box a:hover {
+  text-decoration: underline;
+}
+
+.student-shell .profile-danger-card {
+  border-color: var(--danger-border);
+}
+
+.student-shell .profile-danger-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.student-shell .profile-danger-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  gap: 16px;
+}
+
+.student-shell .profile-danger-row.inset {
+  background: var(--bg-inset);
+}
+
+.student-shell .profile-danger-row.danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+.student-shell .profile-danger-title {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.student-shell .profile-danger-title.alert {
+  color: var(--danger-text);
+}
+
+.student-shell .profile-danger-desc {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+.student-shell .profile-danger-note {
+  margin-top: 20px;
+  padding: 14px 18px;
+  background: var(--bg-inset);
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  line-height: 1.6;
+}
+
+.student-shell .profile-danger-note a {
+  color: #06b6d4;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.student-shell .profile-danger-note a:hover {
+  text-decoration: underline;
+}
+
+.student-shell .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  border-radius: 9px;
+  border: 1px solid var(--danger-border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.student-shell .btn-danger:hover {
+  background: rgba(244, 63, 94, 0.12);
+  border-color: rgba(244, 63, 94, 0.25);
+}
+
+@media (max-width: 900px) {
+  .student-shell .profile-grid,
+  .student-shell .profile-security-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-shell .profile-grid-span-2 {
+    grid-column: span 1;
+  }
+
+  .student-shell .profile-learning-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .student-shell .profile-grid,
+  .student-shell .profile-tutor-grid,
+  .student-shell .profile-security-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .student-shell .profile-learning-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .student-shell .profile-notif-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

@@ -1,0 +1,594 @@
+/* Find Tutors — elevated UI (student + parent shells) */
+
+.student-shell .find-tutors-breadcrumb,
+.parent-shell .find-tutors-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 500;
+}
+
+.student-shell .find-tutors-breadcrumb-muted,
+.parent-shell .find-tutors-breadcrumb-muted {
+  color: var(--text-faint);
+}
+
+.student-shell .find-tutors-breadcrumb-active,
+.parent-shell .find-tutors-breadcrumb-active {
+  color: #06b6d4;
+}
+
+.student-shell .find-tutors-header-row,
+.parent-shell .find-tutors-header-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.student-shell .find-tutors-subtitle,
+.parent-shell .find-tutors-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+}
+
+.student-shell .find-tutors-filters,
+.parent-shell .find-tutors-filters {
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.student-shell[data-theme='light'] .find-tutors-filters,
+.parent-shell[data-theme='light'] .find-tutors-filters {
+  background: rgba(15, 23, 42, 0.02);
+}
+
+.student-shell .find-tutors-filter-grid,
+.parent-shell .find-tutors-filter-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 14px;
+  align-items: end;
+}
+
+@media (max-width: 768px) {
+  .student-shell .find-tutors-filter-grid,
+  .parent-shell .find-tutors-filter-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .student-shell .find-tutors-filter-grid,
+  .parent-shell .find-tutors-filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.student-shell .find-tutors-field-label,
+.parent-shell .find-tutors-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.student-shell .find-tutors-field-label-row,
+.parent-shell .find-tutors-field-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.student-shell .find-tutors-rate-value,
+.parent-shell .find-tutors-rate-value {
+  color: #06b6d4;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.student-shell .find-tutors-input-wrap,
+.parent-shell .find-tutors-input-wrap {
+  position: relative;
+}
+
+.student-shell .find-tutors-input-icon,
+.parent-shell .find-tutors-input-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.student-shell .find-tutors-input,
+.parent-shell .find-tutors-input,
+.student-shell .find-tutors-select,
+.parent-shell .find-tutors-select {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  padding: 9px 14px;
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.student-shell .find-tutors-input.with-icon,
+.parent-shell .find-tutors-input.with-icon {
+  padding-left: 36px;
+}
+
+.student-shell .find-tutors-input::placeholder,
+.parent-shell .find-tutors-input::placeholder {
+  color: var(--text-faint);
+}
+
+.student-shell .find-tutors-input:focus,
+.parent-shell .find-tutors-input:focus,
+.student-shell .find-tutors-select:focus,
+.parent-shell .find-tutors-select:focus {
+  border-color: rgba(6, 182, 212, 0.4);
+  background: var(--bg-input-focus);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.08);
+}
+
+.student-shell .find-tutors-select,
+.parent-shell .find-tutors-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2371717a' viewBox='0 0 256 256'%3E%3Cpath d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+.student-shell .find-tutors-range,
+.parent-shell .find-tutors-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+.student-shell[data-theme='light'] .find-tutors-range,
+.parent-shell[data-theme='light'] .find-tutors-range {
+  background: #e2e8f0;
+}
+
+.student-shell .find-tutors-range::-webkit-slider-thumb,
+.parent-shell .find-tutors-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background: #06b6d4;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 3px solid var(--bg-body);
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.3);
+}
+
+.student-shell .find-tutors-range-labels,
+.parent-shell .find-tutors-range-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: calc(10px * var(--student-fs-scale, 1));
+  color: var(--text-ghost);
+}
+
+.student-shell .find-tutors-toolbar,
+.parent-shell .find-tutors-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.student-shell .find-tutors-result-count,
+.parent-shell .find-tutors-result-count {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  color: var(--text-muted);
+}
+
+.student-shell .find-tutors-result-count strong,
+.parent-shell .find-tutors-result-count strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.student-shell .find-tutors-result-note,
+.parent-shell .find-tutors-result-note {
+  margin-left: 6px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-ghost);
+}
+
+.student-shell .find-tutors-sort-group,
+.parent-shell .find-tutors-sort-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.student-shell .find-tutors-sort-btn,
+.parent-shell .find-tutors-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--bg-input);
+  color: var(--text-tertiary);
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.student-shell .find-tutors-sort-btn:hover,
+.parent-shell .find-tutors-sort-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+  background: var(--bg-hover);
+}
+
+.student-shell .find-tutors-sort-btn.active,
+.parent-shell .find-tutors-sort-btn.active {
+  color: #06b6d4;
+  border-color: rgba(6, 182, 212, 0.3);
+  background: rgba(6, 182, 212, 0.06);
+}
+
+.student-shell .find-tutors-grid,
+.parent-shell .find-tutors-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 1024px) {
+  .student-shell .find-tutors-grid,
+  .parent-shell .find-tutors-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .student-shell .find-tutors-grid,
+  .parent-shell .find-tutors-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.student-shell .find-tutor-card,
+.parent-shell .find-tutor-card {
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  transition: all 0.3s ease;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.student-shell[data-theme='light'] .find-tutor-card,
+.parent-shell[data-theme='light'] .find-tutor-card {
+  border-color: #e2e8f0;
+}
+
+.student-shell .find-tutor-card:hover,
+.parent-shell .find-tutor-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+  box-shadow: var(--card-shadow-hover);
+  transform: translateY(-2px);
+}
+
+.student-shell .find-tutor-card.is-dimmed,
+.parent-shell .find-tutor-card.is-dimmed {
+  opacity: 0.55;
+}
+
+.student-shell .find-tutor-card.is-dimmed:hover,
+.parent-shell .find-tutor-card.is-dimmed:hover {
+  transform: none;
+}
+
+.student-shell .find-tutor-card-body,
+.parent-shell .find-tutor-card-body {
+  padding: 22px 22px 0;
+  flex: 1;
+}
+
+.student-shell .find-tutor-card-header,
+.parent-shell .find-tutor-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.student-shell .find-tutor-card-identity,
+.parent-shell .find-tutor-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.student-shell .find-tutor-card-avatar,
+.parent-shell .find-tutor-card-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.student-shell .find-tutor-card-name,
+.parent-shell .find-tutor-card-name {
+  font-size: calc(14px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.student-shell .find-tutor-card-name:hover,
+.parent-shell .find-tutor-card-name:hover {
+  color: #06b6d4;
+}
+
+.student-shell .find-tutor-card-location,
+.parent-shell .find-tutor-card-location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+}
+
+.student-shell .find-tutor-status-badge,
+.parent-shell .find-tutor-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.student-shell .find-tutor-status-badge--verified,
+.parent-shell .find-tutor-status-badge--verified {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.student-shell .find-tutor-status-badge--pending,
+.parent-shell .find-tutor-status-badge--pending {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.student-shell .find-tutor-status-badge--unavailable,
+.parent-shell .find-tutor-status-badge--unavailable {
+  background: rgba(113, 113, 122, 0.1);
+  color: #71717a;
+}
+
+.student-shell .find-tutor-card-bio,
+.parent-shell .find-tutor-card-bio {
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 14px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.student-shell .find-tutor-subject-chips,
+.parent-shell .find-tutor-subject-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.student-shell .find-tutor-subject-chip,
+.parent-shell .find-tutor-subject-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  background: var(--bg-hover);
+  color: var(--text-tertiary);
+  border: 1px solid var(--border-subtle);
+}
+
+.student-shell .find-tutor-card-stats,
+.parent-shell .find-tutor-card-stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.student-shell .find-tutor-card-footer,
+.parent-shell .find-tutor-card-footer {
+  padding: 14px 22px;
+  background: rgba(255, 255, 255, 0.02);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.student-shell[data-theme='light'] .find-tutor-card-footer,
+.parent-shell[data-theme='light'] .find-tutor-card-footer {
+  background: rgba(15, 23, 42, 0.02);
+}
+
+.student-shell .find-tutor-card-rate,
+.parent-shell .find-tutor-card-rate {
+  font-size: calc(18px * var(--student-fs-scale, 1));
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.student-shell .find-tutor-card-rate-currency,
+.parent-shell .find-tutor-card-rate-currency {
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.student-shell .find-tutor-card-rate-unit,
+.parent-shell .find-tutor-card-rate-unit {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.student-shell .find-tutor-card-mode,
+.parent-shell .find-tutor-card-mode {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-muted);
+}
+
+.student-shell .find-tutor-book-btn,
+.parent-shell .find-tutor-book-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 20px;
+  min-width: 100px;
+  background: linear-gradient(135deg, #06b6d4, #0891b2);
+  color: #fff;
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  border-radius: 9px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  text-decoration: none;
+}
+
+.student-shell .find-tutor-book-btn:hover,
+.parent-shell .find-tutor-book-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(6, 182, 212, 0.3);
+  color: #fff;
+}
+
+.student-shell .find-tutor-card-unavailable-msg,
+.parent-shell .find-tutor-card-unavailable-msg {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-ghost);
+  text-align: right;
+  line-height: 1.4;
+}
+
+.student-shell .find-tutors-empty,
+.parent-shell .find-tutors-empty {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.student-shell .find-tutors-empty-icon,
+.parent-shell .find-tutors-empty-icon {
+  font-size: calc(48px * var(--student-fs-scale, 1));
+  color: var(--text-ghost);
+}
+
+.student-shell .find-tutors-empty-title,
+.parent-shell .find-tutors-empty-title {
+  margin-top: 16px;
+  font-size: calc(16px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.student-shell .find-tutors-empty-desc,
+.parent-shell .find-tutors-empty-desc {
+  margin: 6px auto 0;
+  max-width: 320px;
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+}
+
+.student-shell .find-tutors-reset-btn,
+.parent-shell .find-tutors-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  font-weight: 500;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.student-shell .find-tutors-reset-btn:hover,
+.parent-shell .find-tutors-reset-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-hover);
+  background: var(--bg-hover);
+}

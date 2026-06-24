@@ -1,0 +1,38 @@
+# Free scheduled automation — no Firebase Blaze / Cloud Scheduler required.
+# Add repo secret FIREBASE_SERVICE_ACCOUNT with the full JSON from
+# Firebase Console → Project settings → Service accounts → Generate new private key.
+name: Appointment automation
+
+on:
+  schedule:
+    # Every 15 minutes (UTC). Covers payment expiry, payment reminders, and session reminders.
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: appointment-automation
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install and build functions
+        run: |
+          npm ci --prefix functions
+          npm run build --prefix functions
+
+      - name: Run appointment automation
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+        run: node functions/lib/runAutomationCli.js

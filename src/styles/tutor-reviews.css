@@ -1,0 +1,219 @@
+/* Tutor profile reviews — student shell + shared */
+
+.student-shell .tutor-review-form-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.student-shell .tutor-review-form-wrap.compact {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.student-shell .tutor-review-form-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.student-shell .tutor-review-form-title {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.student-shell .tutor-review-form-subtitle {
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+}
+
+.student-shell .tutor-review-form-hint {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.student-shell .tutor-review-form-stars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.student-shell .tutor-review-star-btn {
+  background: none;
+  border: none;
+  font-size: calc(22px * var(--student-fs-scale, 1));
+  line-height: 1;
+  color: var(--text-ghost);
+  cursor: pointer;
+  padding: 0 2px;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.student-shell .tutor-review-star-btn.filled,
+.student-shell .tutor-review-star-btn:hover {
+  color: #f59e0b;
+}
+
+.student-shell .tutor-review-star-btn:hover {
+  transform: scale(1.1);
+}
+
+.student-shell .tutor-review-form-label {
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  margin-left: 4px;
+}
+
+.student-shell .tutor-review-form-error {
+  margin-bottom: 12px;
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: #f43f5e;
+}
+
+.student-shell .tutor-review-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.student-shell .tutor-review-student-summary {
+  margin-top: 8px;
+}
+
+.student-shell .tutor-review-student-stars {
+  color: #f59e0b;
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  letter-spacing: 1px;
+}
+
+.student-shell .tutor-review-student-comment {
+  margin-top: 6px;
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  color: var(--text-muted);
+  line-height: 1.5;
+  font-style: italic;
+}
+
+.student-shell .tutor-review-inline-stars {
+  color: #f59e0b;
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  letter-spacing: 0.5px;
+}
+
+.student-shell .profile-tutor-card-expanded {
+  grid-column: 1 / -1;
+  padding: 0 16px 14px;
+}
+
+.student-shell .profile-tutor-card-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tutor-reviews-count-badge {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  color: var(--text-faint);
+  background: var(--bg-inset, rgba(0, 0, 0, 0.06));
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.tutor-reviews-empty {
+  margin-top: 12px;
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+
+.tutor-reviews-list {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tutor-review-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default, #e2e8f0);
+  background: var(--bg-inset, rgba(0, 0, 0, 0.03));
+}
+
+.tutor-review-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tutor-review-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tutor-review-card-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(59, 130, 246, 0.15));
+  color: #06b6d4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(12px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.tutor-review-card-name {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  font-weight: 600;
+  color: var(--text-primary, #0f172a);
+}
+
+.tutor-review-card-meta {
+  font-size: calc(11px * var(--student-fs-scale, 1));
+  color: var(--text-faint, #94a3b8);
+  margin-top: 2px;
+}
+
+.tutor-review-card-stars {
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+
+.tutor-review-card-comment {
+  margin-top: 10px;
+  font-size: calc(13px * var(--student-fs-scale, 1));
+  color: var(--text-muted, #64748b);
+  line-height: 1.6;
+}
+
+.student-shell .tutor-review-card {
+  border-color: var(--border-default);
+  background: var(--bg-inset);
+}
+
+.parent-shell .tutor-review-card {
+  border-color: var(--border-default);
+  background: var(--bg-inset);
+}
+
+.tutor-shell .tutor-review-card {
+  border-color: var(--border-default);
+  background: var(--bg-inset);
+}

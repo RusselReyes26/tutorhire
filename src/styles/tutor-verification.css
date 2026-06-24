@@ -1,0 +1,587 @@
+/* Tutor verification tab — scoped under tutor shell */
+
+.tutor-shell {
+  --verified-bg: rgba(5, 150, 105, 0.08);
+  --verified-border: rgba(5, 150, 105, 0.15);
+  --verified-text: #059669;
+  --pending-bg: rgba(217, 119, 6, 0.08);
+  --pending-border: rgba(217, 119, 6, 0.15);
+  --pending-text: #d97706;
+  --danger-bg-soft: rgba(244, 63, 94, 0.06);
+  --danger-border-soft: rgba(244, 63, 94, 0.12);
+  --info-bg: rgba(6, 182, 212, 0.06);
+  --info-border: rgba(6, 182, 212, 0.1);
+  --info-text: #06b6d4;
+}
+
+.tutor-shell[data-theme='light'] {
+  --verified-bg: rgba(5, 150, 105, 0.08);
+  --verified-border: rgba(5, 150, 105, 0.15);
+  --verified-text: #059669;
+  --pending-bg: rgba(217, 119, 6, 0.08);
+  --pending-border: rgba(217, 119, 6, 0.15);
+  --pending-text: #d97706;
+}
+
+.tutor-verification-page {
+  position: relative;
+  z-index: 1;
+}
+
+.tutor-verification-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.tutor-verification-breadcrumb a,
+.tutor-verification-breadcrumb a:visited {
+  color: var(--text-faint);
+  text-decoration: none;
+}
+
+.tutor-verification-breadcrumb a:hover {
+  color: var(--text-tertiary);
+}
+
+.tutor-verification-breadcrumb-active {
+  color: var(--info-text);
+}
+
+.tutor-verification-hero {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 36px 32px;
+  margin-bottom: 24px;
+  border: 1px solid var(--border-default);
+}
+
+.tutor-verification-hero.verified {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.12), rgba(6, 182, 212, 0.06), rgba(139, 92, 246, 0.04));
+  border-color: rgba(5, 150, 105, 0.18);
+}
+
+.tutor-verification-hero.pending {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.12), rgba(6, 182, 212, 0.05));
+  border-color: var(--pending-border);
+}
+
+.tutor-verification-hero.rejected {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.1), rgba(217, 119, 6, 0.05));
+  border-color: var(--danger-border-soft);
+}
+
+.tutor-verification-hero.apply {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(139, 92, 246, 0.06));
+  border-color: rgba(6, 182, 212, 0.15);
+}
+
+.tutor-verification-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.tutor-verification-hero.verified::before {
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(5, 150, 105, 0.1) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(6, 182, 212, 0.08) 0%, transparent 50%);
+}
+
+.tutor-verification-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.tutor-verification-seal {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #fff;
+  font-size: 32px;
+}
+
+.tutor-verification-seal.verified {
+  background: linear-gradient(135deg, #059669, #10b981);
+  box-shadow: 0 0 40px rgba(5, 150, 105, 0.3);
+}
+
+.tutor-verification-seal.pending {
+  background: linear-gradient(135deg, #d97706, #f59e0b);
+  box-shadow: 0 0 32px rgba(217, 119, 6, 0.25);
+}
+
+.tutor-verification-seal.rejected {
+  background: linear-gradient(135deg, #e11d48, #f43f5e);
+}
+
+.tutor-verification-seal.apply {
+  background: linear-gradient(135deg, #0891b2, #8b5cf6);
+}
+
+.tutor-verification-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.tutor-verification-badge.verified {
+  background: rgba(5, 150, 105, 0.12);
+  border: 1px solid rgba(5, 150, 105, 0.2);
+  color: var(--verified-text);
+}
+
+.tutor-verification-badge.pending {
+  background: var(--pending-bg);
+  border: 1px solid var(--pending-border);
+  color: var(--pending-text);
+}
+
+.tutor-verification-badge.rejected {
+  background: var(--danger-bg-soft);
+  border: 1px solid var(--danger-border-soft);
+  color: #f43f5e;
+}
+
+.tutor-verification-badge.apply {
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  color: var(--info-text);
+}
+
+.tutor-verification-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.tutor-verification-desc {
+  font-size: 13px;
+  color: var(--text-tertiary);
+  line-height: 1.6;
+  max-width: 560px;
+}
+
+.tutor-verification-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.tutor-verification-meta {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.tutor-verification-meta-label {
+  font-size: 10px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.tutor-verification-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.tutor-verification-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+
+.tutor-verification-section-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tutor-verification-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tutor-verification-section-body {
+  padding: 18px 22px;
+}
+
+.tutor-verification-docs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.tutor-verification-doc-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  transition: all 0.25s ease;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  font-family: inherit;
+  color: inherit;
+}
+
+.tutor-verification-doc-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-hover);
+}
+
+.tutor-verification-doc-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tutor-verification-doc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tutor-verification-doc-status.verified {
+  background: var(--verified-bg);
+  color: var(--verified-text);
+  border: 1px solid var(--verified-border);
+}
+
+.tutor-verification-doc-status.pending {
+  background: var(--pending-bg);
+  color: var(--pending-text);
+  border: 1px solid var(--pending-border);
+}
+
+.tutor-verification-benefits-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tutor-verification-benefit {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  transition: all 0.2s ease;
+}
+
+.tutor-verification-benefit.unlocked:hover {
+  border-color: var(--border-light);
+  background: var(--bg-hover);
+}
+
+.tutor-verification-benefit.locked {
+  opacity: 0.45;
+}
+
+.tutor-verification-benefit-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tutor-verification-timeline-item {
+  display: flex;
+  gap: 16px;
+  position: relative;
+  padding-bottom: 20px;
+}
+
+.tutor-verification-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.tutor-verification-timeline-line {
+  position: absolute;
+  left: 15px;
+  top: 36px;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-light);
+}
+
+.tutor-verification-timeline-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  font-size: 14px;
+}
+
+.tutor-verification-timeline-dot.completed {
+  background: rgba(5, 150, 105, 0.12);
+  border: 2px solid rgba(5, 150, 105, 0.25);
+  color: var(--verified-text);
+}
+
+.tutor-verification-timeline-dot.current {
+  background: rgba(6, 182, 212, 0.12);
+  border: 2px solid rgba(6, 182, 212, 0.3);
+  color: #06b6d4;
+}
+
+.tutor-verification-timeline-dot.pending {
+  background: var(--bg-hover);
+  border: 2px solid var(--border-light);
+  color: var(--text-ghost);
+}
+
+.tutor-verification-credential-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  padding: 28px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+}
+
+.tutor-verification-credential-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #059669, #06b6d4, #8b5cf6);
+}
+
+.tutor-verification-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tutor-verification-stats-divider {
+  height: 1px;
+  background: var(--border-subtle);
+  margin: 12px 0;
+}
+
+.tutor-verification-help-card {
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px dashed var(--border-medium);
+  background: var(--bg-hover);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+}
+
+.tutor-verification-help-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+}
+
+.tutor-verification-form-section {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 18px;
+}
+
+.tutor-verification-form-section h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+}
+
+.tutor-verification-field {
+  margin-bottom: 14px;
+}
+
+.tutor-verification-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.tutor-verification-field input,
+.tutor-verification-field select,
+.tutor-verification-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+}
+
+.tutor-verification-field input:focus,
+.tutor-verification-field select:focus,
+.tutor-verification-field textarea:focus {
+  outline: none;
+  border-color: rgba(6, 182, 212, 0.4);
+  background: var(--bg-input-focus);
+}
+
+.tutor-verification-form-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.tutor-verification-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--verified-text) 0%,
+    #34d399 25%,
+    var(--verified-text) 50%,
+    #34d399 75%,
+    var(--verified-text) 100%
+  );
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: tutor-verification-shimmer 4s linear infinite;
+}
+
+.tutor-topbar-verified-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--verified-border);
+  background: var(--verified-bg);
+}
+
+.tutor-topbar-verified-pill span {
+  font-size: 11px;
+  color: var(--verified-text);
+  font-weight: 600;
+}
+
+.tutor-topbar-verified-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--verified-text);
+}
+
+@keyframes tutor-verification-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  .tutor-verification-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tutor-verification-hero-inner {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .tutor-verification-actions {
+    justify-content: center;
+  }
+
+  .tutor-verification-meta {
+    text-align: center;
+  }
+
+  .tutor-verification-meta.hide-mobile {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .tutor-verification-docs-grid,
+  .tutor-verification-benefits-grid,
+  .tutor-verification-form-grid.two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .tutor-verification-hero {
+    padding: 24px 20px;
+  }
+}
+
+.tutor-verification-form-grid.two-col {
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (min-width: 641px) {
+  .tutor-verification-form-grid .span-2 {
+    grid-column: span 2;
+  }
+}
