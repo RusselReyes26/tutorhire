@@ -1,5 +1,6 @@
 export type FontSizeOption = 'small' | 'default' | 'medium' | 'large'
-export type ProfileVisibility = 'everyone' | 'tutors' | 'nobody'
+/** Tutors with a completed session, or hidden from all tutors. */
+export type ProfileVisibility = 'tutors' | 'nobody'
 
 export interface StudentAppSettings {
   fontSize: FontSizeOption
@@ -25,14 +26,22 @@ function settingsKey(uid: string) {
   return `${SETTINGS_KEY}-${uid}`
 }
 
+function normalizeProfileVisibility(value: unknown): ProfileVisibility {
+  // Legacy "everyone" behaved the same as tutors-with-sessions.
+  if (value === 'nobody') return 'nobody'
+  return 'tutors'
+}
+
 export function readStudentSettings(uid: string): StudentAppSettings {
   try {
     const raw = localStorage.getItem(settingsKey(uid))
     if (!raw) return { ...DEFAULT_STUDENT_SETTINGS }
-    const parsed = JSON.parse(raw) as Partial<StudentAppSettings>
+    const parsed = JSON.parse(raw) as Partial<StudentAppSettings> & {
+      profileVisibility?: string
+    }
     return {
       fontSize: parsed.fontSize ?? DEFAULT_STUDENT_SETTINGS.fontSize,
-      profileVisibility: parsed.profileVisibility ?? DEFAULT_STUDENT_SETTINGS.profileVisibility,
+      profileVisibility: normalizeProfileVisibility(parsed.profileVisibility),
       showProgressToTutors:
         parsed.showProgressToTutors ?? DEFAULT_STUDENT_SETTINGS.showProgressToTutors,
       showOnlineStatus: parsed.showOnlineStatus ?? DEFAULT_STUDENT_SETTINGS.showOnlineStatus,

@@ -9,15 +9,18 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   mapNotificationPreferences,
 } from '@/types/notificationPreferences'
+import { DEFAULT_STUDENT_GRADE } from '@/constants/studentGrades'
 import { auth } from './firebase'
 import { db } from './firebase'
-import { updateUserDisplayName } from './users'
+import { updateUserDisplayName, syncUserBirthdateForLinking } from './users'
 import {
   computeRequiresParentGuardian,
   computeRequiresTeenParentConsent,
   normalizeStudentBirthdate,
 } from '@/utils/studentSafety'
 import { formatRosarioAddress, resolveRosarioAddressParts } from '@/utils/rosarioAddress'
+import { normalizeContactNumberForSave } from '@/utils/contactNumber'
+import { formatPersonDisplayName, splitPersonDisplayName } from '@/utils/legalName'
 
 function birthYearFromBirthdate(birthdate: string): number | null {
   const normalized = normalizeStudentBirthdate(birthdate)
@@ -38,11 +41,10 @@ function notifStorageKey(uid: string): string {
   return `tutorhire-student-notif-${uid}`
 }
 
-function splitName(displayName: string): { firstName: string; lastName: string } {
-  const parts = displayName.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return { firstName: 'Student', lastName: '' }
-  if (parts.length === 1) return { firstName: parts[0], lastName: '' }
-  return { firstName: parts[0], lastName: parts.slice(1).join(' ') }
+function splitName(displayName: string): { firstName: string; middleName: string; lastName: string } {
+  const parts = splitPersonDisplayName(displayName)
+  if (!parts.firstName) return { firstName: 'Student', middleName: '', lastName: '' }
+  return parts
 }
 
 function toIsoString(value: unknown): string {
@@ -74,12 +76,13 @@ function mapStudentProfile(id: string, data: Record<string, unknown>): StudentPr
     uid: id,
     email: (data.email as string) ?? '',
     firstName: (data.firstName as string) ?? 'Student',
+    middleName: typeof data.middleName === 'string' ? data.middleName : '',
     lastName: (data.lastName as string) ?? '',
-    phone: typeof data.phone === 'string' ? data.phone.replace(/\D/g, '') : '',
+    phone: typeof data.phone === 'string' ? normalizeContactNumberForSave(data.phone) : '',
     address,
     barangay,
     addressLine,
-    grade: (data.grade as string) ?? 'Grade 10',
+    grade: (data.grade as string) ?? DEFAULT_STUDENT_GRADE,
     school: (data.school as string) ?? '',
     gender: (data.gender as string) ?? 'Prefer not to say',
     birthdate: (data.birthdate as string) ?? '',
@@ -103,18 +106,19 @@ function mapStudentProfile(id: string, data: Record<string, unknown>): StudentPr
 }
 
 function defaultStudentProfile(uid: string, email: string, displayName: string): StudentProfile {
-  const { firstName, lastName } = splitName(displayName)
+  const { firstName, middleName, lastName } = splitName(displayName)
   const now = new Date().toISOString()
   return {
     uid,
     email: email.trim().toLowerCase(),
     firstName,
+    middleName,
     lastName,
     phone: '',
     address: '',
     barangay: '',
     addressLine: '',
-    grade: 'Grade 10',
+    grade: DEFAULT_STUDENT_GRADE,
     school: '',
     gender: 'Prefer not to say',
     birthdate: '',
@@ -138,6 +142,7 @@ function readLegacyLocalProfile(uid: string): Partial<StudentProfile> | null {
     const data = JSON.parse(raw) as Record<string, unknown>
     return {
       firstName: data.firstName as string | undefined,
+      middleName: data.middleName as string | undefined,
       lastName: data.lastName as string | undefined,
       phone: data.phone as string | undefined,
       address: data.address as string | undefined,
@@ -170,6 +175,7 @@ function cacheStudentProfile(profile: StudentProfile): void {
       profileStorageKey(profile.uid),
       JSON.stringify({
         firstName: profile.firstName,
+        middleName: profile.middleName,
         lastName: profile.lastName,
         email: profile.email,
         phone: profile.phone,
@@ -259,6 +265,9 @@ export async function getStudentProfile(uid: string): Promise<StudentProfile | n
   if (!snapshot.exists()) return null
   const profile = mapStudentProfile(snapshot.id, snapshot.data())
   cacheStudentProfile(profile)
+  if (auth.currentUser?.uid === uid && profile.birthdate.trim()) {
+    void syncUserBirthdateForLinking(uid, profile.birthdate).catch(() => {})
+  }
   return profile
 }
 
@@ -269,6 +278,9 @@ export async function ensureStudentProfile(
   registration?: {
     birthdate: string
     parentConsentAcceptedAt?: string | null
+    firstName?: string
+    middleName?: string
+    lastName?: string
   },
 ): Promise<StudentProfile> {
   const ref = doc(db, COLLECTION, uid)
@@ -277,15 +289,27 @@ export async function ensureStudentProfile(
   if (snapshot.exists()) {
     const profile = mapStudentProfile(snapshot.id, snapshot.data())
     cacheStudentProfile(profile)
+    if (profile.birthdate.trim()) {
+      void syncUserBirthdateForLinking(uid, profile.birthdate).catch(() => {})
+    }
     return profile
   }
 
   const legacyProfile = readLegacyLocalProfile(uid)
   const legacyNotif = readLegacyLocalNotif(uid)
   const birthdate = registration?.birthdate ?? legacyProfile?.birthdate ?? ''
+  const fromParts =
+    registration?.firstName?.trim() || registration?.lastName?.trim()
+      ? {
+          firstName: registration.firstName?.trim() || 'Student',
+          middleName: registration.middleName?.trim() ?? '',
+          lastName: registration.lastName?.trim() ?? '',
+        }
+      : null
   const initial = {
     ...defaultStudentProfile(uid, email, displayName),
     ...legacyProfile,
+    ...(fromParts ?? {}),
     birthdate,
     birthYear: birthYearFromBirthdate(birthdate),
     requiresParentGuardian: computeRequiresParentGuardian(birthdate),
@@ -302,6 +326,10 @@ export async function ensureStudentProfile(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
+
+  if (birthdate.trim()) {
+    void syncUserBirthdateForLinking(uid, birthdate).catch(() => {})
+  }
 
   const created = await getStudentProfile(uid)
   return created ?? initial
@@ -370,7 +398,7 @@ export async function updateStudentProfile(
     ...input,
     phone:
       input.phone !== undefined
-        ? String(input.phone).replace(/\D/g, '').slice(0, 15)
+        ? normalizeContactNumberForSave(String(input.phone))
         : current.phone,
     birthdate: nextBirthdate,
     parentConsentAcceptedAt: nextConsentAt,
@@ -387,6 +415,7 @@ export async function updateStudentProfile(
     doc(db, COLLECTION, uid),
     {
       firstName: next.firstName,
+      middleName: next.middleName,
       lastName: next.lastName,
       phone: next.phone,
       address: next.address,
@@ -409,8 +438,10 @@ export async function updateStudentProfile(
     { merge: true },
   )
 
-  const displayName = `${next.firstName} ${next.lastName}`.trim() || current.firstName
+  const displayName =
+    formatPersonDisplayName(next.firstName, next.middleName, next.lastName) || current.firstName
   await updateUserDisplayName(uid, displayName)
+  await syncUserBirthdateForLinking(uid, next.birthdate)
   if (auth.currentUser?.uid === uid) {
     await updateProfile(auth.currentUser, { displayName })
   }
@@ -429,5 +460,8 @@ export async function updateStudentNotificationPreferences(
 }
 
 export function studentDisplayName(profile: StudentProfile): string {
-  return `${profile.firstName} ${profile.lastName}`.trim() || profile.firstName
+  return (
+    formatPersonDisplayName(profile.firstName, profile.middleName, profile.lastName) ||
+    profile.firstName
+  )
 }

@@ -21,8 +21,6 @@ export function ParentTopbar() {
     theme,
     toggleTheme,
     setMobileSidebarOpen,
-    sidebarCollapsed,
-    toggleSidebarCollapsed,
   } = useParentShell()
   const [search, setSearch] = useState('')
   const [themeSpinning, setThemeSpinning] = useState(false)
@@ -84,17 +82,6 @@ export function ParentTopbar() {
         >
           <Icon icon="ph:list" width={18} />
         </button>
-        {sidebarCollapsed && (
-          <button
-            type="button"
-            className="parent-desktop-expand-btn"
-            onClick={toggleSidebarCollapsed}
-            aria-label="Expand sidebar"
-            title="Expand sidebar"
-          >
-            <Icon icon="ph:sidebar-simple" width={18} style={{ transform: 'scaleX(-1)' }} />
-          </button>
-        )}
         <div className="parent-search-box">
           <Icon icon="ph:magnifying-glass" style={{ color: 'var(--text-faint)', fontSize: 16, flexShrink: 0 }} />
           <input

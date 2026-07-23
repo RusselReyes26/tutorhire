@@ -35,4 +35,11 @@ export interface AppUser extends SuspensionMeta, AccountBanMeta {
   workplaceTutorialVersion?: number | null
   /** In-app / email notification toggles (used by parent workplace). */
   notificationPreferences?: NotificationPreferences
+  /** When false, presence shows as offline to others. Defaults to true. */
+  showOnlineStatus?: boolean
+  /**
+   * YYYY-MM-DD on student accounts — used so parents can verify DOB when linking
+   * without reading the private students/{uid} profile.
+   */
+  birthdate?: string | null
 }

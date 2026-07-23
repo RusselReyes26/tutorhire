@@ -13,7 +13,7 @@ import { useStudentShellStats, type StudentShellStats } from '@/hooks/useStudent
 import { ensureStudentSettings, subscribeStudentSettings, updateStudentSettings, type StudentSettingsFirestore } from '@/services/studentSettings'
 import { ensureStudentProfile } from '@/services/students'
 import { syncStudentReviewIdentity } from '@/services/tutorProfileReviews'
-import { getUserProfile } from '@/services/users'
+import { getUserProfile, updateUserShowOnlineStatus } from '@/services/users'
 import {
   applyFontSize,
   DEFAULT_STUDENT_SETTINGS,
@@ -173,6 +173,12 @@ export function StudentShellProvider({ children }: { children: ReactNode }) {
       const previousShowRatings = settings.showRatings
       const next = await updateStudentSettings(profile.uid, appearancePatch)
       setSettings(next)
+
+      if (typeof patch.showOnlineStatus === 'boolean') {
+        void updateUserShowOnlineStatus(profile.uid, patch.showOnlineStatus).catch(() => {
+          showToast('Could not sync online status preference', 'ph:warning')
+        })
+      }
 
       if (
         typeof patch.showRatings === 'boolean' &&

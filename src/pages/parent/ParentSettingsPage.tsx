@@ -1,10 +1,11 @@
 import { Icon } from '@iconify/react'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ParentAccountDetailsSection } from '@/components/parent/ParentAccountDetailsSection'
 import { AccountSettingsSection } from '@/components/settings/AccountSettingsSection'
 import { LegalPoliciesSection } from '@/components/settings/LegalPoliciesSection'
 import { NotificationPreferencesSection } from '@/components/settings/NotificationPreferencesSection'
+import { PrivacySettingsSection } from '@/components/settings/PrivacySettingsSection'
 import { MyReportsSection } from '@/components/reports/MyReportsSection'
 import { SettingRow, SettingsSection } from '@/components/settings/SettingParts'
 import { useAuth } from '@/context/AuthContext'
@@ -12,7 +13,10 @@ import { useParentShell } from '@/context/ParentShellContext'
 import { SUPPORT_TICKET_SUCCESS_MESSAGE } from '@/constants/supportTickets'
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '@/types/notificationPreferences'
 import type { NotificationPreferences } from '@/types/notificationPreferences'
-import { updateUserNotificationPreferences } from '@/services/users'
+import {
+  updateUserNotificationPreferences,
+  updateUserShowOnlineStatus,
+} from '@/services/users'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import { replayWorkplaceTutorial } from '@/services/workplaceTutorial'
 import '@/styles/settings.css'
@@ -25,6 +29,14 @@ export function ParentSettingsPage() {
   const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences>(
     () => profile?.notificationPreferences ?? DEFAULT_NOTIFICATION_PREFERENCES,
   )
+  const [showOnlineStatus, setShowOnlineStatus] = useState(
+    () => profile?.showOnlineStatus !== false,
+  )
+
+  useEffect(() => {
+    if (!profile) return
+    setShowOnlineStatus(profile.showOnlineStatus !== false)
+  }, [profile])
 
   const updateNotifPrefs = useCallback(
     async (patch: Partial<NotificationPreferences>) => {
@@ -36,6 +48,23 @@ export function ParentSettingsPage() {
     },
     [profile, refreshProfile],
   )
+
+  function handleOnlineStatusChange(checked: boolean) {
+    if (!profile) return
+    setShowOnlineStatus(checked)
+    void updateUserShowOnlineStatus(profile.uid, checked)
+      .then(() => {
+        void refreshProfile()
+        showToast(
+          checked ? 'Online status visible' : 'Online status hidden',
+          'ph:broadcast',
+        )
+      })
+      .catch((err) => {
+        setShowOnlineStatus(!checked)
+        showToast(getFirebaseErrorMessage(err), 'ph:warning')
+      })
+  }
 
   function handleTicketSubmitted() {
     showToast(SUPPORT_TICKET_SUCCESS_MESSAGE, 'ph:ticket-fill')
@@ -76,6 +105,12 @@ export function ParentSettingsPage() {
           profile={profile}
           onUpdated={refreshProfile}
           onToast={showToast}
+        />
+
+        <PrivacySettingsSection
+          role="parent"
+          showOnlineStatus={showOnlineStatus}
+          onShowOnlineStatusChange={handleOnlineStatusChange}
         />
 
         <NotificationPreferencesSection

@@ -104,10 +104,12 @@ export function TutorStudentDetailPanel({
           <div className="tutor-stu-detail-label">Information</div>
           {student.canShowProfile ? (
             <>
-              <div className="tutor-stu-detail-row">
-                <span className="tutor-stu-detail-key">Grade Level</span>
-                <span className="tutor-stu-detail-val">{student.grade || '—'}</span>
-              </div>
+              {student.canShowProgress ? (
+                <div className="tutor-stu-detail-row">
+                  <span className="tutor-stu-detail-key">Grade Level</span>
+                  <span className="tutor-stu-detail-val">{student.grade || '—'}</span>
+                </div>
+              ) : null}
               <div className="tutor-stu-detail-row">
                 <span className="tutor-stu-detail-key">Subjects</span>
                 <span className="tutor-stu-detail-val">{subjectsLabel}</span>

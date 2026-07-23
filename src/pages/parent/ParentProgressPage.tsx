@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '@/components/ui/Card'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { ProgressRing } from '@/components/progress/ProgressRing'
+import { SubjectBreakdownPanel } from '@/components/progress/SubjectBreakdownPanel'
 import { useParentShell } from '@/context/ParentShellContext'
 import { useAnimatedCounter } from '@/hooks/useAnimatedCounter'
 import { listRatingsByRater } from '@/services/ratings'
@@ -13,7 +14,7 @@ import {
   buildStudentProgress,
   gradeColor,
   gradeLetter,
-  type SubjectProgress,
+  getSubjectAccent,
 } from '@/utils/progressData'
 import { getParentChildTheme } from '@/utils/parentChildTheme'
 import { getInitials } from '@/utils/studentUi'
@@ -36,66 +37,6 @@ function filterByStudent<T extends { studentId: string }>(
   studentId: string,
 ): T[] {
   return items.filter((item) => item.studentId === studentId)
-}
-
-function SubjectProgressCard({
-  subject,
-  animate,
-}: {
-  subject: SubjectProgress
-  animate: boolean
-}) {
-  const [barWidth, setBarWidth] = useState('0%')
-
-  useEffect(() => {
-    if (!animate) return
-    const t = setTimeout(() => setBarWidth(`${subject.pct}%`), 700)
-    return () => clearTimeout(t)
-  }, [animate, subject.pct])
-
-  const highScoreCount = subject.mastered.filter((t) => !t.endsWith('sessions completed')).length
-  const assignmentCount = subject.topics.filter((t) => !t.endsWith('sessions completed')).length
-
-  return (
-    <div className="progress-subject-item" style={{ ['--subject-accent' as string]: subject.color }}>
-      <div className="progress-subject-head">
-        <ProgressRing
-          percent={subject.pct}
-          size={52}
-          strokeWidth={5}
-          color={subject.color}
-          delay={600}
-          label={
-            <span className="progress-subject-pct-label" style={{ color: subject.color }}>
-              {subject.pct}%
-            </span>
-          }
-        />
-        <div style={{ minWidth: 0 }}>
-          <div className="progress-subject-name">{subject.name}</div>
-          <div className="progress-subject-meta">
-            {subject.metricLabel} · {subject.sessions} sessions · {subject.hrs}hrs
-          </div>
-        </div>
-      </div>
-      <div className="progress-bar-track">
-        <div
-          className="progress-bar-fill"
-          style={{ width: barWidth, background: subject.gradient }}
-        />
-      </div>
-      <div className="progress-subject-foot">
-        <span className="progress-subject-topics">
-          {assignmentCount > 0
-            ? `${highScoreCount}/${assignmentCount} scored ≥75%`
-            : 'No assignments yet'}
-        </span>
-        <span className="progress-subject-grade" style={{ color: subject.color }}>
-          {subject.grade !== null ? `Avg ${subject.grade}%` : '—'}
-        </span>
-      </div>
-    </div>
-  )
 }
 
 function GradeBarChart({
@@ -218,7 +159,8 @@ function OverviewView({
   const [chartHeights, setChartHeights] = useState<number[]>(bundles.map(() => 4))
 
   useEffect(() => {
-    const maxH = 112
+    // Leave room for % label + name + gaps inside the 200px chart area.
+    const maxH = 132
     const t = setTimeout(() => {
       setChartHeights(
         bundles.map((b) =>
@@ -302,6 +244,7 @@ function OverviewView({
                     strokeWidth={5}
                     color="#8b5cf6"
                     delay={300}
+                    living={false}
                     label={
                       <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: '#8b5cf6' }}>
                         {b.progress.hasAssignments ? `${b.progress.assignmentCompletionPct}%` : '—'}
@@ -317,6 +260,7 @@ function OverviewView({
                     strokeWidth={5}
                     color="#06b6d4"
                     delay={400}
+                    living={false}
                     label={
                       <span className="font-mono" style={{ fontSize: 11, fontWeight: 700, color: '#06b6d4' }}>
                         {b.progress.sessionActivityPct}%
@@ -375,15 +319,12 @@ function OverviewView({
         <div className="glass-card" style={{ padding: 24 }}>
           <div className="progress-card-title">
             <Icon icon="ph:chart-bar" style={{ color: '#06b6d4', fontSize: 16 }} />
-            Average Grade Comparison
+            Grade Overview
           </div>
           <div className="parent-progress-grade-compare">
             {bundles.map((b, i) => (
               <div key={b.student.uid} className="parent-progress-grade-compare-col">
-                <span
-                  className="font-mono"
-                  style={{ fontSize: 11, fontWeight: 600, color: b.color }}
-                >
+                <span className="parent-progress-grade-compare-pct font-mono" style={{ color: b.color }}>
                   {b.progress.avgGrade !== null ? `${b.progress.avgGrade}%` : '—'}
                 </span>
                 <div
@@ -393,7 +334,7 @@ function OverviewView({
                     background: `linear-gradient(180deg, ${b.color}, ${b.colorAlt})`,
                   }}
                 />
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>
+                <span className="parent-progress-grade-compare-name">
                   {b.student.displayName.split(' ')[0]}
                 </span>
               </div>
@@ -469,7 +410,7 @@ function OverviewView({
           <div className="progress-session-log">
             {recentSessions.map(({ child, session }) => {
               const sc = child.progress.subjects.find((x) => x.name === session.subject)
-              const color = sc?.color ?? '#71717a'
+              const color = sc?.color ?? getSubjectAccent(session.subject)
               return (
                 <div key={`${child.student.uid}-${session.id}`} className="progress-session-item">
                   <div
@@ -619,9 +560,12 @@ function ChildDetailView({
               <ProgressRing
                 percent={progress.hasAssignments ? progress.assignmentCompletionPct : 0}
                 size={132}
-                strokeWidth={10}
+                strokeWidth={11}
                 color="#8b5cf6"
+                gradient
+                gradientColors={['#a78bfa', '#7c3aed']}
                 delay={500}
+                living={false}
                 label={
                   <>
                     <div className="progress-overall-pct progress-dual-pct">
@@ -655,9 +599,12 @@ function ChildDetailView({
               <ProgressRing
                 percent={progress.sessionActivityPct}
                 size={132}
-                strokeWidth={10}
+                strokeWidth={11}
                 color="#06b6d4"
+                gradient
+                gradientColors={['#22d3ee', '#0891b2']}
                 delay={650}
+                living={false}
                 label={
                   <>
                     <div className="progress-overall-pct progress-dual-pct">
@@ -678,28 +625,22 @@ function ChildDetailView({
         </div>
       </div>
 
-      <div className="glass-card progress-subjects-card progress-panel" style={{ marginBottom: 24 }}>
-        <div className="progress-card-title">
-          <span className="progress-card-icon progress-card-icon--violet">
-            <Icon icon="ph:books" />
-          </span>
-          Subject breakdown
-        </div>
-        {progress.subjects.length === 0 ? (
-          <p style={{ fontSize: 13, color: 'var(--text-faint)' }}>
-            No subject activity yet. Book a session to get started.
-          </p>
-        ) : (
-          <div className="progress-subject-grid">
-            {progress.subjects.map((subject) => (
-              <SubjectProgressCard key={subject.name} subject={subject} animate={mounted} />
-            ))}
-          </div>
-        )}
-      </div>
-
       <div className="progress-sub-grid">
-        <div className="glass-card progress-section-card progress-panel">
+        <div className="glass-card progress-subjects-card progress-panel progress-equal-card">
+          <div className="progress-card-title">
+            <span className="progress-card-icon progress-card-icon--violet">
+              <Icon icon="ph:books" />
+            </span>
+            Subject breakdown
+          </div>
+          <SubjectBreakdownPanel
+            subjects={progress.subjects}
+            animate={mounted}
+            emptyMessage="No subject activity yet. Book a session to get started."
+          />
+        </div>
+
+        <div className="glass-card progress-section-card progress-panel progress-equal-card">
           <div className="progress-card-title progress-card-title-spread">
             <span className="progress-card-title-group">
               <span className="progress-card-icon progress-card-icon--amber">
@@ -711,74 +652,81 @@ function ChildDetailView({
               Avg: {progress.avgGrade !== null ? `${progress.avgGrade}%` : '—'}
             </span>
           </div>
-          <GradeBarChart grades={progress.gradeHistory} animate={mounted} />
-          <div className="progress-grade-list-divider">
-            <div className="progress-grade-list-label">Recent Grades</div>
-            {progress.gradeHistory.length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--text-faint)' }}>No grades recorded yet.</p>
-            ) : (
-              progress.gradeHistory.map((g) => {
-                const pct = Math.round((g.score / g.total) * 100)
-                const gColor = gradeColor(pct)
-                const letter = gradeLetter(pct)
-                const dotColor = subjectColorMap[g.subject] ?? '#71717a'
-                return (
-                  <div key={g.id} className="progress-grade-row">
-                    <div className="progress-grade-dot" style={{ background: dotColor }} />
-                    <div className="progress-grade-info">
-                      <div className="progress-grade-title">{g.title}</div>
-                      <div className="progress-grade-meta">
-                        {g.subject} · {g.date}
+          <div className="progress-equal-card-body">
+            <GradeBarChart grades={progress.gradeHistory} animate={mounted} />
+            <div className="progress-grade-list-divider">
+              <div className="progress-grade-list-label">Recent Grades</div>
+              {progress.gradeHistory.length === 0 ? (
+                <p style={{ fontSize: 13, color: 'var(--text-faint)' }}>No grades recorded yet.</p>
+              ) : (
+                progress.gradeHistory.map((g) => {
+                  const pct = Math.round((g.score / g.total) * 100)
+                  const gColor = gradeColor(pct)
+                  const letter = gradeLetter(pct)
+                  const dotColor = subjectColorMap[g.subject] ?? getSubjectAccent(g.subject)
+                  return (
+                    <div
+                      key={g.id}
+                      className="progress-grade-row"
+                      style={{ ['--dot-color' as string]: dotColor }}
+                    >
+                      <div
+                        className="progress-grade-dot"
+                        style={{ background: dotColor }}
+                      />
+                      <div className="progress-grade-info">
+                        <div className="progress-grade-title">{g.title}</div>
+                        <div className="progress-grade-meta">
+                          {g.subject} · {g.date}
+                        </div>
+                      </div>
+                      <div className="progress-grade-score-wrap">
+                        <span className="progress-grade-score" style={{ color: gColor }}>
+                          {g.score}/{g.total}
+                        </span>
+                        <span
+                          className="progress-grade-letter"
+                          style={{ background: `${gColor}18`, color: gColor }}
+                        >
+                          {letter}
+                        </span>
                       </div>
                     </div>
-                    <div className="progress-grade-score-wrap">
-                      <span className="progress-grade-score" style={{ color: gColor }}>
-                        {g.score}/{g.total}
-                      </span>
-                      <span
-                        className="progress-grade-letter"
-                        style={{ background: `${gColor}18`, color: gColor }}
-                      >
-                        {letter}
-                      </span>
-                    </div>
-                  </div>
-                )
-              })
-            )}
+                  )
+                })
+              )}
+            </div>
           </div>
         </div>
+      </div>
 
-        <div className="glass-card progress-section-card progress-panel">
-          <div className="progress-card-title progress-card-title-spread">
-            <span className="progress-card-title-group">
-              <span className="progress-card-icon progress-card-icon--cyan">
-                <Icon icon="ph:clock-countdown" />
-              </span>
-              Recent Sessions
+      <div className="glass-card progress-section-card progress-panel" style={{ marginBottom: 24 }}>
+        <div className="progress-card-title progress-card-title-spread">
+          <span className="progress-card-title-group">
+            <span className="progress-card-icon progress-card-icon--cyan">
+              <Icon icon="ph:clock-countdown" />
             </span>
-            <Link to="/parent/appointments" className="progress-view-all">
-              View All →
-            </Link>
-          </div>
-          <div className="progress-session-log">
-            {progress.recentSessions.length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--text-faint)' }}>No completed sessions yet.</p>
-            ) : (
-              progress.recentSessions.map((s) => {
-                const sColor = subjectColorMap[s.subject] ?? '#71717a'
-                return (
-                  <div key={s.id} className="progress-session-item">
-                    <div
-                      className="progress-session-icon"
-                      style={{ background: `${sColor}15` }}
-                    >
-                      <Icon icon="ph:video-camera-fill" style={{ color: sColor, fontSize: 16 }} />
-                    </div>
-                    <div className="progress-session-info">
-                      <div className="progress-session-subject">{s.subject}</div>
-                      <div className="progress-session-meta">
-                        <span>{s.tutor}</span>
+            Recent Sessions
+          </span>
+          <Link to="/parent/appointments" className="progress-view-all">
+            View All →
+          </Link>
+        </div>
+        <div className="progress-session-log">
+          {progress.recentSessions.length === 0 ? (
+            <p style={{ fontSize: 13, color: 'var(--text-faint)' }}>No completed sessions yet.</p>
+          ) : (
+            progress.recentSessions.map((s) => {
+              const sColor = subjectColorMap[s.subject] ?? getSubjectAccent(s.subject)
+              return (
+                <div key={s.id} className="progress-session-item">
+                  <div className="progress-session-icon" style={{ background: `${sColor}15` }}>
+                    <Icon icon="ph:video-camera-fill" style={{ color: sColor, fontSize: 16 }} />
+                  </div>
+                  <div className="progress-session-info">
+                    <div className="progress-session-subject">{s.subject}</div>
+                    <div className="progress-session-meta">
+                      <span>{s.tutor}</span>
                         <span style={{ color: 'var(--text-ghost)' }}>·</span>
                         <span>
                           {s.date} · {s.time}
@@ -804,7 +752,6 @@ function ChildDetailView({
             )}
           </div>
         </div>
-      </div>
     </>
   )
 }

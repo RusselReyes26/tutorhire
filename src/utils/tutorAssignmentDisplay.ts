@@ -100,10 +100,11 @@ export function matchesTutorTab(group: AssignmentGroup, tab: TutorAssignmentTab)
 }
 
 export function countTutorAssignmentStats(assignments: Assignment[]) {
-  return assignments.reduce(
-    (counts, assignment) => {
+  const groups = groupTutorAssignments(assignments)
+  return groups.reduce(
+    (counts, group) => {
       counts.total += 1
-      const status = getEffectiveAssignmentStatus(assignment)
+      const status = getGroupStatus(group)
       if (status === 'graded') counts.graded += 1
       else if (status === 'submitted') counts.submitted += 1
       else counts.pending += 1

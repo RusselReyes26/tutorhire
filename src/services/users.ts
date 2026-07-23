@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore'
+import { doc, getDoc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
 import type { AppUser, UserRole } from '@/types'
 import type { NotificationPreferences } from '@/types/notificationPreferences'
 import {
@@ -60,6 +60,9 @@ export function mapUserProfile(uid: string, data: Record<string, unknown>): AppU
         ? data.workplaceTutorialVersion
         : null,
     notificationPreferences: mapNotificationPreferences(data.notificationPreferences),
+    showOnlineStatus: data.showOnlineStatus !== false,
+    birthdate:
+      typeof data.birthdate === 'string' && data.birthdate.trim() ? data.birthdate.trim() : null,
   }
 }
 
@@ -104,6 +107,7 @@ export async function createUserProfile(
 
     workplaceTutorialCompletedAt: null,
     workplaceTutorialVersion: null,
+    showOnlineStatus: true,
   }
 
   await setDoc(doc(db, 'users', uid), profile)
@@ -184,4 +188,53 @@ export async function updateUserNotificationPreferences(
     { merge: true },
   )
   return next
+}
+
+export async function updateUserShowOnlineStatus(
+  uid: string,
+  showOnlineStatus: boolean,
+): Promise<boolean> {
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      showOnlineStatus,
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true },
+  )
+  return showOnlineStatus
+}
+
+/** Keep a linkable DOB on users/{uid} so verified parents can match without reading students/. */
+export async function syncUserBirthdateForLinking(
+  uid: string,
+  birthdate: string | null | undefined,
+): Promise<void> {
+  const normalized = typeof birthdate === 'string' ? birthdate.trim() : ''
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      birthdate: normalized || null,
+      updatedAt: new Date().toISOString(),
+    },
+    { merge: true },
+  )
+}
+
+/** Read-only listener — used so chats respect another user's online-status preference. */
+export function subscribeUserOnlineSharing(
+  uid: string,
+  onChange: (sharing: boolean) => void,
+): () => void {
+  return onSnapshot(
+    doc(db, 'users', uid),
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        onChange(true)
+        return
+      }
+      onChange(snapshot.data()?.showOnlineStatus !== false)
+    },
+    () => onChange(true),
+  )
 }

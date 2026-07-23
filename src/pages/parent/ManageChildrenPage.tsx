@@ -6,6 +6,7 @@ import {
   type ParentStudentCardData,
 } from '@/components/parent/ParentStudentCard'
 import { ParentChildAddressForm } from '@/components/parent/ParentChildAddressForm'
+import { ParentRelationshipBadge } from '@/components/parent/ParentRelationshipBadge'
 import {
   UnlinkStudentModal,
   type UnlinkStudentTarget,
@@ -30,6 +31,11 @@ import { getParentChildTheme } from '@/utils/parentChildTheme'
 import { getInitials } from '@/utils/studentUi'
 import { LegalPolicyModal } from '@/components/legal/LegalPolicyModal'
 import { PARENT_LINK_RESPONSIBILITY_LABEL } from '@/constants/platformLegal'
+import {
+  getParentStudentRelationshipOption,
+  PARENT_STUDENT_RELATIONSHIP_OPTIONS,
+  type ParentStudentRelationship,
+} from '@/constants/parentStudentRelationship'
 import { isParentVerified } from '@/utils/parentVerification'
 import '@/styles/parent-children.css'
 
@@ -73,6 +79,7 @@ export function ManageChildrenPage() {
   const [ratingsByUid, setRatingsByUid] = useState<Record<string, number[]>>({})
   const [email, setEmail] = useState('')
   const [birthdate, setBirthdate] = useState('')
+  const [relationship, setRelationship] = useState<ParentStudentRelationship | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [linkError, setLinkError] = useState('')
@@ -161,6 +168,7 @@ export function ManageChildrenPage() {
         uid: student.uid,
         displayName: student.displayName,
         email: student.email,
+        relationship: student.relationship,
         gradeLabel: profile?.grade ?? '',
         school: profile?.school ?? '',
         initials: getInitials(student.displayName),
@@ -232,6 +240,11 @@ export function ManageChildrenPage() {
     const trimmed = email.trim()
     setLinkError('')
 
+    if (!relationship) {
+      showLinkError('Select your relationship to this student first.')
+      return
+    }
+
     if (!trimmed) {
       showLinkError('Please enter an email address.')
       return
@@ -265,19 +278,20 @@ export function ManageChildrenPage() {
 
     setSubmitting(true)
     try {
-      const link = await linkStudentByEmail(profile.uid, trimmed, birthdate.trim())
+      const link = await linkStudentByEmail(profile.uid, trimmed, birthdate.trim(), relationship)
       setPendingLinks((current) =>
         [...current, link].sort((a, b) => a.studentDisplayName.localeCompare(b.studentDisplayName)),
       )
       setEmail('')
       setBirthdate('')
+      setRelationship(null)
       setLinkResponsibilityAccepted(false)
       showToast(
         `Link request sent to ${link.studentDisplayName}. They must confirm in Settings.`,
         'ph:paper-plane-tilt',
       )
     } catch (err) {
-      showLinkError(err instanceof Error ? err.message : getFirebaseErrorMessage(err))
+      showLinkError(getFirebaseErrorMessage(err))
     } finally {
       setSubmitting(false)
     }
@@ -395,7 +409,7 @@ export function ManageChildrenPage() {
             <div className="parent-children-link-title">Link a Student</div>
             <div className="parent-children-link-desc">
               {profile && isParentVerified(profile)
-                ? "Enter the student's email and birthdate. They must confirm the request in Settings."
+                ? 'Choose your relationship first, then enter their email and birthdate. They confirm in Settings.'
                 : 'Complete parent ID verification before you can send a link request.'}
             </div>
           </div>
@@ -423,67 +437,157 @@ export function ManageChildrenPage() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleLink} className="parent-children-link-row" style={{ flexWrap: 'wrap' }}>
-            <div
-              className={`parent-children-link-input${linkError ? ' error' : ''}${shakeInput ? ' parent-children-shake' : ''}`}
-              style={{ flex: '1 1 220px' }}
-            >
-              <Icon icon="ph:envelope-simple" style={{ color: 'var(--text-faint)', fontSize: 16 }} />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value)
-                  if (linkError) setLinkError('')
-                }}
-                placeholder="student@email.com"
-                autoComplete="off"
-              />
+          <form onSubmit={handleLink} className="parent-children-link-form">
+            <div className="parent-children-rel-step">
+              <div className="parent-children-rel-step-label">
+                <span className="parent-children-rel-step-num">1</span>
+                How are you related to this student?
+              </div>
+              <div className="parent-children-rel-grid" role="radiogroup" aria-label="Relationship">
+                {PARENT_STUDENT_RELATIONSHIP_OPTIONS.map((option) => {
+                  const selected = relationship === option.id
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className={`parent-children-rel-option${selected ? ' is-selected' : ''}`}
+                      style={
+                        selected
+                          ? {
+                              borderColor: option.color,
+                              background: option.tint,
+                              boxShadow: `0 0 0 3px ${option.tint}`,
+                            }
+                          : undefined
+                      }
+                      onClick={() => {
+                        setRelationship(option.id)
+                        if (linkError) setLinkError('')
+                      }}
+                    >
+                      <span
+                        className="parent-children-rel-option-icon"
+                        style={{ background: option.tint, color: option.color }}
+                      >
+                        <Icon icon={option.icon} width={16} />
+                      </span>
+                      <span className="parent-children-rel-option-label">{option.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
+
             <div
-              className={`parent-children-link-input${linkError ? ' error' : ''}`}
-              style={{ flex: '0 1 160px' }}
+              className={`parent-children-details-step${relationship ? ' is-open' : ''}`}
+              style={
+                relationship
+                  ? {
+                      borderColor: `${getParentStudentRelationshipOption(relationship).color}33`,
+                      background: getParentStudentRelationshipOption(relationship).tint,
+                    }
+                  : undefined
+              }
             >
-              <Icon icon="ph:cake" style={{ color: 'var(--text-faint)', fontSize: 16 }} />
-              <input
-                type="date"
-                value={birthdate}
-                onChange={(e) => {
-                  setBirthdate(e.target.value)
-                  if (linkError) setLinkError('')
-                }}
-                aria-label="Student birthdate"
-              />
+              <div className="parent-children-rel-step-label">
+                <span className="parent-children-rel-step-num">2</span>
+                {relationship
+                  ? `Student details · linking as ${getParentStudentRelationshipOption(relationship).label}`
+                  : 'Student details'}
+              </div>
+
+              {!relationship ? (
+                <p className="parent-children-details-hint">
+                  Select a relationship above to unlock email and birthdate.
+                </p>
+              ) : (
+                <>
+                  <div className="parent-children-link-row" style={{ flexWrap: 'wrap' }}>
+                    <div
+                      className={`parent-children-link-input${linkError ? ' error' : ''}${shakeInput ? ' parent-children-shake' : ''}`}
+                      style={{ flex: '1 1 220px' }}
+                    >
+                      <Icon icon="ph:envelope-simple" style={{ color: 'var(--text-faint)', fontSize: 16 }} />
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value)
+                          if (linkError) setLinkError('')
+                        }}
+                        placeholder="student@email.com"
+                        autoComplete="off"
+                      />
+                    </div>
+                    <div
+                      className={`parent-children-link-input${linkError ? ' error' : ''}`}
+                      style={{ flex: '0 1 160px' }}
+                    >
+                      <Icon icon="ph:cake" style={{ color: 'var(--text-faint)', fontSize: 16 }} />
+                      <input
+                        type="date"
+                        value={birthdate}
+                        onChange={(e) => {
+                          setBirthdate(e.target.value)
+                          if (linkError) setLinkError('')
+                        }}
+                        aria-label="Student birthdate"
+                      />
+                    </div>
+                  </div>
+
+                  <label className="parent-children-link-ack">
+                    <input
+                      type="checkbox"
+                      checked={linkResponsibilityAccepted}
+                      onChange={(e) => {
+                        setLinkResponsibilityAccepted(e.target.checked)
+                        if (linkError) setLinkError('')
+                      }}
+                    />
+                    <span>
+                      {PARENT_LINK_RESPONSIBILITY_LABEL}{' '}
+                      <button
+                        type="button"
+                        className="parent-link"
+                        style={{
+                          fontWeight: 600,
+                          textDecoration: 'underline',
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                          font: 'inherit',
+                        }}
+                        onClick={(e) => {
+                          e.preventDefault()
+                          e.stopPropagation()
+                          setEligibilityPolicyOpen(true)
+                        }}
+                      >
+                        Student eligibility policy
+                      </button>
+                    </span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="btn-primary parent-children-link-submit"
+                    style={{ height: 44 }}
+                  >
+                    <Icon
+                      icon={submitting ? 'ph:spinner' : 'ph:paper-plane-tilt'}
+                      width={14}
+                      className={submitting ? 'spin' : ''}
+                    />
+                    {submitting ? 'Sending...' : 'Send link request'}
+                  </button>
+                </>
+              )}
             </div>
-            <label className="parent-children-link-ack">
-              <input
-                type="checkbox"
-                checked={linkResponsibilityAccepted}
-                onChange={(e) => {
-                  setLinkResponsibilityAccepted(e.target.checked)
-                  if (linkError) setLinkError('')
-                }}
-              />
-              <span>
-                {PARENT_LINK_RESPONSIBILITY_LABEL}{' '}
-                <button
-                  type="button"
-                  className="parent-link"
-                  style={{ fontWeight: 600, textDecoration: 'underline', background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                    setEligibilityPolicyOpen(true)
-                  }}
-                >
-                  Student eligibility policy
-                </button>
-              </span>
-            </label>
-            <button type="submit" disabled={submitting} className="btn-primary" style={{ height: 44 }}>
-              <Icon icon={submitting ? 'ph:spinner' : 'ph:link-simple'} width={14} className={submitting ? 'spin' : ''} />
-              {submitting ? 'Sending...' : 'Send request'}
-            </button>
           </form>
         )}
         {linkError && (
@@ -495,28 +599,41 @@ export function ManageChildrenPage() {
       </div>
 
       {pendingLinks.length > 0 && (
-        <div className="glass-card" style={{ padding: 16, marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 10 }}>Pending link requests</div>
-          {pendingLinks.map((link) => (
-            <div
-              key={link.id}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 12,
-                padding: '10px 0',
-                borderBottom: '1px solid var(--border-light)',
-                fontSize: 13,
-              }}
-            >
-              <div>
-                <div style={{ fontWeight: 600 }}>{link.studentDisplayName}</div>
-                <div style={{ color: 'var(--text-muted)', fontSize: 12 }}>{link.studentEmail}</div>
+        <div className="glass-card parent-children-pending-card">
+          <div className="parent-children-pending-title">Pending link requests</div>
+          {pendingLinks.map((link) => {
+            const rel = getParentStudentRelationshipOption(link.relationship)
+            return (
+              <div key={link.id} className="parent-children-pending-row">
+                <div
+                  className="parent-children-pending-avatar"
+                  style={{ background: `linear-gradient(135deg, ${rel.color}, ${rel.color}99)` }}
+                >
+                  <Icon icon={rel.icon} width={16} />
+                </div>
+                <div className="parent-children-pending-body">
+                  <div className="parent-children-pending-name-row">
+                    <span className="parent-children-pending-name">{link.studentDisplayName}</span>
+                    <ParentRelationshipBadge relationship={link.relationship} />
+                  </div>
+                  <div className="parent-children-pending-meta">{link.studentEmail}</div>
+                  {link.createdAt ? (
+                    <div className="parent-children-pending-sent">
+                      Sent{' '}
+                      {new Date(link.createdAt).toLocaleString('en-PH', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+                <span className="parent-children-pending-status">Awaiting confirmation</span>
               </div>
-              <span style={{ fontSize: 12, color: '#f59e0b' }}>Awaiting student confirmation</span>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 

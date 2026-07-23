@@ -6,6 +6,7 @@ import { getStudentSettings } from './studentSettings'
 export interface TutorVisibleStudentProfile {
   uid: string
   firstName: string
+  middleName: string
   lastName: string
   grade: string
   school: string
@@ -13,7 +14,7 @@ export interface TutorVisibleStudentProfile {
 }
 
 function visibilityAllowsTutor(visibility: ProfileVisibility): boolean {
-  return visibility === 'everyone' || visibility === 'tutors'
+  return visibility === 'tutors'
 }
 
 export async function tutorHasCompletedSessionWith(
@@ -56,6 +57,7 @@ export async function getStudentProfileForTutor(
   return {
     uid: profile.uid,
     firstName: profile.firstName,
+    middleName: profile.middleName,
     lastName: profile.lastName,
     grade: canProgress ? profile.grade : '',
     school: profile.school,
@@ -66,7 +68,7 @@ export async function getStudentProfileForTutor(
 export async function getStudentProgressSummaryForTutor(
   tutorId: string,
   studentId: string,
-): Promise<{ grade: string; school: string } | null> {
+): Promise<{ grade: string } | null> {
   const [canViewProfile, canViewProgress] = await Promise.all([
     canTutorViewStudentProfile(tutorId, studentId),
     canTutorViewStudentProgress(studentId),
@@ -76,5 +78,5 @@ export async function getStudentProgressSummaryForTutor(
   const profile = await getStudentProfile(studentId)
   if (!profile) return null
 
-  return { grade: profile.grade, school: profile.school }
+  return { grade: profile.grade }
 }

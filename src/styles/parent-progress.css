@@ -185,25 +185,51 @@
 
 .parent-shell .parent-progress-grade-compare {
   display: flex;
-  align-items: flex-end;
-  gap: 0;
-  height: 140px;
-  padding-bottom: 28px;
+  align-items: stretch;
+  gap: 12px;
+  height: 200px;
+  margin-top: 4px;
+  padding-top: 8px;
+  padding-bottom: 4px;
+  box-sizing: border-box;
 }
 
 .parent-shell .parent-progress-grade-compare-col {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
+}
+
+.parent-shell .parent-progress-grade-compare-pct {
+  flex-shrink: 0;
+  line-height: 1.2;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .parent-shell .parent-progress-grade-compare-bar {
   width: 100%;
   max-width: 48px;
+  flex-shrink: 0;
   border-radius: 6px 6px 0 0;
   transition: height 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.parent-shell .parent-progress-grade-compare-name {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
 }
 
 .parent-shell .parent-progress-child-header {

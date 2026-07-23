@@ -14,17 +14,23 @@ import {
   type Timestamp,
 } from 'firebase/firestore'
 import type { AppUser } from '@/types'
+import {
+  isParentStudentRelationship,
+  type ParentStudentRelationship,
+} from '@/constants/parentStudentRelationship'
 import type { ParentStudentLink, ParentStudentLinkStatus } from '@/types/parentStudentLink'
 import { isParentVerified } from '@/utils/parentVerification'
 import { parentStudentLinkDocId } from '@/utils/parentStudentLink'
+import { normalizeStudentBirthdate } from '@/utils/studentSafety'
+import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import { db } from './firebase'
-import { getStudentProfile } from './students'
 import { getUserProfile } from './users'
 
 export interface LinkedStudent {
   uid: string
   displayName: string
   email: string
+  relationship: ParentStudentRelationship | null
 }
 
 async function findStudentByEmail(email: string): Promise<AppUser | null> {
@@ -33,11 +39,12 @@ async function findStudentByEmail(email: string): Promise<AppUser | null> {
     query(collection(db, 'users'), where('email', '==', normalized)),
   )
 
-  const student = snapshot.docs
-    .map((docSnap) => docSnap.data() as AppUser)
-    .find((user) => user.role === 'student')
+  for (const docSnap of snapshot.docs) {
+    const user = { ...docSnap.data(), uid: docSnap.id } as AppUser
+    if (user.role === 'student') return user
+  }
 
-  return student ?? null
+  return null
 }
 
 function toIsoString(value: unknown): string {
@@ -48,6 +55,10 @@ function toIsoString(value: unknown): string {
   return new Date().toISOString()
 }
 
+function mapRelationship(value: unknown): ParentStudentRelationship | null {
+  return isParentStudentRelationship(value) ? value : null
+}
+
 function mapLink(id: string, data: Record<string, unknown>): ParentStudentLink {
   return {
     id,
@@ -55,6 +66,7 @@ function mapLink(id: string, data: Record<string, unknown>): ParentStudentLink {
     studentId: (data.studentId as string) ?? '',
     status: (data.status as ParentStudentLinkStatus) ?? 'pending',
     initiatedBy: 'parent',
+    relationship: mapRelationship(data.relationship),
     parentDisplayName: (data.parentDisplayName as string) ?? '',
     parentEmail: (data.parentEmail as string) ?? '',
     studentDisplayName: (data.studentDisplayName as string) ?? '',
@@ -64,12 +76,10 @@ function mapLink(id: string, data: Record<string, unknown>): ParentStudentLink {
   }
 }
 
-function normalizeBirthdate(value: string): string {
-  return value.trim()
-}
-
 function birthdatesMatch(expected: string, actual: string): boolean {
-  return normalizeBirthdate(expected) === normalizeBirthdate(actual)
+  const left = normalizeStudentBirthdate(expected) ?? expected.trim()
+  const right = normalizeStudentBirthdate(actual) ?? actual.trim()
+  return Boolean(left && right && left === right)
 }
 
 export async function getParentStudentLink(
@@ -131,7 +141,12 @@ export async function requestParentStudentLink(
   parentId: string,
   studentEmail: string,
   studentBirthdate: string,
+  relationship: ParentStudentRelationship,
 ): Promise<ParentStudentLink> {
+  if (!isParentStudentRelationship(relationship)) {
+    throw new Error('Please select how you are related to this student.')
+  }
+
   const parent = await getUserProfile(parentId)
   if (!parent || parent.role !== 'parent') {
     throw new Error('Only parent accounts can link students.')
@@ -163,25 +178,39 @@ export async function requestParentStudentLink(
     throw new Error('You cannot link your own account as a student.')
   }
 
-  const studentProfile = await getStudentProfile(student.uid)
-  if (!studentProfile?.birthdate?.trim()) {
-    throw new Error('This student must add their birthdate on their profile before a parent can link.')
+  // Birthdate lives on users/{uid} for linking (students/{uid} is private until linked).
+  const studentUser = await getUserProfile(student.uid)
+  const linkBirthdate = studentUser?.birthdate?.trim() || ''
+  if (!linkBirthdate) {
+    throw new Error(
+      'This student must open My Profile once (with birthdate saved) before a parent can send a link request.',
+    )
   }
 
-  if (!birthdatesMatch(studentBirthdate, studentProfile.birthdate)) {
+  if (!birthdatesMatch(studentBirthdate, linkBirthdate)) {
     throw new Error('The birthdate does not match the student profile on file.')
   }
 
   const linkId = parentStudentLinkDocId(parentId, student.uid)
-  const existing = await getDoc(doc(db, 'parentStudentLinks', linkId))
-  if (existing.exists()) {
-    const status = existing.data().status as ParentStudentLinkStatus
-    if (status === 'confirmed') {
-      throw new Error('This student is already linked to your account.')
+  let existingStatus: ParentStudentLinkStatus | null = null
+  try {
+    const existing = await getDoc(doc(db, 'parentStudentLinks', linkId))
+    if (existing.exists()) {
+      existingStatus = existing.data().status as ParentStudentLinkStatus
     }
-    if (status === 'pending') {
-      throw new Error('A link request is already pending for this student.')
+  } catch (err) {
+    // Pre-rules-fix: get on a missing link doc could deny. Treat as "no existing link".
+    const message = getFirebaseErrorMessage(err).toLowerCase()
+    if (!message.includes('permission')) {
+      throw err instanceof Error ? err : new Error(getFirebaseErrorMessage(err))
     }
+  }
+
+  if (existingStatus === 'confirmed') {
+    throw new Error('This student is already linked to your account.')
+  }
+  if (existingStatus === 'pending') {
+    throw new Error('A link request is already pending for this student.')
   }
 
   const linkData = {
@@ -189,6 +218,7 @@ export async function requestParentStudentLink(
     studentId: student.uid,
     status: 'pending' as const,
     initiatedBy: 'parent' as const,
+    relationship,
     parentDisplayName: parent.displayName,
     parentEmail: parent.email,
     studentDisplayName: student.displayName,
@@ -197,7 +227,17 @@ export async function requestParentStudentLink(
     confirmedAt: null,
   }
 
-  await setDoc(doc(db, 'parentStudentLinks', linkId), linkData)
+  try {
+    await setDoc(doc(db, 'parentStudentLinks', linkId), linkData)
+  } catch (err) {
+    const message = getFirebaseErrorMessage(err)
+    if (message.toLowerCase().includes('permission')) {
+      throw new Error(
+        'Link request blocked. Confirm your parent verification is approved, then try again.',
+      )
+    }
+    throw err instanceof Error ? err : new Error(message)
+  }
 
   return mapLink(linkId, {
     ...linkData,
@@ -318,6 +358,7 @@ export async function linkedStudentsFromConfirmedLinks(parentId: string): Promis
         uid: profile.uid,
         displayName: profile.displayName,
         email: profile.email,
+        relationship: link.relationship,
       })
     }
   }

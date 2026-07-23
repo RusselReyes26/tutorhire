@@ -2,7 +2,7 @@ import { Icon } from '@iconify/react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AssignmentStatusBadge } from '@/components/assignments/AssignmentStatusBadge'
-import { getSubmissionDownloadUrl } from '@/services/storage'
+import { AssignmentFileActions } from '@/components/assignments/AssignmentFileActions'
 import type { Assignment } from '@/types/assignment'
 import {
   formatAssignmentDueDate,
@@ -119,7 +119,18 @@ export function AssignmentTutorGradeView({
   const canReturn = isAssignmentSubmitted(assignment)
   const dueDate = new Date(assignment.dueDate)
   const description = assignment.description?.trim() ?? ''
+  const alreadyGraded = assignment.status === 'graded'
+  const [editing, setEditing] = useState(!alreadyGraded)
   const [animatedOffset, setAnimatedOffset] = useState(CIRCUMFERENCE)
+
+  useEffect(() => {
+    // First visit to a graded assignment starts in view mode; ungraded opens the form.
+    setEditing(assignment.status !== 'graded')
+  }, [assignment.id, assignment.status])
+
+  useEffect(() => {
+    if (message && assignment.status === 'graded') setEditing(false)
+  }, [message, assignment.status])
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setAnimatedOffset(offset))
@@ -129,6 +140,31 @@ export function AssignmentTutorGradeView({
   function setQuickPercent(pct: number) {
     onScoreChange(String(Math.round((maxScore * pct) / 100)))
   }
+
+  function startEditing() {
+    setEditing(true)
+  }
+
+  function cancelEditing() {
+    onScoreChange(
+      assignment.score !== null
+        ? String(assignment.score)
+        : assignment.grade
+          ? String(assignment.grade).split('/')[0] ?? ''
+          : '',
+    )
+    onFeedbackChange(assignment.feedback ?? '')
+    setEditing(false)
+  }
+
+  const showGradeForm = !alreadyGraded || editing
+  const savedFeedback = assignment.feedback?.trim() ?? ''
+  const savedScoreLabel =
+    assignment.score !== null && assignment.maxScore !== null
+      ? `${assignment.score} / ${assignment.maxScore}`
+      : assignment.grade
+        ? String(assignment.grade)
+        : '—'
 
   return (
     <div className="assign-grade-page">
@@ -190,18 +226,16 @@ export function AssignmentTutorGradeView({
             {description ? <p className="assign-grade-desc">{description}</p> : null}
 
             {assignment.materialFileUrl && (
-              <a
-                href={getSubmissionDownloadUrl(
-                  assignment.materialFileUrl,
-                  assignment.materialFileName,
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="assign-action-btn assign-grade-materials-link"
-              >
-                <Icon icon="ph:paperclip" width={13} />
-                {assignment.materialFileName ?? 'Materials'}
-              </a>
+              <div className="assign-detail-file-row assign-grade-materials-link">
+                <Icon icon="ph:paperclip" width={18} style={{ color: 'var(--text-faint)' }} />
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1 }}>
+                  {assignment.materialFileName ?? 'Materials'}
+                </span>
+                <AssignmentFileActions
+                  url={assignment.materialFileUrl}
+                  fileName={assignment.materialFileName}
+                />
+              </div>
             )}
           </div>
 
@@ -231,143 +265,207 @@ export function AssignmentTutorGradeView({
             <span style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1 }}>
               {assignment.submissionFileName ?? 'Submitted file'}
             </span>
-            <a
-              href={getSubmissionDownloadUrl(
-                assignment.submissionFileUrl,
-                assignment.submissionFileName,
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="assign-action-btn"
-              style={{ padding: '5px 10px', fontSize: 11 }}
-            >
-              <Icon icon="ph:download-simple" width={13} />
-              Download
-            </a>
+            <AssignmentFileActions
+              url={assignment.submissionFileUrl}
+              fileName={assignment.submissionFileName}
+            />
           </div>
         )}
 
         <div className="assign-submission-content">
           {assignment.submissionNotes?.trim() ||
             (assignment.submissionFileUrl
-              ? 'File attached — open the download above to review.'
+              ? 'File attached — use View above to preview, or Download to save a copy.'
               : 'No submission content yet.')}
         </div>
       </div>
 
-      <form className="glass-card assign-grade-section assign-grade-combined" onSubmit={onGrade}>
-        <div className="assign-grade-section-title">
-          <Icon icon="ph:pencil-simple-line" width={16} style={{ color: '#06b6d4' }} />
-          {assignment.status === 'graded' ? 'Update grade' : 'Grade submission'}
-          {assignment.gradedAt && (
-            <span className="assign-grade-graded-at">
-              <Icon icon="ph:clock" width={11} />
-              Graded {formatSubmittedAt(assignment.gradedAt)}
-            </span>
-          )}
-        </div>
+      {showGradeForm ? (
+        <form className="glass-card assign-grade-section assign-grade-combined" onSubmit={onGrade}>
+          <div className="assign-grade-section-title">
+            <Icon icon="ph:pencil-simple-line" width={16} style={{ color: '#06b6d4' }} />
+            {alreadyGraded ? 'Edit grade' : 'Grade submission'}
+            {assignment.gradedAt && (
+              <span className="assign-grade-graded-at">
+                <Icon icon="ph:clock" width={11} />
+                Graded {formatSubmittedAt(assignment.gradedAt)}
+              </span>
+            )}
+          </div>
 
-        <div className="assign-grade-score-row">
-          <div className="assign-grade-circle">
-            <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden>
-              <circle className="assign-grade-circle-bg" cx="44" cy="44" r={CIRCLE_R} />
-              <circle
-                className="assign-grade-circle-fill"
-                cx="44"
-                cy="44"
-                r={CIRCLE_R}
-                style={{
-                  stroke: previewColor,
-                  strokeDasharray: CIRCUMFERENCE,
-                  strokeDashoffset: animatedOffset,
-                }}
-              />
-            </svg>
-            <div className="assign-grade-circle-text">
-              <div className="assign-grade-circle-score" style={{ color: previewColor }}>
-                {numericScore ?? '—'}
+          <div className="assign-grade-score-row">
+            <div className="assign-grade-circle">
+              <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden>
+                <circle className="assign-grade-circle-bg" cx="44" cy="44" r={CIRCLE_R} />
+                <circle
+                  className="assign-grade-circle-fill"
+                  cx="44"
+                  cy="44"
+                  r={CIRCLE_R}
+                  style={{
+                    stroke: previewColor,
+                    strokeDasharray: CIRCUMFERENCE,
+                    strokeDashoffset: animatedOffset,
+                  }}
+                />
+              </svg>
+              <div className="assign-grade-circle-text">
+                <div className="assign-grade-circle-score" style={{ color: previewColor }}>
+                  {numericScore ?? '—'}
+                </div>
+                <div className="assign-grade-circle-pct">
+                  {previewPercent === null ? '—' : `${previewPercent}%`}
+                </div>
               </div>
-              <div className="assign-grade-circle-pct">
-                {previewPercent === null ? '—' : `${previewPercent}%`}
+            </div>
+
+            <div className={letterBadgeClass(previewLetter)}>{previewLetter}</div>
+
+            <div className="assign-grade-score-controls">
+              <label htmlFor="tutor-grade-score" className="assign-field-label">
+                Score
+              </label>
+              <div className="assign-score-input-group">
+                <input
+                  id="tutor-grade-score"
+                  type="number"
+                  min={0}
+                  max={maxScore}
+                  step="any"
+                  required
+                  value={score}
+                  onChange={(e) => onScoreChange(e.target.value)}
+                  className="assign-score-input"
+                />
+                <span className="assign-score-separator">/</span>
+                <span className="assign-score-max">{maxScore}</span>
+              </div>
+              <div className="assign-quick-grades">
+                {QUICK_PCTS.map((pct) => {
+                  const target = Math.round((maxScore * pct) / 100)
+                  const active = numericScore === target
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      className={`assign-quick-grade${active ? ' active' : ''}`}
+                      onClick={() => setQuickPercent(pct)}
+                    >
+                      {pct}%
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </div>
 
-          <div className={letterBadgeClass(previewLetter)}>{previewLetter}</div>
-
-          <div className="assign-grade-score-controls">
-            <label htmlFor="tutor-grade-score" className="assign-field-label">
-              Score
+          <div className="assign-grade-form-group">
+            <label htmlFor="tutor-grade-feedback" className="assign-field-label">
+              Feedback to student
             </label>
-            <div className="assign-score-input-group">
-              <input
-                id="tutor-grade-score"
-                type="number"
-                min={0}
-                max={maxScore}
-                step="any"
-                required
-                value={score}
-                onChange={(e) => onScoreChange(e.target.value)}
-                className="assign-score-input"
-              />
-              <span className="assign-score-separator">/</span>
-              <span className="assign-score-max">{maxScore}</span>
-            </div>
-            <div className="assign-quick-grades">
-              {QUICK_PCTS.map((pct) => {
-                const target = Math.round((maxScore * pct) / 100)
-                const active = numericScore === target
-                return (
-                  <button
-                    key={pct}
-                    type="button"
-                    className={`assign-quick-grade${active ? ' active' : ''}`}
-                    onClick={() => setQuickPercent(pct)}
-                  >
-                    {pct}%
-                  </button>
-                )
-              })}
-            </div>
+            <textarea
+              id="tutor-grade-feedback"
+              rows={3}
+              value={feedback}
+              onChange={(e) => onFeedbackChange(e.target.value)}
+              placeholder="What did they do well? What should they improve?"
+              className="assign-textarea"
+            />
           </div>
-        </div>
 
-        <div className="assign-grade-form-group">
-          <label htmlFor="tutor-grade-feedback" className="assign-field-label">
-            Feedback to student
-          </label>
-          <textarea
-            id="tutor-grade-feedback"
-            rows={3}
-            value={feedback}
-            onChange={(e) => onFeedbackChange(e.target.value)}
-            placeholder="What did they do well? What should they improve?"
-            className="assign-textarea"
-          />
-        </div>
+          {error && <p className="assign-grade-alert is-error">{error}</p>}
+          {message && <p className="assign-grade-alert is-success">{message}</p>}
 
-        {error && <p className="assign-grade-alert is-error">{error}</p>}
-        {message && <p className="assign-grade-alert is-success">{message}</p>}
-
-        <div className="assign-grade-form-actions">
-          <button type="submit" className="assign-grade-save-btn" disabled={submitting}>
-            <Icon icon="ph:check-circle" width={15} />
-            {submitting ? 'Saving…' : 'Save grade'}
-          </button>
-          {canReturn && (
-            <button
-              type="button"
-              className="assign-action-btn"
-              disabled={submitting}
-              onClick={onReturn}
-            >
-              <Icon icon="ph:arrow-counter-clockwise" width={14} />
-              Return for revision
+          <div className="assign-grade-form-actions">
+            <button type="submit" className="assign-grade-save-btn" disabled={submitting}>
+              <Icon icon="ph:check-circle" width={15} />
+              {submitting ? 'Saving…' : alreadyGraded ? 'Save changes' : 'Save grade'}
             </button>
-          )}
+            {alreadyGraded && (
+              <button
+                type="button"
+                className="assign-action-btn"
+                disabled={submitting}
+                onClick={cancelEditing}
+              >
+                Cancel
+              </button>
+            )}
+            {canReturn && (
+              <button
+                type="button"
+                className="assign-action-btn"
+                disabled={submitting}
+                onClick={onReturn}
+              >
+                <Icon icon="ph:arrow-counter-clockwise" width={14} />
+                Return for revision
+              </button>
+            )}
+          </div>
+        </form>
+      ) : (
+        <div className="glass-card assign-grade-section assign-grade-combined">
+          <div className="assign-grade-section-title">
+            <Icon icon="ph:seal-check" width={16} style={{ color: '#10b981' }} />
+            Grade
+            {assignment.gradedAt && (
+              <span className="assign-grade-graded-at">
+                <Icon icon="ph:clock" width={11} />
+                Graded {formatSubmittedAt(assignment.gradedAt)}
+              </span>
+            )}
+          </div>
+
+          <div className="assign-grade-score-row">
+            <div className="assign-grade-circle">
+              <svg width="88" height="88" viewBox="0 0 88 88" aria-hidden>
+                <circle className="assign-grade-circle-bg" cx="44" cy="44" r={CIRCLE_R} />
+                <circle
+                  className="assign-grade-circle-fill"
+                  cx="44"
+                  cy="44"
+                  r={CIRCLE_R}
+                  style={{
+                    stroke: previewColor,
+                    strokeDasharray: CIRCUMFERENCE,
+                    strokeDashoffset: animatedOffset,
+                  }}
+                />
+              </svg>
+              <div className="assign-grade-circle-text">
+                <div className="assign-grade-circle-score" style={{ color: previewColor }}>
+                  {numericScore ?? '—'}
+                </div>
+                <div className="assign-grade-circle-pct">
+                  {previewPercent === null ? '—' : `${previewPercent}%`}
+                </div>
+              </div>
+            </div>
+
+            <div className={letterBadgeClass(previewLetter)}>{previewLetter}</div>
+
+            <div className="assign-grade-score-controls">
+              <div className="assign-field-label">Score</div>
+              <div className="assign-grade-readonly-score">{savedScoreLabel}</div>
+            </div>
+
+            <button type="button" className="assign-grade-edit-btn assign-grade-edit-btn--inline" onClick={startEditing}>
+              <Icon icon="ph:pencil-simple" width={15} />
+              Edit grade
+            </button>
+          </div>
+
+          <div className="assign-grade-form-group">
+            <div className="assign-field-label">Feedback to student</div>
+            <p className="assign-grade-readonly-feedback">
+              {savedFeedback || 'No feedback left for this student.'}
+            </p>
+          </div>
+
+          {message && <p className="assign-grade-alert is-success">{message}</p>}
         </div>
-      </form>
+      )}
 
       <div className="assign-grade-activity">
         <span className="assign-grade-activity-label">

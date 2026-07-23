@@ -44,6 +44,8 @@ export interface AchievementItem {
   desc: string
   unlocked: boolean
   bg: string
+  accent: string
+  tier: 'spark' | 'glow' | 'blaze' | 'legend'
 }
 
 const SUBJECT_META: Record<string, { color: string; gradient: string }> = {
@@ -54,27 +56,78 @@ const SUBJECT_META: Record<string, { color: string; gradient: string }> = {
   Physics: { color: '#06b6d4', gradient: 'linear-gradient(90deg,#06b6d4,#3b82f6)' },
   Chemistry: { color: '#10b981', gradient: 'linear-gradient(90deg,#10b981,#06b6d4)' },
   Biology: { color: '#22c55e', gradient: 'linear-gradient(90deg,#22c55e,#10b981)' },
+  'Reading & Literacy': { color: '#a855f7', gradient: 'linear-gradient(90deg,#a855f7,#ec4899)' },
+  'Social Studies': { color: '#3b82f6', gradient: 'linear-gradient(90deg,#3b82f6,#06b6d4)' },
+  History: { color: '#d97706', gradient: 'linear-gradient(90deg,#d97706,#f59e0b)' },
+  'Values Education': { color: '#14b8a6', gradient: 'linear-gradient(90deg,#14b8a6,#22c55e)' },
+  MAPEH: { color: '#ec4899', gradient: 'linear-gradient(90deg,#ec4899,#f43f5e)' },
+  PE: { color: '#22c55e', gradient: 'linear-gradient(90deg,#22c55e,#84cc16)' },
+  'Physical Education': { color: '#22c55e', gradient: 'linear-gradient(90deg,#22c55e,#84cc16)' },
+  'Technology and Livelihood Education (TLE)': {
+    color: '#0ea5e9',
+    gradient: 'linear-gradient(90deg,#0ea5e9,#6366f1)',
+  },
+  'Computer Science': { color: '#6366f1', gradient: 'linear-gradient(90deg,#6366f1,#8b5cf6)' },
+  'Information and Communications Technology (ICT)': {
+    color: '#0284c7',
+    gradient: 'linear-gradient(90deg,#0284c7,#06b6d4)',
+  },
+  'Computer Programming': { color: '#7c3aed', gradient: 'linear-gradient(90deg,#7c3aed,#a855f7)' },
+  'Practical Research': { color: '#0891b2', gradient: 'linear-gradient(90deg,#0891b2,#14b8a6)' },
+  Statistics: { color: '#e11d48', gradient: 'linear-gradient(90deg,#e11d48,#f97316)' },
+  Accounting: { color: '#059669', gradient: 'linear-gradient(90deg,#059669,#10b981)' },
+  Economics: { color: '#ca8a04', gradient: 'linear-gradient(90deg,#ca8a04,#eab308)' },
+  Entrepreneurship: { color: '#db2777', gradient: 'linear-gradient(90deg,#db2777,#f43f5e)' },
 }
 
-const DEFAULT_META = { color: '#71717a', gradient: 'linear-gradient(90deg,#71717a,#a1a1aa)' }
+const SUBJECT_COLOR_FALLBACKS: { color: string; gradient: string }[] = [
+  { color: '#06b6d4', gradient: 'linear-gradient(90deg,#06b6d4,#3b82f6)' },
+  { color: '#8b5cf6', gradient: 'linear-gradient(90deg,#8b5cf6,#ec4899)' },
+  { color: '#f59e0b', gradient: 'linear-gradient(90deg,#f59e0b,#f43f5e)' },
+  { color: '#10b981', gradient: 'linear-gradient(90deg,#10b981,#06b6d4)' },
+  { color: '#f43f5e', gradient: 'linear-gradient(90deg,#f43f5e,#fb923c)' },
+  { color: '#3b82f6', gradient: 'linear-gradient(90deg,#3b82f6,#8b5cf6)' },
+  { color: '#ec4899', gradient: 'linear-gradient(90deg,#ec4899,#a855f7)' },
+  { color: '#14b8a6', gradient: 'linear-gradient(90deg,#14b8a6,#22c55e)' },
+]
 
 const ACHIEVEMENT_DEFS: Omit<AchievementItem, 'unlocked'>[] = [
-  { icon: '🔥', name: 'First Session', desc: 'Complete your first tutoring session', bg: 'rgba(245,158,11,.12)' },
-  { icon: '📚', name: 'Bookworm', desc: 'Complete 10 tutoring sessions', bg: 'rgba(6,182,212,.12)' },
-  { icon: '⭐', name: 'Top Rater', desc: 'Rate 5 tutors after sessions', bg: 'rgba(139,92,246,.12)' },
-  { icon: '💯', name: 'Perfect Score', desc: 'Earn 100% on a graded assignment', bg: 'rgba(16,185,129,.12)' },
-  { icon: '🔥', name: 'Week Warrior', desc: 'Complete sessions on 7 days in a row', bg: 'rgba(244,63,94,.12)' },
-  { icon: '📝', name: 'Assignment Ace', desc: 'Submit 5 assignments', bg: 'rgba(245,158,11,.12)' },
+  { icon: 'ph:chalkboard-teacher-fill', name: 'First Session', desc: 'Complete your first tutoring session', bg: 'rgba(245,158,11,.14)', accent: '#f59e0b', tier: 'spark' },
+  { icon: 'ph:plant-fill', name: 'Early Bird', desc: 'Complete 3 tutoring sessions', bg: 'rgba(34,197,94,.14)', accent: '#22c55e', tier: 'spark' },
+  { icon: 'ph:books-fill', name: 'Bookworm', desc: 'Complete 10 tutoring sessions', bg: 'rgba(6,182,212,.14)', accent: '#06b6d4', tier: 'glow' },
+  { icon: 'ph:compass-fill', name: 'Session Pro', desc: 'Complete 25 tutoring sessions', bg: 'rgba(59,130,246,.14)', accent: '#3b82f6', tier: 'glow' },
+  { icon: 'ph:diamond-fill', name: 'Diamond Learner', desc: 'Complete 50 tutoring sessions', bg: 'rgba(14,165,233,.14)', accent: '#0ea5e9', tier: 'blaze' },
+  { icon: 'ph:graduation-cap-fill', name: 'Century Scholar', desc: 'Complete 100 tutoring sessions', bg: 'rgba(99,102,241,.14)', accent: '#6366f1', tier: 'blaze' },
+  { icon: 'ph:pencil-simple-fill', name: 'First Submission', desc: 'Submit your first assignment', bg: 'rgba(244,63,94,.14)', accent: '#f43f5e', tier: 'spark' },
+  { icon: 'ph:note-pencil-fill', name: 'Assignment Ace', desc: 'Submit 5 assignments', bg: 'rgba(249,115,22,.14)', accent: '#f97316', tier: 'glow' },
+  { icon: 'ph:package-fill', name: 'Homework Hero', desc: 'Submit 15 assignments', bg: 'rgba(234,88,12,.14)', accent: '#ea580c', tier: 'glow' },
+  { icon: 'ph:lightning-fill', name: 'Deadline Destroyer', desc: 'Submit 30 assignments', bg: 'rgba(234,179,8,.14)', accent: '#eab308', tier: 'blaze' },
+  { icon: 'ph:thumbs-up-fill', name: 'Feedback Fan', desc: 'Rate a tutor after a session', bg: 'rgba(168,85,247,.14)', accent: '#a855f7', tier: 'spark' },
+  { icon: 'ph:star-fill', name: 'Top Rater', desc: 'Rate 5 tutors after sessions', bg: 'rgba(139,92,246,.14)', accent: '#8b5cf6', tier: 'glow' },
+  { icon: 'ph:chat-circle-text-fill', name: 'Review Champion', desc: 'Rate 10 tutors after sessions', bg: 'rgba(217,70,239,.14)', accent: '#d946ef', tier: 'blaze' },
+  { icon: 'ph:calendar-check-fill', name: 'Consistent', desc: 'Complete sessions on 3 days in a row', bg: 'rgba(14,165,233,.14)', accent: '#0ea5e9', tier: 'spark' },
+  { icon: 'ph:flame-fill', name: 'Week Warrior', desc: 'Complete sessions on 7 days in a row', bg: 'rgba(244,63,94,.14)', accent: '#f43f5e', tier: 'glow' },
+  { icon: 'ph:target-fill', name: 'Streak Master', desc: 'Complete sessions on 30 days in a row', bg: 'rgba(239,68,68,.14)', accent: '#ef4444', tier: 'blaze' },
+  { icon: 'ph:seal-check-fill', name: 'Perfect Score', desc: 'Earn 100% on a graded assignment', bg: 'rgba(16,185,129,.14)', accent: '#10b981', tier: 'glow' },
+  { icon: 'ph:sparkle-fill', name: 'High Achiever', desc: 'Score 90%+ on 3 graded assignments', bg: 'rgba(34,197,94,.14)', accent: '#22c55e', tier: 'glow' },
+  { icon: 'ph:trend-up-fill', name: 'Grade Climber', desc: 'Reach an 80%+ average grade', bg: 'rgba(6,182,212,.14)', accent: '#06b6d4', tier: 'glow' },
+  { icon: 'ph:medal-fill', name: 'Honor Roll', desc: 'Reach a 90%+ average grade', bg: 'rgba(245,158,11,.14)', accent: '#f59e0b', tier: 'blaze' },
   {
-    icon: '🏆',
+    icon: 'ph:trophy-fill',
     name: 'Strong Results',
     desc: 'Score ≥75% on every graded assignment in one subject',
-    bg: 'rgba(16,185,129,.12)',
+    bg: 'rgba(16,185,129,.14)',
+    accent: '#059669',
+    tier: 'blaze',
   },
-  { icon: '🎯', name: 'Streak Master', desc: 'Complete sessions on 30 days in a row', bg: 'rgba(139,92,246,.12)' },
-  { icon: '💎', name: 'Diamond Learner', desc: 'Complete 50 tutoring sessions', bg: 'rgba(6,182,212,.12)' },
-  { icon: '👑', name: 'TutorHire Legend', desc: 'Unlock all other achievements', bg: 'rgba(245,158,11,.12)' },
+  { icon: 'ph:magnifying-glass-fill', name: 'Subject Explorer', desc: 'Study 2 or more subjects', bg: 'rgba(20,184,166,.14)', accent: '#14b8a6', tier: 'spark' },
+  { icon: 'ph:palette-fill', name: 'Multi-Subject Star', desc: 'Study 3 or more subjects', bg: 'rgba(59,130,246,.14)', accent: '#3b82f6', tier: 'glow' },
+  { icon: 'ph:hourglass-fill', name: 'Time Investor', desc: 'Log 20+ hours of tutoring', bg: 'rgba(100,116,139,.14)', accent: '#64748b', tier: 'glow' },
+  { icon: 'ph:crown-simple-fill', name: 'TutorHire Legend', desc: 'Unlock all other achievements', bg: 'rgba(245,158,11,.18)', accent: '#f59e0b', tier: 'legend' },
 ]
+
+export const ACHIEVEMENT_TOTAL = ACHIEVEMENT_DEFS.length
+export const ACHIEVEMENT_PREVIEW_COUNT = 10
 
 function buildAchievements(input: {
   sessionsCompleted: number
@@ -83,22 +136,42 @@ function buildAchievements(input: {
   dayStreak: number
   gradePercents: number[]
   subjects: SubjectProgress[]
+  avgGrade: number | null
+  totalHrs: number
 }): AchievementItem[] {
   const perfectScore = input.gradePercents.some((p) => p >= 100)
+  const highAchiever = input.gradePercents.filter((p) => p >= 90).length >= 3
   const subjectMaster = input.subjects.some(
     (s) => s.topics.length > 0 && s.mastered.length >= s.topics.length,
   )
+  const subjectCount = input.subjects.length
+  const avg = input.avgGrade ?? 0
 
   const unlockedByName: Record<string, boolean> = {
     'First Session': input.sessionsCompleted >= 1,
+    'Early Bird': input.sessionsCompleted >= 3,
     Bookworm: input.sessionsCompleted >= 10,
-    'Top Rater': input.ratingsGiven >= 5,
-    'Perfect Score': perfectScore,
-    'Week Warrior': input.dayStreak >= 7,
-    'Assignment Ace': input.submittedCount >= 5,
-    'Strong Results': subjectMaster,
-    'Streak Master': input.dayStreak >= 30,
+    'Session Pro': input.sessionsCompleted >= 25,
     'Diamond Learner': input.sessionsCompleted >= 50,
+    'Century Scholar': input.sessionsCompleted >= 100,
+    'First Submission': input.submittedCount >= 1,
+    'Assignment Ace': input.submittedCount >= 5,
+    'Homework Hero': input.submittedCount >= 15,
+    'Deadline Destroyer': input.submittedCount >= 30,
+    'Feedback Fan': input.ratingsGiven >= 1,
+    'Top Rater': input.ratingsGiven >= 5,
+    'Review Champion': input.ratingsGiven >= 10,
+    Consistent: input.dayStreak >= 3,
+    'Week Warrior': input.dayStreak >= 7,
+    'Streak Master': input.dayStreak >= 30,
+    'Perfect Score': perfectScore,
+    'High Achiever': highAchiever,
+    'Grade Climber': input.avgGrade !== null && avg >= 80,
+    'Honor Roll': input.avgGrade !== null && avg >= 90,
+    'Strong Results': subjectMaster,
+    'Subject Explorer': subjectCount >= 2,
+    'Multi-Subject Star': subjectCount >= 3,
+    'Time Investor': input.totalHrs >= 20,
   }
 
   const base = ACHIEVEMENT_DEFS.map((def) => ({
@@ -217,7 +290,17 @@ function computeDayStreak(completed: Appointment[]): number {
 }
 
 function subjectMeta(name: string) {
-  return SUBJECT_META[name] ?? DEFAULT_META
+  const known = SUBJECT_META[name]
+  if (known) return known
+  let hash = 0
+  for (let i = 0; i < name.length; i += 1) {
+    hash = (hash * 31 + name.charCodeAt(i)) >>> 0
+  }
+  return SUBJECT_COLOR_FALLBACKS[hash % SUBJECT_COLOR_FALLBACKS.length]
+}
+
+export function getSubjectAccent(name: string): string {
+  return subjectMeta(name).color
 }
 
 function formatShortDate(iso: string): string {
@@ -430,6 +513,8 @@ export function buildStudentProgress(
     dayStreak: computeDayStreak(completed),
     gradePercents,
     subjects,
+    avgGrade,
+    totalHrs,
   })
 
   const unlockedCount = achievements.filter((a) => a.unlocked).length

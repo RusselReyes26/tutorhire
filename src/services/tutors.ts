@@ -20,6 +20,7 @@ import {
 import type { MeetingPlace } from '@/constants/rosarioLocation'
 import { formatRosarioAddress, formatTutorServiceArea, resolveRosarioAddressParts } from '@/utils/rosarioAddress'
 import { dedupeAvailabilitySlots } from '@/utils/scheduling'
+import { normalizeContactNumberForSave } from '@/utils/contactNumber'
 import { normalizeTutorEducationForSave } from '@/utils/tutorEducationValidation'
 import { clearExpiredTutorSuspension } from './tutorSuspension'
 
@@ -120,7 +121,7 @@ export function mapTutorProfile(data: Record<string, unknown>, uid: string): Tut
     hourlyRate: Number(data.hourlyRate) || 0,
     mode: (data.mode as TutorProfile['mode']) ?? 'online',
     bio: (data.bio as string) ?? '',
-    phone: typeof data.phone === 'string' ? data.phone.replace(/\D/g, '') : '',
+    phone: typeof data.phone === 'string' ? normalizeContactNumberForSave(data.phone) : '',
     location:
       (data.location as string)?.trim() ||
       formatTutorServiceArea({ serviceBarangays }) ||
@@ -335,7 +336,7 @@ export async function saveTutorProfile(
     hourlyRate: data.hourlyRate,
     mode: data.mode,
     bio: data.bio,
-    phone: data.phone ?? '',
+    phone: normalizeContactNumberForSave(data.phone ?? ''),
     location,
     barangay: data.barangay,
     addressLine: data.addressLine,

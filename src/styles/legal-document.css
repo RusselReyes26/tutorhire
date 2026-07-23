@@ -111,6 +111,10 @@
   padding: 36px 20px 8px;
 }
 
+.legal-doc__hero-copy {
+  min-width: 0;
+}
+
 .legal-doc__eyebrow {
   display: inline-flex;
   align-items: center;

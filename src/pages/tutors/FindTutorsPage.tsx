@@ -34,12 +34,22 @@ const defaultFilters: TutorFilters = {
   verifiedOnly: false,
 }
 
-const SORT_OPTIONS: { value: TutorSortOption; label: string; icon: string }[] = [
+const SORT_OPTIONS: { value: 'recommended' | 'rating'; label: string; icon: string }[] = [
   { value: 'recommended', label: 'Recommended', icon: 'ph:sparkle' },
   { value: 'rating', label: 'Rating', icon: 'ph:star' },
-  { value: 'rate-low', label: 'Rate ↑', icon: 'ph:arrow-down' },
-  { value: 'rate-high', label: 'Rate ↓', icon: 'ph:arrow-up' },
 ]
+
+function rateSortLabel(sort: TutorSortOption): string {
+  if (sort === 'rate-low') return 'Lowest rate'
+  if (sort === 'rate-high') return 'Highest rate'
+  return 'Rate'
+}
+
+function rateSortIcon(sort: TutorSortOption): string {
+  if (sort === 'rate-low') return 'ph:sort-ascending'
+  if (sort === 'rate-high') return 'ph:sort-descending'
+  return 'ph:arrows-down-up'
+}
 
 function filterTutors(tutors: TutorProfile[], filters: TutorFilters): TutorProfile[] {
   const search = filters.search.trim().toLowerCase()
@@ -144,6 +154,16 @@ export function FindTutorsPage() {
     showToast('Filters cleared', 'ph:funnel-simple')
   }
 
+  function handleRateSortClick() {
+    setSort((current) => {
+      if (current === 'rate-low') return 'rate-high'
+      if (current === 'rate-high') return 'rate-low'
+      return 'rate-low'
+    })
+  }
+
+  const rateSortActive = sort === 'rate-low' || sort === 'rate-high'
+
   if (elevated && shell) {
     return (
       <>
@@ -200,6 +220,27 @@ export function FindTutorsPage() {
                   {option.label}
                 </button>
               ))}
+              <button
+                type="button"
+                className={`find-tutors-sort-btn${rateSortActive ? ' active' : ''}`}
+                onClick={handleRateSortClick}
+                aria-pressed={rateSortActive}
+                aria-label={
+                  sort === 'rate-low'
+                    ? 'Sorted by lowest rate. Click to show highest rate first.'
+                    : sort === 'rate-high'
+                      ? 'Sorted by highest rate. Click to show lowest rate first.'
+                      : 'Sort by rate. Click to show lowest rate first.'
+                }
+                title={
+                  rateSortActive
+                    ? 'Click again to reverse rate order'
+                    : 'Sort by hourly rate'
+                }
+              >
+                <Icon icon={rateSortIcon(sort)} width={13} />
+                {rateSortLabel(sort)}
+              </button>
             </div>
           </div>
         )}

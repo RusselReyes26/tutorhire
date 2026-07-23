@@ -223,6 +223,9 @@ service cloud.firestore {
         );
     }
 
+    // Parent booking: verified + confirmed link is enough. Do not reuse studentCanSelfBook
+    // (teen consent / self-book gates are for the student booking themselves).
+
     // Birth date is permanent once set at signup / eligibility. Empty may still be filled once.
     function studentBirthdateImmutable() {
       let existing = resource.data.get('birthdate', '');
@@ -243,13 +246,14 @@ service cloud.firestore {
     }
 
     function isParentBookingForChild() {
-      return request.resource.data.keys().hasAny(['parentId']) &&
-        request.resource.data.parentId is string &&
+      return request.resource.data.parentId is string &&
+        request.resource.data.parentId.size() > 0 &&
         request.resource.data.parentId == request.auth.uid &&
+        request.resource.data.studentId is string &&
+        request.resource.data.studentId != request.auth.uid &&
         isVerifiedParent(request.auth.uid) &&
         hasConfirmedParentLink(request.auth.uid, request.resource.data.studentId) &&
-        userIsNotSuspended(request.resource.data.studentId) &&
-        studentCanSelfBook(request.resource.data.studentId);
+        userIsNotSuspended(request.resource.data.studentId);
     }
 
     function canCreateAppointmentSessionLocation(appointmentId) {
@@ -410,7 +414,16 @@ service cloud.firestore {
     }
 
     match /parentStudentLinks/{linkId} {
-      allow read: if request.auth != null && (
+      // getDoc on a missing link must be allowed (resource is null); otherwise parents
+      // get permission-denied before they can create the first request.
+      allow get: if request.auth != null && (
+        isAdmin() ||
+        resource == null ||
+        resource.data.parentId == request.auth.uid ||
+        resource.data.studentId == request.auth.uid
+      );
+
+      allow list: if request.auth != null && (
         isAdmin() ||
         resource.data.parentId == request.auth.uid ||
         resource.data.studentId == request.auth.uid
@@ -421,6 +434,10 @@ service cloud.firestore {
         request.resource.data.parentId == request.auth.uid &&
         request.resource.data.status == 'pending' &&
         request.resource.data.initiatedBy == 'parent' &&
+        request.resource.data.relationship in [
+          'mother', 'father', 'legal_guardian', 'stepmother', 'stepfather',
+          'grandparent', 'aunt_uncle', 'other'
+        ] &&
         linkId == parentStudentLinkDocId(request.resource.data.parentId, request.resource.data.studentId);
 
       allow update: if isAdmin() || (

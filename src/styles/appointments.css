@@ -1738,7 +1738,8 @@
 .tutor-shell .tutor-appt-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
   z-index: 200;
   display: flex;
   align-items: center;
@@ -1759,9 +1760,17 @@
   max-width: 480px;
   background: var(--bg-card);
   border: 1px solid var(--border-default);
-  border-radius: 16px;
+  border-radius: 20px;
   padding: 24px;
-  box-shadow: var(--card-shadow-hover);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+}
+
+.tutor-shell .tutor-appt-modal-box--outcome {
+  max-width: 520px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .tutor-shell .tutor-appt-modal-box--detail {
@@ -1777,6 +1786,88 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
+}
+
+.tutor-shell .tutor-session-outcome-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: linear-gradient(180deg, rgba(46, 135, 245, 0.06) 0%, transparent 100%);
+  flex-shrink: 0;
+}
+
+.tutor-shell .tutor-appt-modal-box--warn .tutor-session-outcome-header {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, transparent 100%);
+}
+
+.tutor-shell .tutor-appt-modal-box--danger .tutor-session-outcome-header {
+  background: linear-gradient(180deg, rgba(244, 63, 94, 0.08) 0%, transparent 100%);
+}
+
+.tutor-shell .tutor-appt-modal-box--success .tutor-session-outcome-header {
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, transparent 100%);
+}
+
+.tutor-shell .tutor-session-outcome-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tutor-shell .tutor-session-outcome-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(46, 135, 245, 0.12);
+  color: #2e87f5;
+}
+
+.tutor-shell .tutor-session-outcome-icon.tone-success {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.tutor-shell .tutor-session-outcome-icon.tone-warn {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+.tutor-shell .tutor-session-outcome-icon.tone-danger {
+  background: rgba(244, 63, 94, 0.12);
+  color: #e11d48;
+}
+
+.tutor-shell .tutor-session-outcome-body {
+  padding: 16px 22px;
+}
+
+.tutor-shell .tutor-appt-modal-box--outcome .tutor-appt-modal-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tutor-shell .tutor-appt-modal-box--outcome .tutor-appt-modal-subtitle {
+  margin: 4px 0 0;
+}
+
+.tutor-shell .tutor-appt-modal-box--outcome .tutor-appt-modal-notes {
+  margin: 0;
+}
+
+.tutor-shell .tutor-appt-modal-box--outcome .tutor-appt-modal-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
 }
 
 .tutor-shell .tutor-appt-modal-title {
@@ -1802,6 +1893,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.tutor-shell .tutor-appt-modal-close:hover {
+  border-color: rgba(46, 135, 245, 0.35);
+  color: #2e87f5;
+  background: rgba(46, 135, 245, 0.06);
 }
 
 .tutor-shell .tutor-appt-modal-meta {
@@ -1844,6 +1941,13 @@
   gap: 8px;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.tutor-shell .tutor-session-outcome-actions {
+  margin: 0;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-card);
 }
 
 .tutor-shell .tutor-appt-modal-actions--detail {
@@ -3043,7 +3147,11 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin: 12px 0 4px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--bg-hover, rgba(248, 250, 252, 0.8));
   font-size: 13px;
   line-height: 1.4;
   color: var(--text-secondary, #475569);
@@ -3072,59 +3180,196 @@
   position: fixed;
   inset: 0;
   z-index: 120;
-  background: rgba(15, 23, 42, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
 }
 
 .tutor-booking-terms-box {
-  width: min(480px, 100%);
+  width: min(560px, 100%);
+  max-height: min(88vh, 720px);
+  display: flex;
+  flex-direction: column;
   background: var(--bg-surface, #fff);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.2);
+  border: 1px solid var(--border-default, rgba(46, 135, 245, 0.14));
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
+  overflow: hidden;
+}
+
+.tutor-booking-terms-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  background: linear-gradient(180deg, rgba(46, 135, 245, 0.06) 0%, transparent 100%);
+  flex-shrink: 0;
+}
+
+.tutor-booking-terms-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tutor-booking-terms-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(46, 135, 245, 0.12);
+  color: #2e87f5;
 }
 
 .tutor-booking-terms-title {
-  font-size: 18px;
+  margin: 0;
+  font-size: 17px;
   font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
 .tutor-booking-terms-lead {
+  margin: 6px 0 0;
   font-size: 13px;
-  color: var(--text-secondary);
-  margin-top: 8px;
   line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.tutor-booking-terms-close {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border-default, #e2e8f0);
+  border-radius: 10px;
+  background: var(--bg-surface, #fff);
+  color: var(--text-secondary, #475569);
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.tutor-booking-terms-close:hover {
+  border-color: rgba(46, 135, 245, 0.35);
+  color: #2e87f5;
+  background: rgba(46, 135, 245, 0.06);
+}
+
+.tutor-booking-terms-body {
+  padding: 16px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  min-height: 0;
+}
+
+.tutor-booking-terms-section {
+  padding: 14px 14px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--bg-card, rgba(248, 250, 252, 0.7));
+}
+
+.tutor-booking-terms-section-title {
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.tutor-booking-terms-section-title svg {
+  color: #2e87f5;
 }
 
 .tutor-booking-terms-list {
-  margin: 16px 0 0;
+  margin: 0;
   padding-left: 18px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-secondary);
   line-height: 1.55;
+}
+
+.tutor-booking-terms-list li + li {
+  margin-top: 6px;
+}
+
+.tutor-booking-terms-list a {
+  color: #2e87f5;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tutor-booking-terms-footer-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-tertiary, #64748b);
+}
+
+.tutor-booking-terms-footer-note a {
+  color: #2e87f5;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tutor-booking-terms-footer-note a:hover {
+  text-decoration: underline;
 }
 
 .tutor-booking-terms-actions {
   display: flex;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 8px;
-  margin-top: 20px;
-}
-ms-list {
-  margin: 16px 0 0;
-  padding-left: 18px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.55;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--border-subtle, #e2e8f0);
+  background: var(--bg-surface, #fff);
+  flex-shrink: 0;
 }
 
-.tutor-booking-terms-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 20px;
+@media (max-width: 640px) {
+  .tutor-booking-terms-backdrop {
+    padding: 12px;
+  }
+
+  .tutor-booking-terms-box {
+    max-height: 92vh;
+    border-radius: 16px;
+  }
+
+  .tutor-booking-terms-header,
+  .tutor-booking-terms-body,
+  .tutor-booking-terms-actions {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .tutor-booking-terms-actions {
+    flex-direction: column-reverse;
+  }
+
+  .tutor-booking-terms-actions .btn-ghost,
+  .tutor-booking-terms-actions .btn-primary {
+    width: 100%;
+  }
 }
+

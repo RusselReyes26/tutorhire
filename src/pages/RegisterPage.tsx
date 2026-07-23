@@ -17,6 +17,12 @@ import { PlatformTermsAcceptanceCheckbox } from '@/components/legal/PlatformTerm
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import { authPathWithRedirect, resolvePostAuthPath, sanitizeRedirectPath } from '@/utils/authRedirect'
 import {
+  emailValidationMessage,
+  formatPersonDisplayName,
+  passwordValidationMessage,
+  personNamePartValidationMessage,
+} from '@/utils/legalName'
+import {
   computeRequiresTeenParentConsent,
   getStudentAgeBand,
   validateStudentBirthdateForRegistration,
@@ -36,7 +42,9 @@ export function RegisterPage() {
   const redirect = searchParams.get('redirect')
   const redirectTarget = sanitizeRedirectPath(redirect)
   const { signUp, user, profile, firebaseReady } = useAuth()
-  const [displayName, setDisplayName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [middleName, setMiddleName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<UserRole>('student')
@@ -45,6 +53,13 @@ export function RegisterPage() {
   const [platformTermsAccepted, setPlatformTermsAccepted] = useState(false)
   const [openPolicy, setOpenPolicy] = useState<LegalPolicyModalKind | null>(null)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{
+    firstName?: string
+    middleName?: string
+    lastName?: string
+    email?: string
+    password?: string
+  }>({})
   const [submitting, setSubmitting] = useState(false)
 
   const isStudent = role === 'student'
@@ -59,10 +74,36 @@ export function RegisterPage() {
     return <Navigate to={resolvePostAuthPath(profile.role, redirectTarget)} replace />
   }
 
+  function validateFields() {
+    const next = {
+      firstName:
+        personNamePartValidationMessage(firstName, { label: 'First name', required: true }) ??
+        undefined,
+      middleName:
+        personNamePartValidationMessage(middleName, { label: 'Middle name', required: false }) ??
+        undefined,
+      lastName:
+        personNamePartValidationMessage(lastName, { label: 'Last name', required: true }) ??
+        undefined,
+      email: emailValidationMessage(email) ?? undefined,
+      password: passwordValidationMessage(password) ?? undefined,
+    }
+    setFieldErrors(next)
+    return !next.firstName && !next.middleName && !next.lastName && !next.email && !next.password
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
+
+    if (!validateFields()) {
+      setError('Please fix the highlighted fields before creating your account.')
+      return
+    }
+
     setSubmitting(true)
+
+    const displayName = formatPersonDisplayName(firstName, middleName, lastName)
 
     try {
       if (!platformTermsAccepted) {
@@ -79,11 +120,14 @@ export function RegisterPage() {
           setError('Students aged 15–17 must confirm parental permission to register.')
           return
         }
-        await signUp(email, password, displayName, role, {
+        await signUp(email.trim(), password, displayName, role, {
           platformTermsAccepted: true,
           studentDetails: {
             birthdate: birthdate.trim(),
             parentConsentAccepted,
+            firstName: firstName.trim(),
+            middleName: middleName.trim(),
+            lastName: lastName.trim(),
           },
         })
       } else if (isTutor) {
@@ -92,14 +136,14 @@ export function RegisterPage() {
           setError(birthdateError)
           return
         }
-        await signUp(email, password, displayName, role, {
+        await signUp(email.trim(), password, displayName, role, {
           platformTermsAccepted: true,
           tutorDetails: {
             birthdate: birthdate.trim(),
           },
         })
       } else {
-        await signUp(email, password, displayName, role, {
+        await signUp(email.trim(), password, displayName, role, {
           platformTermsAccepted: true,
         })
       }
@@ -132,18 +176,112 @@ export function RegisterPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="auth-form-stack">
+      <form onSubmit={handleSubmit} className="auth-form-stack" noValidate>
         <AuthFormField
-          id="name"
-          name="name"
+          id="firstName"
+          name="given-name"
           type="text"
           icon="ph:user"
-          label="Full name"
-          placeholder="Your full name"
-          autoComplete="name"
+          label="First name"
+          placeholder="e.g. Juan"
+          autoComplete="given-name"
           required
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
+          value={firstName}
+          error={fieldErrors.firstName}
+          onChange={(e) => {
+            setFirstName(e.target.value)
+            if (fieldErrors.firstName) {
+              setFieldErrors((current) => ({
+                ...current,
+                firstName:
+                  personNamePartValidationMessage(e.target.value, {
+                    label: 'First name',
+                    required: true,
+                  }) ?? undefined,
+              }))
+            }
+          }}
+          onBlur={() =>
+            setFieldErrors((current) => ({
+              ...current,
+              firstName:
+                personNamePartValidationMessage(firstName, {
+                  label: 'First name',
+                  required: true,
+                }) ?? undefined,
+            }))
+          }
+        />
+
+        <AuthFormField
+          id="middleName"
+          name="additional-name"
+          type="text"
+          icon="ph:user"
+          label="Middle name (optional)"
+          placeholder="e.g. Santos"
+          autoComplete="additional-name"
+          value={middleName}
+          error={fieldErrors.middleName}
+          onChange={(e) => {
+            setMiddleName(e.target.value)
+            if (fieldErrors.middleName) {
+              setFieldErrors((current) => ({
+                ...current,
+                middleName:
+                  personNamePartValidationMessage(e.target.value, {
+                    label: 'Middle name',
+                    required: false,
+                  }) ?? undefined,
+              }))
+            }
+          }}
+          onBlur={() =>
+            setFieldErrors((current) => ({
+              ...current,
+              middleName:
+                personNamePartValidationMessage(middleName, {
+                  label: 'Middle name',
+                  required: false,
+                }) ?? undefined,
+            }))
+          }
+        />
+
+        <AuthFormField
+          id="lastName"
+          name="family-name"
+          type="text"
+          icon="ph:user"
+          label="Last name"
+          placeholder="e.g. Dela Cruz"
+          autoComplete="family-name"
+          required
+          value={lastName}
+          error={fieldErrors.lastName}
+          onChange={(e) => {
+            setLastName(e.target.value)
+            if (fieldErrors.lastName) {
+              setFieldErrors((current) => ({
+                ...current,
+                lastName:
+                  personNamePartValidationMessage(e.target.value, {
+                    label: 'Last name',
+                    required: true,
+                  }) ?? undefined,
+              }))
+            }
+          }}
+          onBlur={() =>
+            setFieldErrors((current) => ({
+              ...current,
+              lastName:
+                personNamePartValidationMessage(lastName, {
+                  label: 'Last name',
+                  required: true,
+                }) ?? undefined,
+            }))
+          }
         />
 
         <AuthFormField
@@ -156,7 +294,22 @@ export function RegisterPage() {
           autoComplete="email"
           required
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          error={fieldErrors.email}
+          onChange={(e) => {
+            setEmail(e.target.value)
+            if (fieldErrors.email) {
+              setFieldErrors((current) => ({
+                ...current,
+                email: emailValidationMessage(e.target.value) ?? undefined,
+              }))
+            }
+          }}
+          onBlur={() =>
+            setFieldErrors((current) => ({
+              ...current,
+              email: emailValidationMessage(email) ?? undefined,
+            }))
+          }
         />
 
         <AuthFormField
@@ -171,7 +324,22 @@ export function RegisterPage() {
           minLength={6}
           showPasswordToggle
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          error={fieldErrors.password}
+          onChange={(e) => {
+            setPassword(e.target.value)
+            if (fieldErrors.password) {
+              setFieldErrors((current) => ({
+                ...current,
+                password: passwordValidationMessage(e.target.value) ?? undefined,
+              }))
+            }
+          }}
+          onBlur={() =>
+            setFieldErrors((current) => ({
+              ...current,
+              password: passwordValidationMessage(password) ?? undefined,
+            }))
+          }
           strengthBar={<PasswordStrengthBar password={password} />}
         />
 

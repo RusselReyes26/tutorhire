@@ -87,9 +87,9 @@ export function TutorStudentsPage() {
             studentId,
             {
               displayName,
-              grade: studentProfile?.grade ?? '',
-              location: studentProfile?.location ?? '',
-              phone: studentProfile?.phone ?? '',
+              grade: showProfile && showProgress ? studentProfile?.grade ?? '' : '',
+              location: showProfile ? studentProfile?.location ?? '' : '',
+              phone: showProfile ? studentProfile?.phone ?? '' : '',
               canShowProfile: showProfile,
               canShowProgress: showProgress,
             },

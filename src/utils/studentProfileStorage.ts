@@ -1,7 +1,6 @@
 import type { StudentProfile } from '@/types/student'
+import { DEFAULT_STUDENT_GRADE } from '@/constants/studentGrades'
 import { studentDisplayName } from '@/services/students'
-
-const DEFAULT_GRADE = 'Grade 10'
 
 let profileCache: Record<string, StudentProfile> = {}
 
@@ -14,7 +13,7 @@ export function getCachedStudentProfile(uid: string): StudentProfile | null {
 }
 
 export function loadStudentGrade(uid: string): string {
-  return profileCache[uid]?.grade?.trim() || DEFAULT_GRADE
+  return profileCache[uid]?.grade?.trim() || DEFAULT_STUDENT_GRADE
 }
 
 export function loadStudentDisplayName(uid: string, fallback: string): string {

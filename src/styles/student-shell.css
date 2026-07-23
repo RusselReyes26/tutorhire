@@ -193,7 +193,6 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  text-decoration: none;
   color: inherit;
   flex: 1;
 }
@@ -203,9 +202,17 @@
   justify-content: center;
 }
 
-.student-shell .student-sidebar-logo {
+.student-shell .student-sidebar-brand-text {
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.student-shell .student-sidebar-logo-btn {
   width: 40px;
   height: 40px;
+  padding: 0;
+  border: none;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -214,6 +221,18 @@
   overflow: hidden;
   background: transparent;
   box-shadow: 0 3px 12px rgba(46, 135, 245, 0.18);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.student-shell .student-sidebar-logo-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px rgba(46, 135, 245, 0.24);
+}
+
+.student-shell .student-sidebar-logo-btn:focus-visible {
+  outline: 2px solid rgba(46, 135, 245, 0.45);
+  outline-offset: 2px;
 }
 
 .student-shell .student-sidebar-logo-img {

@@ -52,6 +52,7 @@ interface TutorPublicProfileViewProps {
   appointmentsPath?: string
   onMessageTutor?: () => void
   onBookSuccess?: (appointmentId: string) => void
+  onBookAnother?: () => void
   onReportTutor?: () => void
 }
 
@@ -72,6 +73,7 @@ export function TutorPublicProfileView({
   appointmentsPath = '/student/appointments',
   onMessageTutor,
   onBookSuccess,
+  onBookAnother,
   onReportTutor,
 }: TutorPublicProfileViewProps) {
   const bookable = isTutorBookable(tutor)
@@ -302,11 +304,18 @@ export function TutorPublicProfileView({
                     tutor={tutor}
                     payerId={payerId}
                     variant={variant}
-                    onMessageTutor={onMessageTutor}
-                    messaging={messaging}
+                    onBookAnother={onBookAnother}
                   />
                 ) : booked ? (
-                  <p className={surface.alertSuccess}>Booking request sent!</p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <p className={surface.alertSuccess}>Booking request sent!</p>
+                    {onBookAnother ? (
+                      <button type="button" className="btn-primary" onClick={onBookAnother}>
+                        <Icon icon="ph:calendar-plus" width={14} />
+                        Book another session
+                      </button>
+                    ) : null}
+                  </div>
                 ) : (
                   <BookSessionForm
                     tutor={tutor}

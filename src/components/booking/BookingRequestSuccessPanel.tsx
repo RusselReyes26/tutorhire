@@ -13,8 +13,7 @@ interface BookingRequestSuccessPanelProps {
   tutor: TutorProfile
   payerId: string
   variant?: UiVariant
-  onMessageTutor?: () => void
-  messaging?: boolean
+  onBookAnother?: () => void
 }
 
 export function BookingRequestSuccessPanel({
@@ -23,8 +22,7 @@ export function BookingRequestSuccessPanel({
   tutor,
   payerId,
   variant = 'default',
-  onMessageTutor,
-  messaging = false,
+  onBookAnother,
 }: BookingRequestSuccessPanelProps) {
   const elevated = isElevatedVariant(variant)
   const shell = shellClasses(variant)
@@ -42,7 +40,7 @@ export function BookingRequestSuccessPanel({
           }
         >
           <Icon icon="ph:check-circle-fill" width={14} style={{ marginRight: 6, verticalAlign: '-2px' }} />
-          Booking request sent! You can message this tutor now.
+          Booking request sent! You can message this tutor from the button above.
         </p>
 
         {paymentSubmitted ? (
@@ -88,16 +86,15 @@ export function BookingRequestSuccessPanel({
           </button>
         )}
 
-        {onMessageTutor && (
+        {onBookAnother && (
           <button
             type="button"
-            onClick={onMessageTutor}
-            disabled={messaging}
-            className={elevated ? 'btn-ghost' : 'inline-flex w-full items-center justify-center gap-2 rounded-lg border border-brand-600 py-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-60'}
+            onClick={onBookAnother}
+            className={elevated ? 'btn-ghost' : 'inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50'}
             style={elevated ? { justifyContent: 'center', width: '100%' } : undefined}
           >
-            <Icon icon="ph:chat-circle-dots" width={16} />
-            {messaging ? 'Opening chat...' : 'Message tutor'}
+            <Icon icon="ph:calendar-plus" width={16} />
+            Book another session
           </button>
         )}
 

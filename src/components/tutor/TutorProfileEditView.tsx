@@ -31,6 +31,7 @@ import {
 } from '@/utils/scheduling'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import {
+  CONTACT_DIGITS_MAX,
   contactNumberValidationMessage,
   normalizeContactNumberForSave,
   sanitizeContactNumberInput,
@@ -630,7 +631,9 @@ export function TutorProfileEditView({
                   inputMode="numeric"
                   autoComplete="tel"
                   value={phone}
-                  onChange={(e) => setPhone(sanitizeContactNumberInput(e.target.value).slice(0, 15))}
+                  onChange={(e) =>
+                    setPhone(sanitizeContactNumberInput(e.target.value).slice(0, CONTACT_DIGITS_MAX))
+                  }
                   placeholder="09XXXXXXXXX"
                   className="tutor-field-input"
                 />

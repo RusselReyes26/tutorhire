@@ -21,6 +21,7 @@ interface TutorStudentProfileView {
   displayName: string
   email: string | null
   firstName: string
+  middleName: string
   lastName: string
   grade: string
   school: string
@@ -63,7 +64,10 @@ export function TutorStudentProfilePage() {
 
         const displayName =
           user?.displayName?.trim() ||
-          [visible?.firstName, visible?.lastName].filter(Boolean).join(' ').trim() ||
+          [visible?.firstName, visible?.middleName, visible?.lastName]
+            .filter(Boolean)
+            .join(' ')
+            .trim() ||
           'Student'
 
         setData({
@@ -71,10 +75,11 @@ export function TutorStudentProfilePage() {
           displayName,
           email: user?.email ?? null,
           firstName: visible?.firstName ?? full?.firstName ?? '',
+          middleName: visible?.middleName ?? full?.middleName ?? '',
           lastName: visible?.lastName ?? full?.lastName ?? '',
-          grade: visible?.grade ?? (canShowProgress ? full?.grade ?? '' : ''),
-          school: visible?.school ?? full?.school ?? '',
-          bio: visible?.bio ?? full?.bio ?? '',
+          grade: canShowProgress ? visible?.grade || full?.grade || '' : '',
+          school: canShowProfile ? visible?.school || full?.school || '' : '',
+          bio: canShowProfile ? visible?.bio || full?.bio || '' : '',
           location: canShowProfile ? full?.location ?? '' : '',
           phone: canShowProfile ? full?.phone ?? '' : '',
           avatarUrl: canShowProfile ? full?.avatarUrl ?? null : null,
@@ -213,6 +218,7 @@ export function TutorStudentProfilePage() {
             <div className="tutor-stu-profile-section-body">
               <div className="tutor-stu-profile-grid">
                 <ProfileField label="First name" value={data.firstName} icon="ph:user" />
+                <ProfileField label="Middle name" value={data.middleName || '—'} icon="ph:user" />
                 <ProfileField label="Last name" value={data.lastName} icon="ph:user" />
                 <ProfileField
                   label="Grade level"

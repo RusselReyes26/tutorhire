@@ -4,7 +4,10 @@ import { createPortal } from 'react-dom'
 import '@/styles/image-lightbox.css'
 
 function isPdfUrl(url: string): boolean {
-  return /\.pdf(\?|$)/i.test(url) || url.includes('/raw/upload/')
+  // Prefer extension so Cloudinary /raw/ uploads (Word/TXT) are not forced into the PDF iframe.
+  if (/\.(docx?|txt|rtf)(\?|$)/i.test(url)) return false
+  if (/\.pdf(\?|$)/i.test(url)) return true
+  return url.includes('/raw/upload/')
 }
 
 interface ImageLightboxProps {

@@ -1,6 +1,8 @@
 import { type ReactNode, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { Link } from 'react-router-dom'
+import { ImageLightbox } from '@/components/media/ImageLightbox'
+import { LegalPolicyModal } from '@/components/legal/LegalPolicyModal'
 import { TutorCredentialUploadModal } from '@/components/tutor/TutorCredentialUploadModal'
 import { TutorVerificationApplyForm } from '@/components/tutor/verification/TutorVerificationApplyForm'
 import { VerificationHelpSection } from '@/components/tutor/verification/VerificationHelpSection'
@@ -43,10 +45,10 @@ export function TutorVerificationWorkspace({
   const { showToast } = useTutorShell()
   const status = tutor.verificationStatus
   const submitCheck = canSubmitVerification(tutor, application)
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null)
 
   function openDocument(url: string, title: string) {
-    window.open(url, '_blank', 'noopener,noreferrer')
-    showToast(`Opening ${title}…`, 'ph:file-text')
+    setLightbox({ src: url, alt: title })
   }
 
   async function handleShare() {
@@ -58,50 +60,71 @@ export function TutorVerificationWorkspace({
     }
   }
 
+  const lightboxOverlay = (
+    <ImageLightbox
+      src={lightbox?.src ?? null}
+      alt={lightbox?.alt}
+      open={Boolean(lightbox)}
+      onClose={() => setLightbox(null)}
+    />
+  )
+
   if (status === 'approved' && tutor.verified) {
     return (
-      <VerifiedView
-        tutor={tutor}
-        application={application}
-        stats={stats}
-        onOpen={openDocument}
-        onShare={handleShare}
-        onCredentialAdded={(credential) => {
-          onRefresh(
-            { ...tutor, credentials: [...(tutor.credentials ?? []), credential] },
-            application,
-          )
-          showToast('Credential submitted for admin review', 'ph:upload-simple')
-        }}
-      />
+      <>
+        <VerifiedView
+          tutor={tutor}
+          application={application}
+          stats={stats}
+          onOpen={openDocument}
+          onShare={handleShare}
+          onCredentialAdded={(credential) => {
+            onRefresh(
+              { ...tutor, credentials: [...(tutor.credentials ?? []), credential] },
+              application,
+            )
+            showToast('Credential submitted for admin review', 'ph:upload-simple')
+          }}
+        />
+        {lightboxOverlay}
+      </>
     )
   }
 
   if (status === 'pending_review') {
     return (
-      <PendingView application={application} onOpen={openDocument} />
+      <>
+        <PendingView application={application} onOpen={openDocument} />
+        {lightboxOverlay}
+      </>
     )
   }
 
   if (status === 'rejected') {
     return (
-      <RejectedView
-        tutor={tutor}
-        application={application}
-        submitCheck={submitCheck}
-        onRefresh={onRefresh}
-        onOpen={openDocument}
-      />
+      <>
+        <RejectedView
+          tutor={tutor}
+          application={application}
+          submitCheck={submitCheck}
+          onOpen={openDocument}
+          onRefresh={onRefresh}
+        />
+        {lightboxOverlay}
+      </>
     )
   }
 
   return (
-    <ApplyView
-      tutor={tutor}
-      application={application}
-      submitCheck={submitCheck}
-      onRefresh={onRefresh}
-    />
+    <>
+      <ApplyView
+        tutor={tutor}
+        application={application}
+        submitCheck={submitCheck}
+        onRefresh={onRefresh}
+      />
+      {lightboxOverlay}
+    </>
   )
 }
 
@@ -348,6 +371,8 @@ function ApplyView({
   submitCheck: ReturnType<typeof canSubmitVerification>
   onRefresh: (tutor: TutorProfile, application: VerificationApplication | null) => void
 }) {
+  const [termsOpen, setTermsOpen] = useState(false)
+
   return (
     <div>
       <VerificationBreadcrumb activeLabel="Tutor Verification" />
@@ -359,9 +384,9 @@ function ApplyView({
         description="Submit your credentials and ₱399 payment proof to unlock bookings, your verification badge, and priority placement in search. You must be 18 years or older to register as a tutor."
         sealIcon="ph:seal-check-fill"
         actions={
-          <Link to="/tutor/verification/terms" className="btn-secondary">
+          <button type="button" className="btn-secondary" onClick={() => setTermsOpen(true)}>
             <Icon icon="ph:file-text" style={{ fontSize: 14 }} /> Read terms
-          </Link>
+          </button>
         }
       />
       <div className="tutor-verification-grid">
@@ -388,6 +413,10 @@ function ApplyView({
           <VerificationHelpSection />
         </div>
       </div>
+      <LegalPolicyModal
+        kind={termsOpen ? 'tutor-verification' : null}
+        onClose={() => setTermsOpen(false)}
+      />
     </div>
   )
 }

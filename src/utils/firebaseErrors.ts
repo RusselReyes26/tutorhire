@@ -1,12 +1,24 @@
 import { FirebaseError } from 'firebase/app'
 
 export const BOOKING_PERMISSION_DENIED_MESSAGE =
-  "We couldn't complete your booking. Hard-refresh the page (Ctrl+Shift+R), confirm your date of birth is saved in Settings, then try again. Parent linking is only required if you are 14 or under."
+  "We couldn't complete your booking. Hard-refresh the page (Ctrl+Shift+R), confirm the child's profile has a saved birthdate, then try again. If you are a parent, make sure the student has confirmed your link request."
 
 export function getFirebaseErrorMessage(
   error: unknown,
   options?: { context?: 'booking' },
 ): string {
+  // Prefer our own diagnosed Error messages from booking services.
+  if (
+    error instanceof Error &&
+    !(error instanceof FirebaseError) &&
+    error.message &&
+    (error.message.startsWith('Booking blocked') ||
+      error.message.startsWith('Parent booking was blocked') ||
+      error.message.includes('security rules'))
+  ) {
+    return error.message
+  }
+
   if (error instanceof FirebaseError) {
     switch (error.code) {
       case 'auth/email-already-in-use':

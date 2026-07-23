@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Icon } from '@iconify/react'
+import { LegalPolicyModal } from '@/components/legal/LegalPolicyModal'
 import {
   VERIFICATION_FEE,
   VERIFICATION_PAYMENT_INSTRUCTIONS,
@@ -13,6 +13,13 @@ import { getTutorProfile as fetchTutor } from '@/services/tutors'
 import type { TutorProfile } from '@/types/tutor'
 import type { VerificationApplication } from '@/types/verification'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
+import {
+  CONTACT_DIGITS_MAX,
+  contactNumberValidationMessage,
+  normalizeContactNumberForSave,
+  sanitizeContactNumberInput,
+} from '@/utils/contactNumber'
+import { legalNameValidationMessage } from '@/utils/legalName'
 
 const ID_TYPES = ['UMID', 'Passport', "Driver's License", 'National ID', 'Other']
 
@@ -38,6 +45,7 @@ export function TutorVerificationApplyForm({ tutor, latestApp, onSubmitted }: Tu
   const [teachingStatement, setTeachingStatement] = useState(tutor.bio || '')
   const [idType, setIdType] = useState(ID_TYPES[0])
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [termsModalOpen, setTermsModalOpen] = useState(false)
 
   const [idFront, setIdFront] = useState<File | null>(null)
   const [idBack, setIdBack] = useState<File | null>(null)
@@ -56,6 +64,16 @@ export function TutorVerificationApplyForm({ tutor, latestApp, onSubmitted }: Tu
     event.preventDefault()
     if (!profile) return
 
+    const nameError = legalNameValidationMessage(legalName)
+    if (nameError) {
+      setError(nameError)
+      return
+    }
+    const phoneError = contactNumberValidationMessage(phone, { required: true })
+    if (phoneError) {
+      setError(phoneError)
+      return
+    }
     if (!termsAccepted) {
       setError('You must accept the Terms & Conditions.')
       return
@@ -94,7 +112,7 @@ export function TutorVerificationApplyForm({ tutor, latestApp, onSubmitted }: Tu
         tutorName: profile.displayName,
         email: profile.email,
         legalName: legalName.trim(),
-        phone: phone.trim(),
+        phone: normalizeContactNumberForSave(phone),
         address: address.trim(),
         education: education.trim(),
         experienceYears,
@@ -127,11 +145,27 @@ export function TutorVerificationApplyForm({ tutor, latestApp, onSubmitted }: Tu
         <div className="tutor-verification-form-grid two-col">
           <div className="tutor-verification-field">
             <label htmlFor="ver-legal-name">Legal full name</label>
-            <input id="ver-legal-name" required value={legalName} onChange={(e) => setLegalName(e.target.value)} />
+            <input
+              id="ver-legal-name"
+              required
+              autoComplete="name"
+              value={legalName}
+              onChange={(e) => setLegalName(e.target.value)}
+              placeholder="e.g. Maria Santos Cruz"
+            />
           </div>
           <div className="tutor-verification-field">
             <label htmlFor="ver-phone">Phone number</label>
-            <input id="ver-phone" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="09XX XXX XXXX" />
+            <input
+              id="ver-phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              required
+              value={phone}
+              onChange={(e) => setPhone(sanitizeContactNumberInput(e.target.value).slice(0, CONTACT_DIGITS_MAX))}
+              placeholder="09XXXXXXXXX"
+            />
           </div>
           <div className="tutor-verification-field span-2">
             <label htmlFor="ver-address">Address / city</label>
@@ -208,16 +242,27 @@ export function TutorVerificationApplyForm({ tutor, latestApp, onSubmitted }: Tu
           <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} required style={{ marginTop: 3 }} />
           <span>
             I have read and agree to the{' '}
-            <Link
-              to="/tutor/verification/terms"
+            <button
+              type="button"
               className="tutor-link"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ fontWeight: 600, textDecoration: 'underline' }}
-              onClick={(e) => e.stopPropagation()}
+              style={{
+                fontWeight: 600,
+                textDecoration: 'underline',
+                background: 'none',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
+                font: 'inherit',
+                color: 'inherit',
+              }}
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                setTermsModalOpen(true)
+              }}
             >
               Tutor Verification Terms &amp; Conditions
-            </Link>
+            </button>
             , including that I am 18 years or older, and I confirm that all documents submitted are
             authentic.
           </span>
@@ -236,6 +281,10 @@ export function TutorVerificationApplyForm({ tutor, latestApp, onSubmitted }: Tu
         <Icon icon="ph:paper-plane-tilt" style={{ fontSize: 14 }} />
         {submitting ? 'Submitting…' : 'Submit for verification'}
       </button>
+      <LegalPolicyModal
+        kind={termsModalOpen ? 'tutor-verification' : null}
+        onClose={() => setTermsModalOpen(false)}
+      />
     </form>
   )
 }

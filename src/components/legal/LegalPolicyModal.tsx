@@ -33,6 +33,11 @@ import {
   PARENT_VERIFICATION_TERMS_TITLE,
 } from '@/constants/parentVerificationTerms'
 import {
+  TUTOR_VERIFICATION_TERMS_INTRO,
+  TUTOR_VERIFICATION_TERMS_SECTIONS,
+  TUTOR_VERIFICATION_TERMS_TITLE,
+} from '@/constants/tutorVerificationTerms'
+import {
   STUDENT_NO_SHOW_POLICY_PARAGRAPHS,
   STUDENT_NO_SHOW_POLICY_TITLE,
 } from '@/constants/studentNoShowPolicy'
@@ -61,6 +66,7 @@ export type LegalPolicyModalKind =
   | 'suspension-ban-refund'
   | 'student-eligibility'
   | 'parent-verification'
+  | 'tutor-verification'
 
 interface LegalPolicyModalProps {
   kind: LegalPolicyModalKind | null
@@ -145,6 +151,12 @@ const POLICY_CONFIG = {
     subtitle: 'ID verification requirements and obligations for verified parents on TutorHire.',
     intro: PARENT_VERIFICATION_TERMS_INTRO,
     sections: PARENT_VERIFICATION_TERMS_SECTIONS,
+  },
+  'tutor-verification': {
+    title: TUTOR_VERIFICATION_TERMS_TITLE,
+    subtitle: 'Eligibility, fee, document authenticity, and obligations for tutor verification on TutorHire.',
+    intro: TUTOR_VERIFICATION_TERMS_INTRO,
+    sections: TUTOR_VERIFICATION_TERMS_SECTIONS,
   },
 } as const
 

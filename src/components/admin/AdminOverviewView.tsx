@@ -134,7 +134,6 @@ function matchesOverviewStatusFilter(
 
 export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: AdminOverviewViewProps) {
   const { showToast } = useAdminShell()
-  const [userFiltersOpen, setUserFiltersOpen] = useState(false)
   const [roleFilter, setRoleFilter] = useState<AdminUserRoleFilter>('all')
   const [statusFilter, setStatusFilter] = useState<OverviewUserStatusFilter>('all')
   const weekUsers = usersJoinedThisWeek(users)
@@ -410,61 +409,47 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
                 ({platformUserCount})
               </span>
             </span>
-            <div style={{ display: 'flex', gap: 6 }}>
+          </div>
+          <div className="admin-overview-user-filters">
+            <select
+              className="admin-users-select"
+              aria-label="Filter by role"
+              value={roleFilter}
+              onChange={(event) => setRoleFilter(event.target.value as AdminUserRoleFilter)}
+            >
+              {ADMIN_USER_ROLE_FILTERS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <select
+              className="admin-users-select"
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(event.target.value as OverviewUserStatusFilter)
+              }
+            >
+              {OVERVIEW_STATUS_FILTERS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            {hasUserFilters && (
               <button
                 type="button"
-                className={`btn-ghost${userFiltersOpen || hasUserFilters ? ' admin-overview-filter-active' : ''}`}
-                style={{ fontSize: 11, padding: '5px 10px' }}
-                onClick={() => setUserFiltersOpen((open) => !open)}
-                aria-expanded={userFiltersOpen}
+                className="admin-users-reset"
+                onClick={() => {
+                  setRoleFilter('all')
+                  setStatusFilter('all')
+                }}
               >
-                <Icon icon="ph:funnel" style={{ fontSize: 12 }} />
-                Filter
+                Reset
               </button>
-            </div>
+            )}
           </div>
-          {userFiltersOpen && (
-            <div className="admin-overview-user-filters">
-              <select
-                className="admin-users-select"
-                aria-label="Filter by role"
-                value={roleFilter}
-                onChange={(event) => setRoleFilter(event.target.value as AdminUserRoleFilter)}
-              >
-                {ADMIN_USER_ROLE_FILTERS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="admin-users-select"
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(event.target.value as OverviewUserStatusFilter)
-                }
-              >
-                {OVERVIEW_STATUS_FILTERS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {hasUserFilters && (
-                <button
-                  type="button"
-                  className="admin-users-reset"
-                  onClick={() => {
-                    setRoleFilter('all')
-                    setStatusFilter('all')
-                  }}
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-          )}
           <div style={{ overflowX: 'auto' }}>
             <table className="admin-data-table">
               <thead>
@@ -529,17 +514,15 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
                         {formatAdminDate(user.createdAt)}
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <button
-                          type="button"
+                        <Link
+                          to={`/admin?tab=users&search=${encodeURIComponent(user.email || user.displayName)}`}
                           className="btn-ghost"
                           style={{ fontSize: 10, padding: '4px 10px' }}
-                          onClick={() =>
-                            showToast(`Opening ${user.displayName} profile...`, 'ph:eye')
-                          }
+                          title={`Manage ${user.displayName}`}
                         >
                           <Icon icon="ph:eye" style={{ fontSize: 12 }} />
                           View
-                        </button>
+                        </Link>
                       </td>
                     </tr>
                   )

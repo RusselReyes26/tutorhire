@@ -14,19 +14,23 @@ import {
   requestParentStudentLink,
   unlinkParentStudent,
   getPendingLinksForParent,
+  getConfirmedLinksForStudent,
 } from './parentStudentLinks'
+import type { ParentStudentRelationship } from '@/constants/parentStudentRelationship'
 import type { ParentStudentLink } from '@/types/parentStudentLink'
 
 export interface LinkedStudent {
   uid: string
   displayName: string
   email: string
+  relationship: ParentStudentRelationship | null
 }
 
 export interface LinkedParent {
   uid: string
   displayName: string
   email: string
+  relationship: ParentStudentRelationship | null
 }
 
 export type { ParentStudentLink }
@@ -37,11 +41,12 @@ export async function findStudentByEmail(email: string): Promise<AppUser | null>
     query(collection(db, 'users'), where('email', '==', normalized)),
   )
 
-  const student = snapshot.docs
-    .map((docSnap) => docSnap.data() as AppUser)
-    .find((user) => user.role === 'student')
+  for (const docSnap of snapshot.docs) {
+    const user = { ...docSnap.data(), uid: docSnap.id } as AppUser
+    if (user.role === 'student') return user
+  }
 
-  return student ?? null
+  return null
 }
 
 export async function getLinkedStudentIds(parentId: string): Promise<string[]> {
@@ -59,8 +64,9 @@ export async function linkStudentByEmail(
   parentId: string,
   email: string,
   studentBirthdate: string,
+  relationship: ParentStudentRelationship,
 ): Promise<ParentStudentLink> {
-  return requestParentStudentLink(parentId, email, studentBirthdate)
+  return requestParentStudentLink(parentId, email, studentBirthdate, relationship)
 }
 
 export async function unlinkStudent(parentId: string, studentId: string): Promise<void> {
@@ -73,16 +79,24 @@ export async function getLinkedParentIds(studentId: string): Promise<string[]> {
 }
 
 export async function getLinkedParents(studentId: string): Promise<LinkedParent[]> {
-  const ids = await getLinkedParentIds(studentId)
+  const links = await getConfirmedLinksForStudent(studentId)
   const parents: LinkedParent[] = []
 
-  for (const uid of ids) {
-    const profile = await getUserProfile(uid)
+  for (const link of links) {
+    const profile = await getUserProfile(link.parentId)
     if (profile && profile.role === 'parent') {
       parents.push({
         uid: profile.uid,
-        displayName: profile.displayName,
-        email: profile.email,
+        displayName: profile.displayName || link.parentDisplayName,
+        email: profile.email || link.parentEmail,
+        relationship: link.relationship,
+      })
+    } else {
+      parents.push({
+        uid: link.parentId,
+        displayName: link.parentDisplayName,
+        email: link.parentEmail,
+        relationship: link.relationship,
       })
     }
   }

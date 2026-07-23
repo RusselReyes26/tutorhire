@@ -194,7 +194,11 @@ async function assertBookingAllowed(input: CreateAppointmentInput): Promise<void
   }
 
   try {
-    await syncStudentGuardianFields(input.studentId)
+    // Only the student can rewrite guardian flags on students/{id}. Parents must not
+    // call this — Firestore only allows parents to update address fields.
+    if (!input.parentId) {
+      await syncStudentGuardianFields(input.studentId)
+    }
   } catch (err) {
     if (err instanceof FirebaseError && err.code === 'permission-denied') {
       throw new Error(
@@ -255,6 +259,22 @@ async function assertBookingAllowed(input: CreateAppointmentInput): Promise<void
   )
   if (!linkSnap.exists() || linkSnap.data()?.status !== 'confirmed') {
     throw new Error('This student must confirm your link request before you can book on their behalf.')
+  }
+
+  // Parents can read the linked student's profile; ensure booking rules will pass.
+  const studentSnap = await getDoc(doc(db, 'students', input.studentId))
+  if (!studentSnap.exists()) {
+    throw new Error(
+      'This student needs to open My Profile once so their student profile is ready for booking.',
+    )
+  }
+  const studentBirthdate =
+    normalizeStudentBirthdate(String(studentSnap.data()?.birthdate ?? '')) ??
+    String(studentSnap.data()?.birthdate ?? '').trim()
+  if (!studentBirthdate || calculateAgeFromBirthdate(studentBirthdate) == null) {
+    throw new Error(
+      'This student must save a date of birth on their profile before you can book for them.',
+    )
   }
 }
 
@@ -335,7 +355,9 @@ async function diagnoseBookingPermissionDenied(
   const authUid = auth.currentUser?.uid ?? '(not signed in)'
   parts.push(`auth=${authUid}`)
   parts.push(`studentId=${input.studentId}`)
+  parts.push(`parentId=${input.parentId ?? 'none'}`)
   parts.push(`studentMatch=${authUid === input.studentId}`)
+  parts.push(`parentMatch=${Boolean(input.parentId && authUid === input.parentId)}`)
 
   try {
     const tutorSnap = await getDoc(doc(db, 'tutors', input.tutorId))
@@ -370,14 +392,46 @@ async function diagnoseBookingPermissionDenied(
     if (!userSnap.exists()) parts.push('users doc missing')
     else {
       parts.push(`role=${String(user?.role)}`)
+      parts.push(`linkedParentIds=${JSON.stringify(user?.linkedParentIds ?? [])}`)
       parts.push(`user.suspendedUntilMs=${JSON.stringify(user?.suspendedUntilMs ?? null)}`)
     }
   } catch {
     parts.push('could not read users doc')
   }
 
+  if (input.parentId) {
+    try {
+      const parentSnap = await getDoc(doc(db, 'users', input.parentId))
+      const parent = parentSnap.data()
+      parts.push(`parent.role=${String(parent?.role)}`)
+      parts.push(`parent.verification=${String(parent?.parentVerificationStatus)}`)
+    } catch {
+      parts.push('could not read parent')
+    }
+    try {
+      const linkSnap = await getDoc(
+        doc(db, 'parentStudentLinks', `${input.parentId}_${input.studentId}`),
+      )
+      parts.push(
+        linkSnap.exists()
+          ? `link.status=${String(linkSnap.data()?.status)}`
+          : 'link missing',
+      )
+    } catch {
+      parts.push('could not read parent link')
+    }
+  }
+
   parts.push(`mode=${input.mode}`)
   parts.push(`meetingPlace=${input.meetingPlace ?? 'none'}`)
+
+  if (input.parentId) {
+    return (
+      'Parent booking was blocked by security rules. ' +
+      'Confirm you are verified, the student confirmed your link, and try again. ' +
+      `(${parts.join('; ')})`
+    )
+  }
 
   return `Booking blocked by security rules (${parts.join('; ')}).`
 }
@@ -385,41 +439,41 @@ async function diagnoseBookingPermissionDenied(
 export async function createAppointment(input: CreateAppointmentInput): Promise<string> {
   const durationMinutes = input.durationMinutes ?? 60
 
-  if (!isBookableStartTime(input.scheduledAt)) {
-    throw new Error(
-      `Session time must be at least ${BOOKING_LEAD_MINUTES} minutes from now. Past times cannot be booked.`,
-    )
-  }
-
-  await assertBookingAllowed(input)
-  await assertScheduleAvailable({
-    tutorId: input.tutorId,
-    studentId: input.studentId,
-    scheduledAt: input.scheduledAt,
-    durationMinutes,
-  })
-
-  const quote = calculateSessionPayment(input.hourlyRate, durationMinutes, input.mode)
-  const paymentDueAt = paymentDueAtFromNow()
-  const sessionAddress =
-    input.sessionAddress?.trim() ||
-    (input.sessionBarangay && input.sessionAddressLine
-      ? formatRosarioAddress(input.sessionBarangay, input.sessionAddressLine)
-      : input.sessionHomeAddress?.trim() || null)
-  const isHomeSession = input.mode === 'home'
-  const storeSessionLocation = Boolean(
-    isHomeSession &&
-      sessionAddress &&
-      input.meetingPlace &&
-      input.sessionBarangay?.trim() &&
-      input.sessionAddressLine?.trim(),
-  )
-
-  if (isHomeSession && !storeSessionLocation) {
-    throw new Error('Home sessions need a meeting place and complete Rosario address.')
-  }
-
   try {
+    if (!isBookableStartTime(input.scheduledAt)) {
+      throw new Error(
+        `Session time must be at least ${BOOKING_LEAD_MINUTES} minutes from now. Past times cannot be booked.`,
+      )
+    }
+
+    await assertBookingAllowed(input)
+    await assertScheduleAvailable({
+      tutorId: input.tutorId,
+      studentId: input.studentId,
+      scheduledAt: input.scheduledAt,
+      durationMinutes,
+    })
+
+    const quote = calculateSessionPayment(input.hourlyRate, durationMinutes, input.mode)
+    const paymentDueAt = paymentDueAtFromNow()
+    const sessionAddress =
+      input.sessionAddress?.trim() ||
+      (input.sessionBarangay && input.sessionAddressLine
+        ? formatRosarioAddress(input.sessionBarangay, input.sessionAddressLine)
+        : input.sessionHomeAddress?.trim() || null)
+    const isHomeSession = input.mode === 'home'
+    const storeSessionLocation = Boolean(
+      isHomeSession &&
+        sessionAddress &&
+        input.meetingPlace &&
+        input.sessionBarangay?.trim() &&
+        input.sessionAddressLine?.trim(),
+    )
+
+    if (isHomeSession && !storeSessionLocation) {
+      throw new Error('Home sessions need a meeting place and complete Rosario address.')
+    }
+
     const appointmentPayload: Record<string, unknown> = {
       tutorId: input.tutorId,
       tutorName: input.tutorName,

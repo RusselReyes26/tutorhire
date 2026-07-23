@@ -16,6 +16,8 @@ interface LegalDocumentLayoutProps {
   eyebrow?: string
   eyebrowIcon?: string
   meta?: string | null
+  /** Optional visual beside the hero title (e.g. mascot). */
+  heroAside?: ReactNode
 }
 
 function isActivePolicyLink(currentPath: string, linkTo: string): boolean {
@@ -32,6 +34,7 @@ export function LegalDocumentLayout({
   eyebrow = 'Policies & information',
   eyebrowIcon = 'ph:scales',
   meta = 'Last updated · June 2026 · TutorHire platform policies',
+  heroAside,
 }: LegalDocumentLayoutProps) {
   const { pathname } = useLocation()
   const { goBack, fallback } = useLegalBack()
@@ -41,7 +44,7 @@ export function LegalDocumentLayout({
   const isArticle = variant === 'article'
 
   return (
-    <div className={`legal-doc${isArticle ? ' legal-doc--article' : ''}`}>
+    <div className={`legal-doc${isArticle ? ' legal-doc--article' : ''}${heroAside ? ' legal-doc--with-hero-aside' : ''}`}>
       <header className="legal-doc__header">
         <div className="legal-doc__header-inner">
           <Link to="/" className="legal-doc__brand">
@@ -61,13 +64,16 @@ export function LegalDocumentLayout({
       </header>
 
       <div className="legal-doc__hero">
-        <p className="legal-doc__eyebrow">
-          <Icon icon={eyebrowIcon} width={14} />
-          {eyebrow}
-        </p>
-        <h1 className="legal-doc__title">{title}</h1>
-        {subtitle ? <p className="legal-doc__subtitle">{subtitle}</p> : null}
-        {meta ? <p className="legal-doc__meta">{meta}</p> : null}
+        <div className="legal-doc__hero-copy">
+          <p className="legal-doc__eyebrow">
+            <Icon icon={eyebrowIcon} width={14} />
+            {eyebrow}
+          </p>
+          <h1 className="legal-doc__title">{title}</h1>
+          {subtitle ? <p className="legal-doc__subtitle">{subtitle}</p> : null}
+          {meta ? <p className="legal-doc__meta">{meta}</p> : null}
+        </div>
+        {heroAside ? <div className="legal-doc__hero-aside">{heroAside}</div> : null}
       </div>
 
       <div className="legal-doc__body">

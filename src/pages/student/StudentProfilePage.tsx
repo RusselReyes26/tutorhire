@@ -9,6 +9,7 @@ import { RosarioAddressFields } from '@/components/location/RosarioAddressFields
 import { NotificationPreferencesSection } from '@/components/settings/NotificationPreferencesSection'
 import { InfoTipButton } from '@/components/ui/InfoTipButton'
 import { ROSARIO_ADDRESS_INCOMPLETE_MESSAGE } from '@/constants/rosarioLocation'
+import { STUDENT_GRADE_OPTIONS } from '@/constants/studentGrades'
 import { useAuth } from '@/context/AuthContext'
 import { useStudentShell } from '@/context/StudentShellContext'
 import { getOrCreateConversation } from '@/services/messages'
@@ -28,12 +29,17 @@ import type { NotificationPreferences } from '@/types/notificationPreferences'
 import type { TutorProfileReview } from '@/types/tutorProfileReview'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import {
+  CONTACT_DIGITS_MAX,
   contactNumberValidationMessage,
   normalizeContactNumberForSave,
   sanitizeContactNumberInput,
 } from '@/utils/contactNumber'
 import { buildStudentProgress } from '@/utils/progressData'
 import { formatRosarioAddress } from '@/utils/rosarioAddress'
+import {
+  formatPersonDisplayName,
+  personNamePartValidationMessage,
+} from '@/utils/legalName'
 import { setStudentProfileCache } from '@/utils/studentProfileStorage'
 import { getInitials } from '@/utils/studentUi'
 import '@/styles/profile.css'
@@ -44,6 +50,7 @@ type ProfileTab = 'info' | 'learning' | 'tutors' | 'notifications'
 
 interface StudentProfileData {
   firstName: string
+  middleName: string
   lastName: string
   email: string
   phone: string
@@ -67,7 +74,6 @@ interface ConnectedTutor {
   since: string
 }
 
-const GRADE_OPTIONS = ['Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12']
 const GENDER_OPTIONS = ['Male', 'Female', 'Prefer not to say']
 
 const TUTOR_COLORS = ['#f43f5e', '#10b981', '#8b5cf6', '#f59e0b', '#06b6d4']
@@ -78,6 +84,7 @@ function studentProfileToForm(
 ): StudentProfileData {
   return {
     firstName: student.firstName,
+    middleName: student.middleName ?? '',
     lastName: student.lastName,
     email,
     phone: student.phone,
@@ -247,11 +254,35 @@ export function StudentProfilePage() {
   }, [completedAppointments])
 
   const fullName = profileData
-    ? `${profileData.firstName} ${profileData.lastName}`.trim()
+    ? formatPersonDisplayName(profileData.firstName, profileData.middleName, profileData.lastName)
     : profile?.displayName ?? 'Student'
 
   const saveProfile = useCallback(async () => {
     if (!profile || !draft) return
+    const firstNameError = personNamePartValidationMessage(draft.firstName, {
+      label: 'First name',
+      required: true,
+    })
+    if (firstNameError) {
+      showToast(firstNameError, 'ph:warning')
+      return
+    }
+    const middleNameError = personNamePartValidationMessage(draft.middleName, {
+      label: 'Middle name',
+      required: false,
+    })
+    if (middleNameError) {
+      showToast(middleNameError, 'ph:warning')
+      return
+    }
+    const lastNameError = personNamePartValidationMessage(draft.lastName, {
+      label: 'Last name',
+      required: true,
+    })
+    if (lastNameError) {
+      showToast(lastNameError, 'ph:warning')
+      return
+    }
     if (!draft.barangay.trim() || !draft.addressLine.trim()) {
       showToast(ROSARIO_ADDRESS_INCOMPLETE_MESSAGE, 'ph:warning')
       return
@@ -263,8 +294,9 @@ export function StudentProfilePage() {
     }
     try {
       const saved = await updateStudentProfile(profile.uid, {
-        firstName: draft.firstName,
-        lastName: draft.lastName,
+        firstName: draft.firstName.trim(),
+        middleName: draft.middleName.trim(),
+        lastName: draft.lastName.trim(),
         phone: normalizeContactNumberForSave(draft.phone),
         barangay: draft.barangay,
         addressLine: draft.addressLine,
@@ -304,7 +336,8 @@ export function StudentProfilePage() {
       setOpeningChatTutorId(tutorId)
       try {
         const studentName =
-          `${profileData.firstName} ${profileData.lastName}`.trim() || profile.displayName
+          `${formatPersonDisplayName(profileData.firstName, profileData.middleName, profileData.lastName)}` ||
+          profile.displayName
         const conversationId = await getOrCreateConversation(
           profile.uid,
           studentName,
@@ -526,9 +559,24 @@ export function StudentProfilePage() {
                 <input
                   className="profile-input"
                   id="fName"
+                  autoComplete="given-name"
                   value={formData.firstName}
                   disabled={disabled}
                   onChange={(e) => updateDraft('firstName', e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="profile-label" htmlFor="mName">
+                  Middle Name{' '}
+                  <span style={{ fontWeight: 500, color: 'var(--text-faint)' }}>(optional)</span>
+                </label>
+                <input
+                  className="profile-input"
+                  id="mName"
+                  autoComplete="additional-name"
+                  value={formData.middleName}
+                  disabled={disabled}
+                  onChange={(e) => updateDraft('middleName', e.target.value)}
                 />
               </div>
               <div>
@@ -538,6 +586,7 @@ export function StudentProfilePage() {
                 <input
                   className="profile-input"
                   id="lName"
+                  autoComplete="family-name"
                   value={formData.lastName}
                   disabled={disabled}
                   onChange={(e) => updateDraft('lastName', e.target.value)}
@@ -572,7 +621,10 @@ export function StudentProfilePage() {
                   disabled={disabled}
                   placeholder="09XXXXXXXXX"
                   onChange={(e) =>
-                    updateDraft('phone', sanitizeContactNumberInput(e.target.value).slice(0, 15))
+                    updateDraft(
+                      'phone',
+                      sanitizeContactNumberInput(e.target.value).slice(0, CONTACT_DIGITS_MAX),
+                    )
                   }
                 />
               </div>
@@ -587,7 +639,13 @@ export function StudentProfilePage() {
                   disabled={disabled}
                   onChange={(e) => updateDraft('grade', e.target.value)}
                 >
-                  {GRADE_OPTIONS.map((g) => (
+                  {!STUDENT_GRADE_OPTIONS.includes(
+                    formData.grade as (typeof STUDENT_GRADE_OPTIONS)[number],
+                  ) &&
+                    formData.grade.trim() !== '' && (
+                      <option value={formData.grade}>{formData.grade}</option>
+                    )}
+                  {STUDENT_GRADE_OPTIONS.map((g) => (
                     <option key={g} value={g}>
                       {g}
                     </option>
@@ -839,7 +897,11 @@ export function StudentProfilePage() {
               {connectedTutors.map((t) => {
                 const review = profileReviews[t.tutorId] ?? null
                 const isReviewing = reviewingTutorId === t.tutorId
-                const studentName = `${profileData.firstName} ${profileData.lastName}`.trim()
+                const studentName = formatPersonDisplayName(
+                  profileData.firstName,
+                  profileData.middleName,
+                  profileData.lastName,
+                )
                 const studentGrade = profileData.grade
 
                 return (

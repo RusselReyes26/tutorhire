@@ -180,33 +180,30 @@ export function TutorSidebar({ displayName, onLogOut }: TutorSidebarProps) {
         className={`tutor-sidebar${mobileSidebarOpen ? ' open' : ''}${sidebarCollapsed ? ' collapsed' : ''}`}
       >
         <div className="tutor-sidebar-header">
-          <Link
-            to="/tutor"
-            className="tutor-sidebar-brand"
-            title={sidebarCollapsed ? 'TutorHire' : undefined}
-            onClick={() => setMobileSidebarOpen(false)}
-          >
-            <div className="tutor-sidebar-logo">
-              <img src={tutorhireLogo} alt="" className="tutor-sidebar-logo-img" />
-            </div>
-            {!sidebarCollapsed && (
-              <div className="tutor-sidebar-brand-text">
-                <div className="tutor-sidebar-brand-name">TutorHire</div>
-                <div className="tutor-sidebar-brand-sub">Rosario, Batangas</div>
-              </div>
-            )}
-          </Link>
-          {!sidebarCollapsed && (
+          <div className="tutor-sidebar-brand">
             <button
               type="button"
-              className="tutor-sidebar-collapse-btn"
-              onClick={toggleSidebarCollapsed}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
+              className="tutor-sidebar-logo-btn"
+              onClick={() => {
+                toggleSidebarCollapsed()
+                setMobileSidebarOpen(false)
+              }}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              <Icon icon="ph:sidebar-simple" width={18} />
+              <img src={tutorhireLogo} alt="" className="tutor-sidebar-logo-img" />
             </button>
-          )}
+            {!sidebarCollapsed && (
+              <Link
+                to="/tutor"
+                className="tutor-sidebar-brand-text"
+                onClick={() => setMobileSidebarOpen(false)}
+              >
+                <div className="tutor-sidebar-brand-name">TutorHire</div>
+                <div className="tutor-sidebar-brand-sub">Rosario, Batangas</div>
+              </Link>
+            )}
+          </div>
         </div>
 
         <nav className="tutor-sidebar-nav" aria-label="Tutor navigation">
@@ -218,15 +215,6 @@ export function TutorSidebar({ displayName, onLogOut }: TutorSidebarProps) {
         <div className="tutor-sidebar-footer">
           {sidebarCollapsed ? (
             <div className="tutor-sidebar-footer-collapsed">
-              <button
-                type="button"
-                className="tutor-sidebar-expand-btn"
-                onClick={toggleSidebarCollapsed}
-                aria-label="Expand sidebar"
-                title="Expand sidebar"
-              >
-                <Icon icon="ph:sidebar-simple" width={18} style={{ transform: 'scaleX(-1)' }} />
-              </button>
               <div className="tutor-sidebar-user-avatar" title={displayName}>
                 {initials}
               </div>

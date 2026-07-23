@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { subscribeToUserPresence } from '@/services/presence'
-import { subscribeStudentOnlineSharing } from '@/services/studentSettings'
+import { subscribeUserOnlineSharing } from '@/services/users'
 import type { OnlineStatus } from '@/utils/onlineStatus'
 
 export function useUserPresence(userId: string | null | undefined): OnlineStatus {
@@ -15,7 +15,7 @@ export function useUserPresence(userId: string | null | undefined): OnlineStatus
     }
 
     const unsubPresence = subscribeToUserPresence(userId, setPresenceStatus)
-    const unsubSharing = subscribeStudentOnlineSharing(userId, setSharesOnlineStatus)
+    const unsubSharing = subscribeUserOnlineSharing(userId, setSharesOnlineStatus)
 
     return () => {
       unsubPresence()

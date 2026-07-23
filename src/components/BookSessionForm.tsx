@@ -102,7 +102,9 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         setLinkedStudents(students)
         if (students[0]) setSelectedStudentId(students[0].uid)
       })
-      .catch((err) => setError(getFirebaseErrorMessage(err)))
+      .catch((err) => {
+        console.warn('Could not load linked students for booking form', err)
+      })
       .finally(() => setLoadingStudents(false))
   }, [profile, isParent, previewDisabled])
 
@@ -119,7 +121,7 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         if (!cancelled) setParentEligibility(eligibility)
       })
       .catch((err) => {
-        if (!cancelled) setError(getFirebaseErrorMessage(err))
+        console.warn('Could not load parent booking eligibility', err)
       })
       .finally(() => {
         if (!cancelled) setLoadingParentEligibility(false)
@@ -136,7 +138,9 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
     setLoadingStudentEligibility(true)
     getStudentSelfServiceEligibility(profile.uid)
       .then(setStudentEligibility)
-      .catch((err) => setError(getFirebaseErrorMessage(err)))
+      .catch((err) => {
+        console.warn('Could not load student booking eligibility', err)
+      })
       .finally(() => setLoadingStudentEligibility(false))
   }, [profile, isStudent, previewDisabled])
 
@@ -159,7 +163,7 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         }
       })
       .catch((err) => {
-        if (!cancelled) setError(getFirebaseErrorMessage(err))
+        console.warn('Could not load child booking eligibility', err)
       })
       .finally(() => {
         if (!cancelled) setLoadingChildEligibility(false)
@@ -187,7 +191,7 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         }
       })
       .catch((err) => {
-        setError(getFirebaseErrorMessage(err))
+        console.warn('Could not load tutor booked slots', err)
         setUseManual(true)
       })
       .finally(() => setLoadingSlots(false))
@@ -287,9 +291,9 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         return
       }
       const eligibility =
-        childEligibility ?? (await getStudentSelfServiceEligibility(selectedStudentId))
+        parentEligibility ?? (await getParentBookingEligibility(profile.uid, selectedStudentId))
       if (!eligibility.canBook) {
-        setError(eligibility.reason ?? 'This student cannot book sessions right now.')
+        setError(eligibility.reason ?? 'You cannot book sessions for this student right now.')
         return
       }
     }
@@ -372,9 +376,14 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
           try {
             await saveStudentRosarioAddress(studentId, barangay, addressLine)
           } catch (err) {
-            setError(getFirebaseErrorMessage(err, { context: 'booking' }))
-            setSubmitting(false)
-            return
+            // Parents may only patch address fields; never block booking if profile save fails.
+            // The session address is still stored on the appointment location doc.
+            if (!isParent) {
+              setError(getFirebaseErrorMessage(err, { context: 'booking' }))
+              setSubmitting(false)
+              return
+            }
+            console.warn('Could not save student home address before parent booking', err)
           }
 
           sessionBarangay = barangay
@@ -410,8 +419,12 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         sessionAddress,
       })
       if (showParentBookingAck) {
-        await acknowledgeParentBookingPolicy(profile.uid)
-        await refreshProfile()
+        try {
+          await acknowledgeParentBookingPolicy(profile.uid)
+          await refreshProfile()
+        } catch (err) {
+          console.warn('Parent booking policy ack failed after booking was created', err)
+        }
       }
       setMessage('')
       onSuccess(appointmentId)

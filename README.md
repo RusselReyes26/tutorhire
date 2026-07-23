@@ -2,7 +2,7 @@
 
 **Learn Today, Lead Tomorrow**
 
-TutorHire is a capstone web application that connects students and parents with verified tutors in **Rosario, Batangas**. The platform supports tutor discovery, appointment booking with GCash payments, video and home sessions, assignments, messaging, progress tracking, and full admin oversight.
+TutorHire is a web application that connects students and parents with verified tutors in **Rosario, Batangas**. The platform supports tutor discovery, appointment booking with GCash payments, video and home sessions, assignments, messaging, progress tracking, and full admin oversight.
 
 **Live site:** [tutorhire-98057.web.app](https://tutorhire-98057.web.app) (Firebase Hosting)
 
@@ -16,7 +16,7 @@ TutorHire is a capstone web application that connects students and parents with 
 | **Arsel Inandan** | Developer |
 | **Gabriel Lontoc** | Developer |
 
-Rosario, Batangas · BSIT Capstone Project · © 2026 TutorHire
+Rosario, Batangas · © 2026 TutorHire
 
 ---
 
@@ -226,4 +226,4 @@ tutorhire/
 
 ## License
 
-Academic capstone project. All rights reserved © 2026 TutorHire.
+All rights reserved © 2026 TutorHire.

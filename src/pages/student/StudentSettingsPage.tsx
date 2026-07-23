@@ -7,6 +7,7 @@ import { LegalPoliciesSection } from '@/components/settings/LegalPoliciesSection
 import { AccountSettingsSection } from '@/components/settings/AccountSettingsSection'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { SettingRow, SettingsSection, SettingToggle } from '@/components/settings/SettingParts'
+import { PrivacySettingsSection } from '@/components/settings/PrivacySettingsSection'
 import { useAuth } from '@/context/AuthContext'
 import { useStudentShell } from '@/context/StudentShellContext'
 import { getLinkedParents, type LinkedParent } from '@/services/parents'
@@ -14,13 +15,13 @@ import {
   applyFontSize,
   fontSizeLabel,
   type FontSizeOption,
-  type ProfileVisibility,
 } from '@/utils/studentSettings'
 import { SUPPORT_TICKET_SUCCESS_MESSAGE } from '@/constants/supportTickets'
 import {
   STUDENT_ELIGIBILITY_CHILD_AGE_SUMMARY,
   STUDENT_ELIGIBILITY_TEEN_AGE_SUMMARY,
 } from '@/constants/studentEligibilityPolicy'
+import { formatParentStudentRelationship } from '@/constants/parentStudentRelationship'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import { replayWorkplaceTutorial } from '@/services/workplaceTutorial'
 import '@/styles/settings.css'
@@ -123,6 +124,51 @@ export function StudentSettingsPage() {
       </div>
 
       <div className="settings-grid">
+        <SettingsSection title="Parent guardians" icon="ph:users-three" iconColor="#06b6d4">
+          <PendingParentLinksSection
+            studentId={profile.uid}
+            showToast={showToast}
+            onChanged={loadLinkedParents}
+          />
+          <SettingRow
+            icon="ph:users-three"
+            iconColor="#06b6d4"
+            title="Linked parents"
+            description={`${STUDENT_ELIGIBILITY_CHILD_AGE_SUMMARY} ${STUDENT_ELIGIBILITY_TEEN_AGE_SUMMARY}`}
+          >
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'right' }}>
+              {loadingParents
+                ? 'Loading...'
+                : linkedParents.length > 0
+                  ? `${linkedParents.length} linked`
+                  : 'None linked'}
+            </div>
+          </SettingRow>
+          {!loadingParents && linkedParents.length === 0 && (
+            <p style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.6, marginTop: -4 }}>
+              Ask your parent to create a TutorHire account, complete parent verification, and send a link
+              request from <strong>My children</strong> using your student email ({profile.email}) and
+              birthdate. You must confirm the request here.
+            </p>
+          )}
+          {!loadingParents &&
+            linkedParents.map((parent) => (
+              <SettingRow
+                key={parent.uid}
+                icon="ph:user-circle"
+                iconColor="#10b981"
+                title={parent.displayName}
+                description={
+                  parent.relationship
+                    ? `${parent.email} · Linked as ${formatParentStudentRelationship(parent.relationship)}`
+                    : parent.email
+                }
+              >
+                <span style={{ fontSize: 12, color: 'var(--verified-text)' }}>Linked</span>
+              </SettingRow>
+            ))}
+        </SettingsSection>
+
         <SettingsSection title="Appearance" icon="ph:palette" iconColor="#8b5cf6">
           <SettingRow
             icon="ph:moon-stars"
@@ -191,131 +237,54 @@ export function StudentSettingsPage() {
           </SettingRow>
         </SettingsSection>
 
-        <SettingsSection title="Privacy" icon="ph:shield-check" iconColor="#10b981">
-          <SettingRow
-            icon="ph:eye"
-            iconColor="#10b981"
-            title="Profile Visibility"
-            description="Controls whether tutors you've completed sessions with can see your grade, school, and bio"
-          >
-            <select
-              className="settings-input narrow"
-              style={{ width: 180 }}
-              value={settings.profileVisibility}
-              onChange={(e) =>
-                persist(
-                  { profileVisibility: e.target.value as ProfileVisibility },
-                  { msg: `Visibility set to ${e.target.value}`, icon: 'ph:eye' },
-                )
-              }
-            >
-              <option value="everyone">Everyone</option>
-              <option value="tutors">Tutors Only</option>
-              <option value="nobody">Nobody</option>
-            </select>
-          </SettingRow>
-          <SettingRow
-            icon="ph:chart-line-up"
-            iconColor="#06b6d4"
-            title="Show Progress to Tutors"
-            description="Let tutors you've completed sessions with see your grade and school on their student list"
-          >
-            <SettingToggle
-              checked={settings.showProgressToTutors}
-              ariaLabel="Show progress to tutors"
-              onChange={(checked) =>
-                persist(
-                  { showProgressToTutors: checked },
-                  {
-                    msg: checked ? 'Progress visible to tutors' : 'Progress hidden',
-                    icon: 'ph:chart-line-up',
-                  },
-                )
-              }
-            />
-          </SettingRow>
-          <SettingRow
-            icon="ph:video-camera"
-            iconColor="#8b5cf6"
-            title="Show Online Status"
-            description="Let others see when you're online in messages"
-          >
-            <SettingToggle
-              checked={settings.showOnlineStatus}
-              ariaLabel="Show online status"
-              onChange={(checked) =>
-                persist(
-                  { showOnlineStatus: checked },
-                  {
-                    msg: checked ? 'Online status visible' : 'Online status hidden',
-                    icon: 'ph:video-camera',
-                  },
-                )
-              }
-            />
-          </SettingRow>
-          <SettingRow
-            icon="ph:star"
-            iconColor="#f59e0b"
-            title="Show name on reviews"
-            description="Show your name on public tutor profile reviews"
-          >
-            <SettingToggle
-              checked={settings.showRatings}
-              ariaLabel="Show ratings"
-              onChange={(checked) =>
-                persist(
-                  { showRatings: checked },
-                  {
-                    msg: checked ? 'Ratings visible' : 'Ratings hidden',
-                    icon: 'ph:star',
-                  },
-                )
-              }
-            />
-          </SettingRow>
-        </SettingsSection>
-
-        <SettingsSection title="Parent guardians" icon="ph:users-three" iconColor="#06b6d4">
-          <PendingParentLinksSection
-            studentId={profile.uid}
-            showToast={showToast}
-            onChanged={loadLinkedParents}
-          />
-          <SettingRow
-            icon="ph:users-three"
-            iconColor="#06b6d4"
-            title="Linked parents"
-            description={`${STUDENT_ELIGIBILITY_CHILD_AGE_SUMMARY} ${STUDENT_ELIGIBILITY_TEEN_AGE_SUMMARY}`}
-          >
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'right' }}>
-              {loadingParents
-                ? 'Loading...'
-                : linkedParents.length > 0
-                  ? `${linkedParents.length} linked`
-                  : 'None linked'}
-            </div>
-          </SettingRow>
-          {!loadingParents && linkedParents.length === 0 && (
-            <p style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.6, marginTop: -4 }}>
-              Ask your parent to create a TutorHire account, complete parent verification, and send a link
-              request from <strong>My children</strong> using your student email ({profile.email}) and
-              birthdate. You must confirm the request here.
-            </p>
-          )}
-          {!loadingParents &&
-            linkedParents.map((parent) => (
-              <SettingRow
-                key={parent.uid}
-                icon="ph:user-circle"
-                iconColor="#10b981"
-                title={parent.displayName}
-                description={parent.email}
-              >
-                <span style={{ fontSize: 12, color: 'var(--verified-text)' }}>Linked</span>
-              </SettingRow>
-            ))}
-        </SettingsSection>
+        <PrivacySettingsSection
+          role="student"
+          showOnlineStatus={settings.showOnlineStatus}
+          onShowOnlineStatusChange={(checked) =>
+            persist(
+              { showOnlineStatus: checked },
+              {
+                msg: checked ? 'Online status visible' : 'Online status hidden',
+                icon: 'ph:broadcast',
+              },
+            )
+          }
+          studentPrivacy={{
+            values: {
+              profileVisibility: settings.profileVisibility,
+              showProgressToTutors: settings.showProgressToTutors,
+              showOnlineStatus: settings.showOnlineStatus,
+              showRatings: settings.showRatings,
+            },
+            onProfileVisibilityChange: (value) =>
+              persist(
+                { profileVisibility: value },
+                {
+                  msg:
+                    value === 'nobody'
+                      ? 'Profile hidden from tutors'
+                      : 'Profile visible to your tutors',
+                  icon: 'ph:eye',
+                },
+              ),
+            onShowProgressChange: (checked) =>
+              persist(
+                { showProgressToTutors: checked },
+                {
+                  msg: checked ? 'Progress visible to tutors' : 'Progress hidden',
+                  icon: 'ph:chart-line-up',
+                },
+              ),
+            onShowRatingsChange: (checked) =>
+              persist(
+                { showRatings: checked },
+                {
+                  msg: checked ? 'Name shown on reviews' : 'Reviews appear as anonymous',
+                  icon: 'ph:star',
+                },
+              ),
+          }}
+        />
 
         <MyReportsSection reporterId={profile.uid} refreshKey={reportsRefreshKey} />
 

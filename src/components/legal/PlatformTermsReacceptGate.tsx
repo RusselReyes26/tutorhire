@@ -1,3 +1,4 @@
+import { Icon } from '@iconify/react'
 import { type ReactNode, useState } from 'react'
 import { PlatformTermsAcceptanceCheckbox } from '@/components/legal/PlatformTermsAcceptanceCheckbox'
 import {
@@ -52,28 +53,48 @@ export function PlatformTermsReacceptGate({ children }: PlatformTermsReacceptGat
             aria-labelledby="platform-terms-reaccept-title"
             aria-modal="true"
           >
-            <h2 id="platform-terms-reaccept-title" className="platform-terms-gate__title">
-              {PLATFORM_TERMS_REACCEPT_TITLE}
-            </h2>
-            <p className="platform-terms-gate__body">{PLATFORM_TERMS_REACCEPT_BODY}</p>
-            {profile.platformTermsVersion ? (
-              <p className="platform-terms-gate__meta">
-                Your last acceptance: version {profile.platformTermsVersion}
-              </p>
-            ) : null}
-            <PlatformTermsAcceptanceCheckbox checked={checked} onChange={setChecked} />
-            {error ? <p className="platform-terms-gate__error">{error}</p> : null}
-            <button
-              type="button"
-              className="platform-terms-gate__btn"
-              disabled={submitting || !checked}
-              onClick={() => void handleAccept()}
-            >
-              {submitting ? 'Saving…' : 'Accept and continue'}
-            </button>
-            <button type="button" className="platform-terms-gate__logout" onClick={() => void logOut()}>
-              Sign out instead
-            </button>
+            <header className="platform-terms-gate__header">
+              <span className="platform-terms-gate__icon" aria-hidden>
+                <Icon icon="ph:scales" width={22} />
+              </span>
+              <div className="platform-terms-gate__header-text">
+                <h2 id="platform-terms-reaccept-title" className="platform-terms-gate__title">
+                  {PLATFORM_TERMS_REACCEPT_TITLE}
+                </h2>
+                <p className="platform-terms-gate__body">{PLATFORM_TERMS_REACCEPT_BODY}</p>
+              </div>
+            </header>
+
+            <div className="platform-terms-gate__main">
+              {profile.platformTermsVersion ? (
+                <p className="platform-terms-gate__meta">
+                  Your last acceptance: version {profile.platformTermsVersion}
+                </p>
+              ) : null}
+              <div className="platform-terms-gate__checkbox-wrap">
+                <PlatformTermsAcceptanceCheckbox checked={checked} onChange={setChecked} />
+              </div>
+              {error ? <p className="platform-terms-gate__error">{error}</p> : null}
+            </div>
+
+            <div className="platform-terms-gate__actions">
+              <button
+                type="button"
+                className="platform-terms-gate__logout"
+                onClick={() => void logOut()}
+                disabled={submitting}
+              >
+                Sign out instead
+              </button>
+              <button
+                type="button"
+                className="platform-terms-gate__btn"
+                disabled={submitting || !checked}
+                onClick={() => void handleAccept()}
+              >
+                {submitting ? 'Saving…' : 'Accept and continue'}
+              </button>
+            </div>
           </div>
         </div>
       ) : null}

@@ -7,6 +7,8 @@ export interface StudentProfile {
   uid: string
   email: string
   firstName: string
+  /** Optional middle name / initial. */
+  middleName: string
   lastName: string
   phone: string
   /** Computed full address for display */
@@ -35,6 +37,7 @@ export interface StudentProfile {
 
 export interface UpdateStudentProfileInput {
   firstName?: string
+  middleName?: string
   lastName?: string
   phone?: string
   address?: string

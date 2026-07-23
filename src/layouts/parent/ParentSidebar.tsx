@@ -200,33 +200,30 @@ export function ParentSidebar({ displayName, photoURL, onLogOut }: ParentSidebar
         className={`parent-sidebar${mobileSidebarOpen ? ' open' : ''}${sidebarCollapsed ? ' collapsed' : ''}`}
       >
         <div className="parent-sidebar-header">
-          <Link
-            to="/parent"
-            className="parent-sidebar-brand"
-            title={sidebarCollapsed ? 'TutorHire' : undefined}
-            onClick={() => setMobileSidebarOpen(false)}
-          >
-            <div className="parent-sidebar-logo">
-              <img src={tutorhireLogo} alt="" className="parent-sidebar-logo-img" />
-            </div>
-            {!sidebarCollapsed && (
-              <div className="parent-sidebar-brand-text">
-                <div className="parent-sidebar-brand-name">TutorHire</div>
-                <div className="parent-sidebar-brand-sub">Rosario, Batangas</div>
-              </div>
-            )}
-          </Link>
-          {!sidebarCollapsed && (
+          <div className="parent-sidebar-brand">
             <button
               type="button"
-              className="parent-sidebar-collapse-btn"
-              onClick={toggleSidebarCollapsed}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
+              className="parent-sidebar-logo-btn"
+              onClick={() => {
+                toggleSidebarCollapsed()
+                setMobileSidebarOpen(false)
+              }}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              <Icon icon="ph:sidebar-simple" width={18} />
+              <img src={tutorhireLogo} alt="" className="parent-sidebar-logo-img" />
             </button>
-          )}
+            {!sidebarCollapsed && (
+              <Link
+                to="/parent"
+                className="parent-sidebar-brand-text"
+                onClick={() => setMobileSidebarOpen(false)}
+              >
+                <div className="parent-sidebar-brand-name">TutorHire</div>
+                <div className="parent-sidebar-brand-sub">Rosario, Batangas</div>
+              </Link>
+            )}
+          </div>
         </div>
 
         <nav className="parent-sidebar-nav" aria-label="Parent navigation">
@@ -238,15 +235,6 @@ export function ParentSidebar({ displayName, photoURL, onLogOut }: ParentSidebar
         <div className="parent-sidebar-footer">
           {sidebarCollapsed ? (
             <div className="parent-sidebar-footer-collapsed">
-              <button
-                type="button"
-                className="parent-sidebar-expand-btn"
-                onClick={toggleSidebarCollapsed}
-                aria-label="Expand sidebar"
-                title="Expand sidebar"
-              >
-                <Icon icon="ph:sidebar-simple" width={18} style={{ transform: 'scaleX(-1)' }} />
-              </button>
               <UserAvatar title={displayName} />
               <button
                 type="button"

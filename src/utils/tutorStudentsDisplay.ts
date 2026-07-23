@@ -198,7 +198,7 @@ export function buildTutorStudentSummaries(input: {
         displayName,
         initials: getInitials(displayName),
         avatarStyle: getAvatarStyle(studentId),
-        grade: canShowProfile ? (profile?.grade ?? '') : '',
+        grade: canShowProfile && canShowProgress ? (profile?.grade ?? '') : '',
         parentName,
         location: canShowProfile ? (profile?.location ?? '') : '',
         phone: canShowProfile ? (profile?.phone ?? '') : '',

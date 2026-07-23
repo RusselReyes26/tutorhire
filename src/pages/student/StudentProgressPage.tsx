@@ -1,7 +1,9 @@
 import { Icon } from '@iconify/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AchievementsBoard } from '@/components/progress/AchievementsBoard'
 import { ProgressRing } from '@/components/progress/ProgressRing'
+import { SubjectBreakdownPanel } from '@/components/progress/SubjectBreakdownPanel'
 import { useAuth } from '@/context/AuthContext'
 import { useStudentShell } from '@/context/StudentShellContext'
 import { useAnimatedCounter } from '@/hooks/useAnimatedCounter'
@@ -13,65 +15,11 @@ import {
   gradeColor,
   gradeLetter,
   gradeBandLabel,
-  type SubjectProgress,
+  getSubjectAccent,
 } from '@/utils/progressData'
 import '@/styles/progress.css'
 
 type TopicTab = 'all' | 'mastered' | 'in-progress'
-
-function SubjectProgressCard({ subject, animate }: { subject: SubjectProgress; animate: boolean }) {
-  const [barWidth, setBarWidth] = useState('0%')
-
-  useEffect(() => {
-    if (!animate) return
-    const t = setTimeout(() => setBarWidth(`${subject.pct}%`), 700)
-    return () => clearTimeout(t)
-  }, [animate, subject.pct])
-
-  const highScoreCount = subject.mastered.filter((t) => !t.endsWith('sessions completed')).length
-  const assignmentCount = subject.topics.filter((t) => !t.endsWith('sessions completed')).length
-
-  return (
-    <div className="progress-subject-item" style={{ ['--subject-accent' as string]: subject.color }}>
-      <div className="progress-subject-head">
-        <ProgressRing
-          percent={subject.pct}
-          size={52}
-          strokeWidth={5}
-          color={subject.color}
-          delay={600}
-          label={
-            <span className="progress-subject-pct-label" style={{ color: subject.color }}>
-              {subject.pct}%
-            </span>
-          }
-        />
-        <div style={{ minWidth: 0 }}>
-          <div className="progress-subject-name">{subject.name}</div>
-          <div className="progress-subject-meta">
-            {subject.metricLabel} · {subject.sessions} sessions · {subject.hrs}hrs
-          </div>
-        </div>
-      </div>
-      <div className="progress-bar-track">
-        <div
-          className="progress-bar-fill"
-          style={{ width: barWidth, background: subject.gradient }}
-        />
-      </div>
-      <div className="progress-subject-foot">
-        <span className="progress-subject-topics">
-          {assignmentCount > 0
-            ? `${highScoreCount}/${assignmentCount} scored ≥75%`
-            : 'No assignments yet'}
-        </span>
-        <span className="progress-subject-grade" style={{ color: subject.color }}>
-          {subject.grade !== null ? `Avg ${subject.grade}%` : '—'}
-        </span>
-      </div>
-    </div>
-  )
-}
 
 function WeeklyChart({
   animate,
@@ -348,9 +296,12 @@ export function StudentProgressPage() {
                   <ProgressRing
                     percent={data.hasAssignments ? data.assignmentCompletionPct : 0}
                     size={132}
-                    strokeWidth={10}
+                    strokeWidth={11}
                     color="#8b5cf6"
+                    gradient
+                    gradientColors={['#a78bfa', '#7c3aed']}
                     delay={500}
+                    living={false}
                     label={
                       <>
                         <div className="progress-overall-pct progress-dual-pct">
@@ -384,9 +335,12 @@ export function StudentProgressPage() {
                   <ProgressRing
                     percent={data.sessionActivityPct}
                     size={132}
-                    strokeWidth={10}
+                    strokeWidth={11}
                     color="#06b6d4"
+                    gradient
+                    gradientColors={['#22d3ee', '#0891b2']}
                     delay={650}
+                    living={false}
                     label={
                       <>
                         <div className="progress-overall-pct progress-dual-pct">
@@ -453,26 +407,23 @@ export function StudentProgressPage() {
               </div>
             </div>
 
-            <div className="glass-card progress-subjects-card progress-panel">
-              <div className="progress-card-title">
-                <span className="progress-card-icon progress-card-icon--violet">
-                  <Icon icon="ph:books" />
-                </span>
-                Subject breakdown
-              </div>
-              <div className="progress-subject-grid">
-                {data.subjects.map((subject) => (
-                  <SubjectProgressCard key={subject.name} subject={subject} animate={mounted} />
-                ))}
-              </div>
-            </div>
           </div>
 
           <div
             className="progress-sub-grid progress-reveal"
             style={{ ['--reveal-delay' as string]: '240ms' }}
           >
-            <div className="glass-card progress-section-card progress-panel">
+            <div className="glass-card progress-subjects-card progress-panel progress-equal-card">
+              <div className="progress-card-title">
+                <span className="progress-card-icon progress-card-icon--violet">
+                  <Icon icon="ph:books" />
+                </span>
+                Subject breakdown
+              </div>
+              <SubjectBreakdownPanel subjects={data.subjects} animate={mounted} />
+            </div>
+
+            <div className="glass-card progress-section-card progress-panel progress-equal-card">
               <div className="progress-card-title progress-card-title-spread">
                 <span className="progress-card-title-group">
                   <span className="progress-card-icon progress-card-icon--amber">
@@ -484,91 +435,100 @@ export function StudentProgressPage() {
                   Avg: {data.avgGrade !== null ? `${data.avgGrade}%` : '—'}
                 </span>
               </div>
-              <GradeBarChart grades={data.gradeHistory} animate={mounted} />
-              <div className="progress-grade-list-divider">
-                <div className="progress-grade-list-label">Recent Grades</div>
-                {data.gradeHistory.map((g) => {
-                  const pct = Math.round((g.score / g.total) * 100)
-                  const color = gradeColor(pct)
-                  const letter = gradeLetter(pct)
-                  const dotColor = subjectColorMap[g.subject] ?? '#71717a'
-                  return (
-                    <div key={g.id} className="progress-grade-row">
-                      <div className="progress-grade-dot" style={{ background: dotColor }} />
-                      <div className="progress-grade-info">
-                        <div className="progress-grade-title">{g.title}</div>
-                        <div className="progress-grade-meta">
-                          {g.subject} · {g.date}
+              <div className="progress-equal-card-body">
+                <GradeBarChart grades={data.gradeHistory} animate={mounted} />
+                <div className="progress-grade-list-divider">
+                  <div className="progress-grade-list-label">Recent Grades</div>
+                  {data.gradeHistory.map((g) => {
+                    const pct = Math.round((g.score / g.total) * 100)
+                    const color = gradeColor(pct)
+                    const letter = gradeLetter(pct)
+                    const dotColor = subjectColorMap[g.subject] ?? getSubjectAccent(g.subject)
+                    return (
+                      <div
+                        key={g.id}
+                        className="progress-grade-row"
+                        style={{ ['--dot-color' as string]: dotColor }}
+                      >
+                        <div
+                          className="progress-grade-dot"
+                          style={{ background: dotColor }}
+                        />
+                        <div className="progress-grade-info">
+                          <div className="progress-grade-title">{g.title}</div>
+                          <div className="progress-grade-meta">
+                            {g.subject} · {g.date}
+                          </div>
+                        </div>
+                        <div className="progress-grade-score-wrap">
+                          <span className="progress-grade-score" style={{ color }}>
+                            {g.score}/{g.total}
+                          </span>
+                          <span
+                            className="progress-grade-letter"
+                            style={{ background: `${color}18`, color }}
+                            title={gradeBandLabel(pct)}
+                          >
+                            {letter}
+                          </span>
                         </div>
                       </div>
-                      <div className="progress-grade-score-wrap">
-                        <span className="progress-grade-score" style={{ color }}>
-                          {g.score}/{g.total}
-                        </span>
-                        <span
-                          className="progress-grade-letter"
-                          style={{ background: `${color}18`, color }}
-                          title={gradeBandLabel(pct)}
-                        >
-                          {letter}
-                        </span>
-                      </div>
-                    </div>
-                  )
-                })}
+                    )
+                  })}
+                </div>
               </div>
             </div>
+          </div>
 
-            <div className="glass-card progress-section-card progress-panel">
-              <div className="progress-card-title progress-card-title-spread">
-                <span className="progress-card-title-group">
-                  <span className="progress-card-icon progress-card-icon--cyan">
-                    <Icon icon="ph:clock-countdown" />
-                  </span>
-                  Recent Sessions
+          <div
+            className="glass-card progress-section-card progress-panel progress-reveal"
+            style={{ marginBottom: 24, ['--reveal-delay' as string]: '270ms' }}
+          >
+            <div className="progress-card-title progress-card-title-spread">
+              <span className="progress-card-title-group">
+                <span className="progress-card-icon progress-card-icon--cyan">
+                  <Icon icon="ph:clock-countdown" />
                 </span>
-                <Link to="/student/appointments" className="progress-view-all">
-                  View All →
-                </Link>
-              </div>
-              <div className="progress-session-log">
-                {data.recentSessions.map((s) => {
-                  const color = subjectColorMap[s.subject] ?? '#71717a'
-                  return (
-                    <div key={s.id} className="progress-session-item">
-                      <div
-                        className="progress-session-icon"
-                        style={{ background: `${color}15`, color }}
-                      >
-                        <Icon icon="ph:video-camera-fill" width={16} />
-                      </div>
-                      <div className="progress-session-info">
-                        <div className="progress-session-subject">{s.subject}</div>
-                        <div className="progress-session-meta">
-                          <span>{s.tutor}</span>
-                          <span style={{ color: 'var(--text-ghost)' }}>·</span>
-                          <span>
-                            {s.date} · {s.time}
-                          </span>
-                          <span style={{ color: 'var(--text-ghost)' }}>·</span>
-                          <span>{s.dur}</span>
-                          <span className="progress-session-mode">
-                            <Icon
-                              icon={s.mode === 'Online' ? 'ph:video-camera' : 'ph:map-pin'}
-                              width={9}
-                            />
-                            {s.mode}
-                          </span>
-                        </div>
-                      </div>
-                      <Icon
-                        icon="ph:check-circle-fill"
-                        className="progress-session-check"
-                      />
+                Recent Sessions
+              </span>
+              <Link to="/student/appointments" className="progress-view-all">
+                View All →
+              </Link>
+            </div>
+            <div className="progress-session-log">
+              {data.recentSessions.map((s) => {
+                const color = subjectColorMap[s.subject] ?? getSubjectAccent(s.subject)
+                return (
+                  <div key={s.id} className="progress-session-item">
+                    <div
+                      className="progress-session-icon"
+                      style={{ background: `${color}15`, color }}
+                    >
+                      <Icon icon="ph:video-camera-fill" width={16} />
                     </div>
-                  )
-                })}
-              </div>
+                    <div className="progress-session-info">
+                      <div className="progress-session-subject">{s.subject}</div>
+                      <div className="progress-session-meta">
+                        <span>{s.tutor}</span>
+                        <span style={{ color: 'var(--text-ghost)' }}>·</span>
+                        <span>
+                          {s.date} · {s.time}
+                        </span>
+                        <span style={{ color: 'var(--text-ghost)' }}>·</span>
+                        <span>{s.dur}</span>
+                        <span className="progress-session-mode">
+                          <Icon
+                            icon={s.mode === 'Online' ? 'ph:video-camera' : 'ph:map-pin'}
+                            width={9}
+                          />
+                          {s.mode}
+                        </span>
+                      </div>
+                    </div>
+                    <Icon icon="ph:check-circle-fill" className="progress-session-check" />
+                  </div>
+                )
+              })}
             </div>
           </div>
 
@@ -634,56 +594,10 @@ export function StudentProgressPage() {
               </div>
             </div>
 
-            <div className="glass-card progress-section-card progress-panel">
-              <div className="progress-card-title progress-card-title-spread">
-                <span className="progress-card-title-group">
-                  <span className="progress-card-icon progress-card-icon--amber">
-                    <Icon icon="ph:medal" />
-                  </span>
-                  Achievements
-                </span>
-                <span className="progress-unlock-count">
-                  {data.unlockedCount}/10 unlocked
-                </span>
-              </div>
-              <div className="progress-achieve-grid">
-                {data.achievements.map((a) => (
-                  <div
-                    key={a.name}
-                    className={`progress-achievement-card${a.unlocked ? ' unlocked' : ' locked'}`}
-                    title={a.desc}
-                  >
-                    <div
-                      className="progress-achievement-icon"
-                      style={{
-                        background: a.unlocked ? a.bg : 'var(--bg-inset)',
-                        border: a.unlocked
-                          ? '1px solid transparent'
-                          : '1px solid var(--border-default)',
-                        fontSize: a.unlocked ? 22 : 18,
-                      }}
-                    >
-                      {a.unlocked ? (
-                        a.icon
-                      ) : (
-                        <Icon
-                          icon="ph:lock-simple"
-                          style={{ color: 'var(--text-ghost)', fontSize: 18 }}
-                        />
-                      )}
-                    </div>
-                    <div
-                      className="progress-achievement-name"
-                      style={{
-                        color: a.unlocked ? 'var(--text-secondary)' : 'var(--text-ghost)',
-                      }}
-                    >
-                      {a.name}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <AchievementsBoard
+              achievements={data.achievements}
+              unlockedCount={data.unlockedCount}
+            />
           </div>
 
           <div

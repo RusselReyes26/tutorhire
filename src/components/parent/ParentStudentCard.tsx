@@ -1,11 +1,14 @@
 import { Icon } from '@iconify/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ParentRelationshipBadge } from '@/components/parent/ParentRelationshipBadge'
+import type { ParentStudentRelationship } from '@/constants/parentStudentRelationship'
 
 export interface ParentStudentCardData {
   uid: string
   displayName: string
   email: string
+  relationship?: ParentStudentRelationship | null
   gradeLabel: string
   school: string
   initials: string
@@ -59,7 +62,12 @@ export function ParentStudentCard({ student, onUnlink, animate }: ParentStudentC
         </div>
 
         <div className="parent-student-info">
-          <div className="parent-student-name">{student.displayName}</div>
+          <div className="parent-student-name-row">
+            <div className="parent-student-name">{student.displayName}</div>
+            {student.relationship ? (
+              <ParentRelationshipBadge relationship={student.relationship} />
+            ) : null}
+          </div>
           <div className="parent-student-meta">
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}>
               <Icon icon="ph:envelope-simple" width={11} />

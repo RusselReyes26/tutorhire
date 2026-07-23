@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { AccountSettingsSection } from '@/components/settings/AccountSettingsSection'
 import { LegalPoliciesSection } from '@/components/settings/LegalPoliciesSection'
 import { NotificationPreferencesSection } from '@/components/settings/NotificationPreferencesSection'
+import { PrivacySettingsSection } from '@/components/settings/PrivacySettingsSection'
 import { MyReportsSection } from '@/components/reports/MyReportsSection'
 import { SettingRow, SettingsSection } from '@/components/settings/SettingParts'
 import { useAuth } from '@/context/AuthContext'
@@ -12,16 +13,25 @@ import { SUPPORT_TICKET_SUCCESS_MESSAGE } from '@/constants/supportTickets'
 import { DEFAULT_NOTIFICATION_PREFERENCES } from '@/types/notificationPreferences'
 import type { NotificationPreferences } from '@/types/notificationPreferences'
 import { getTutorProfile, updateTutorNotificationPreferences } from '@/services/tutors'
+import { updateUserShowOnlineStatus } from '@/services/users'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import { replayWorkplaceTutorial } from '@/services/workplaceTutorial'
 import '@/styles/settings.css'
 
 export function TutorSettingsPage() {
-  const { profile, resetPassword } = useAuth()
+  const { profile, resetPassword, refreshProfile } = useAuth()
   const { showToast } = useTutorShell()
   const [resettingPassword, setResettingPassword] = useState(false)
   const [reportsRefreshKey, setReportsRefreshKey] = useState(0)
   const [notifPrefs, setNotifPrefs] = useState<NotificationPreferences | null>(null)
+  const [showOnlineStatus, setShowOnlineStatus] = useState(
+    () => profile?.showOnlineStatus !== false,
+  )
+
+  useEffect(() => {
+    if (!profile) return
+    setShowOnlineStatus(profile.showOnlineStatus !== false)
+  }, [profile])
 
   useEffect(() => {
     if (!profile) return
@@ -48,6 +58,23 @@ export function TutorSettingsPage() {
     },
     [profile],
   )
+
+  function handleOnlineStatusChange(checked: boolean) {
+    if (!profile) return
+    setShowOnlineStatus(checked)
+    void updateUserShowOnlineStatus(profile.uid, checked)
+      .then(() => {
+        void refreshProfile()
+        showToast(
+          checked ? 'Online status visible' : 'Online status hidden',
+          'ph:broadcast',
+        )
+      })
+      .catch((err) => {
+        setShowOnlineStatus(!checked)
+        showToast(getFirebaseErrorMessage(err), 'ph:warning')
+      })
+  }
 
   function handleTicketSubmitted() {
     showToast(SUPPORT_TICKET_SUCCESS_MESSAGE, 'ph:ticket-fill')
@@ -84,6 +111,20 @@ export function TutorSettingsPage() {
       </div>
 
       <div className="settings-grid">
+        <AccountSettingsSection
+          email={profile.email}
+          onResetPassword={handleResetPassword}
+          resettingPassword={resettingPassword}
+          role="tutor"
+          onTicketSubmitted={handleTicketSubmitted}
+        />
+
+        <PrivacySettingsSection
+          role="tutor"
+          showOnlineStatus={showOnlineStatus}
+          onShowOnlineStatusChange={handleOnlineStatusChange}
+        />
+
         {notifPrefs && (
           <NotificationPreferencesSection
             role="tutor"
@@ -121,14 +162,6 @@ export function TutorSettingsPage() {
             </button>
           </SettingRow>
         </SettingsSection>
-
-        <AccountSettingsSection
-          email={profile.email}
-          onResetPassword={handleResetPassword}
-          resettingPassword={resettingPassword}
-          role="tutor"
-          onTicketSubmitted={handleTicketSubmitted}
-        />
       </div>
     </div>
   )

@@ -81,7 +81,6 @@ export function TutorDetailPage() {
 
         if (eligible) {
           setCanMessage(true)
-          setBooked(true)
           setMessageBlockedReason(null)
           return
         }
@@ -141,7 +140,7 @@ export function TutorDetailPage() {
     return () => {
       cancelled = true
     }
-  }, [profile, tutor, booked])
+  }, [profile, tutor])
 
   async function handleMessageTutor() {
     if (!profile || !tutor) return
@@ -184,6 +183,11 @@ export function TutorDetailPage() {
     } catch {
       // Booking already succeeded; messaging can still be opened via Message tutor.
     }
+  }
+
+  function handleBookAnother() {
+    setBooked(false)
+    setBookedAppointmentId(null)
   }
 
   if (loading) {
@@ -249,6 +253,7 @@ export function TutorDetailPage() {
           appointmentsPath={appointmentsPath}
           onMessageTutor={handleMessageTutor}
           onBookSuccess={handleBookSuccess}
+          onBookAnother={handleBookAnother}
           onReportTutor={() => {
             setReportTarget({
               userId: tutor.uid,

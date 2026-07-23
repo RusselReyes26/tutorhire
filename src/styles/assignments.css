@@ -766,6 +766,16 @@
   border-radius: 10px;
 }
 
+.student-shell .assign-file-actions,
+.parent-shell .assign-file-actions,
+.tutor-shell .assign-file-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .student-shell .assign-textarea,
 .parent-shell .assign-textarea,
 .tutor-shell .assign-textarea {
@@ -1205,6 +1215,12 @@
   display: block;
 }
 
+.tutor-shell .tutor-create-required {
+  color: #ef4444;
+  margin-left: 3px;
+  font-weight: 700;
+}
+
 .tutor-shell .tutor-create-input {
   width: 100%;
   padding: 10px 14px;
@@ -1222,6 +1238,29 @@
   border-color: rgba(6, 182, 212, 0.4);
   background: var(--bg-input-focus);
   box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.08);
+}
+
+.tutor-shell .tutor-create-input.is-invalid {
+  border-color: rgba(239, 68, 68, 0.75);
+  background: rgba(239, 68, 68, 0.04);
+}
+
+.tutor-shell .tutor-create-input.is-invalid:focus {
+  border-color: rgba(239, 68, 68, 0.9);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.tutor-shell .tutor-create-field-error {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #ef4444;
+}
+
+.tutor-shell .tutor-create-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--text-faint);
 }
 
 .tutor-shell .tutor-create-input::placeholder {
@@ -1760,7 +1799,7 @@
 .student-shell .assign-grade-alert,
 .parent-shell .assign-grade-alert,
 .tutor-shell .assign-grade-alert {
-  margin: 0;
+  margin: 0 0 14px;
   padding: 10px 12px;
   border-radius: 10px;
   font-size: 12px;
@@ -2057,6 +2096,12 @@
   color: var(--text-faint);
 }
 
+.tutor-shell .assign-grade-edit-btn--inline {
+  margin-left: auto;
+  min-width: 0;
+  align-self: center;
+}
+
 .tutor-shell .assign-grade-form-group {
   margin-bottom: 14px;
 }
@@ -2178,6 +2223,50 @@
   cursor: not-allowed;
   transform: none;
   box-shadow: none;
+}
+
+.tutor-shell .assign-grade-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  min-width: 140px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.tutor-shell .assign-grade-edit-btn:hover {
+  color: #0891b2;
+  border-color: rgba(6, 182, 212, 0.45);
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.tutor-shell .assign-grade-readonly-score {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+
+.tutor-shell .assign-grade-readonly-feedback {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
 }
 
 .tutor-shell .assign-grade-activity {

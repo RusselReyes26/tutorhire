@@ -171,33 +171,30 @@ export function StudentSidebar() {
         className={`student-sidebar${mobileSidebarOpen ? ' open' : ''}${sidebarCollapsed ? ' collapsed' : ''}`}
       >
         <div className="student-sidebar-header">
-          <Link
-            to="/student"
-            className="student-sidebar-brand"
-            title={sidebarCollapsed ? 'TutorHire' : undefined}
-            onClick={() => setMobileSidebarOpen(false)}
-          >
-            <div className="student-sidebar-logo">
-              <img src={tutorhireLogo} alt="" className="student-sidebar-logo-img" />
-            </div>
-            {!sidebarCollapsed && (
-              <div className="student-sidebar-brand-text">
-                <div className="student-sidebar-brand-name">TutorHire</div>
-                <div className="student-sidebar-brand-sub">Rosario, Batangas</div>
-              </div>
-            )}
-          </Link>
-          {!sidebarCollapsed && (
+          <div className="student-sidebar-brand">
             <button
               type="button"
-              className="student-sidebar-collapse-btn"
-              onClick={toggleSidebarCollapsed}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
+              className="student-sidebar-logo-btn"
+              onClick={() => {
+                toggleSidebarCollapsed()
+                setMobileSidebarOpen(false)
+              }}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             >
-              <Icon icon="ph:sidebar-simple" width={18} />
+              <img src={tutorhireLogo} alt="" className="student-sidebar-logo-img" />
             </button>
-          )}
+            {!sidebarCollapsed && (
+              <Link
+                to="/student"
+                className="student-sidebar-brand-text"
+                onClick={() => setMobileSidebarOpen(false)}
+              >
+                <div className="student-sidebar-brand-name">TutorHire</div>
+                <div className="student-sidebar-brand-sub">Rosario, Batangas</div>
+              </Link>
+            )}
+          </div>
         </div>
 
         <nav className="student-sidebar-nav" aria-label="Student navigation">
@@ -209,15 +206,6 @@ export function StudentSidebar() {
         <div className="student-sidebar-footer">
           {sidebarCollapsed ? (
             <div className="student-sidebar-footer-collapsed">
-              <button
-                type="button"
-                className="student-sidebar-expand-btn"
-                onClick={toggleSidebarCollapsed}
-                aria-label="Expand sidebar"
-                title="Expand sidebar"
-              >
-                <Icon icon="ph:sidebar-simple" width={18} style={{ transform: 'scaleX(-1)' }} />
-              </button>
               <button
                 type="button"
                 className="student-sidebar-sign-out"

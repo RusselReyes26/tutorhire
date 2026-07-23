@@ -29,6 +29,9 @@ import { validateTutorBirthdateForRegistration } from '@/utils/studentSafety'
 export interface StudentSignUpDetails {
   birthdate: string
   parentConsentAccepted: boolean
+  firstName: string
+  middleName: string
+  lastName: string
 }
 
 export interface TutorSignUpDetails {
@@ -125,6 +128,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await ensureStudentProfile(credential.user.uid, email, displayName, {
             birthdate: studentDetails?.birthdate ?? '',
             parentConsentAcceptedAt,
+            firstName: studentDetails?.firstName,
+            middleName: studentDetails?.middleName,
+            lastName: studentDetails?.lastName,
           })
         }
         if (role === 'tutor') {

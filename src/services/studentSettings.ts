@@ -11,7 +11,6 @@ import {
   readStudentSettings,
   writeStudentSettings,
   type FontSizeOption,
-  type ProfileVisibility,
   type StudentAppSettings,
 } from '@/utils/studentSettings'
 import { db } from './firebase'
@@ -59,11 +58,11 @@ function cachePrivacySettings(uid: string, settings: StudentAppSettings): void {
 
 function mapFirestoreSettings(data: Record<string, unknown>): StudentSettingsFirestore {
   const fontSize = data.fontSize as FontSizeOption | undefined
-  const profileVisibility = data.profileVisibility as ProfileVisibility | undefined
+  const rawVisibility = data.profileVisibility
 
   return {
     fontSize: fontSize ?? DEFAULT_STUDENT_SETTINGS.fontSize,
-    profileVisibility: profileVisibility ?? DEFAULT_STUDENT_SETTINGS.profileVisibility,
+    profileVisibility: rawVisibility === 'nobody' ? 'nobody' : 'tutors',
     showProgressToTutors:
       typeof data.showProgressToTutors === 'boolean'
         ? data.showProgressToTutors

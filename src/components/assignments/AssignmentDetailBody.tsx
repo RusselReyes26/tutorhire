@@ -17,7 +17,7 @@ import {
   tutorPublicProfilePath,
   tutorStudentWorkspacePath,
 } from '@/utils/profilePaths'
-import { getSubmissionDownloadUrl } from '@/services/storage'
+import { AssignmentFileActions } from '@/components/assignments/AssignmentFileActions'
 
 interface AssignmentDetailBodyProps {
   assignment: Assignment
@@ -121,19 +121,10 @@ export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyP
             <span style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1 }}>
               {assignment.materialFileName ?? 'Assignment file'}
             </span>
-            <a
-              href={getSubmissionDownloadUrl(
-                assignment.materialFileUrl,
-                assignment.materialFileName,
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="assign-action-btn"
-              style={{ padding: '5px 10px', fontSize: 11 }}
-            >
-              <Icon icon="ph:download-simple" width={13} />
-              Download
-            </a>
+            <AssignmentFileActions
+              url={assignment.materialFileUrl}
+              fileName={assignment.materialFileName}
+            />
           </div>
         </div>
       )}
@@ -149,19 +140,10 @@ export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyP
               <span style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1 }}>
                 {assignment.submissionFileName ?? 'Submitted file'}
               </span>
-              <a
-                href={getSubmissionDownloadUrl(
-                  assignment.submissionFileUrl,
-                  assignment.submissionFileName,
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="assign-action-btn"
-                style={{ padding: '5px 10px', fontSize: 11 }}
-              >
-                <Icon icon="ph:download-simple" width={13} />
-                Download
-              </a>
+              <AssignmentFileActions
+                url={assignment.submissionFileUrl}
+                fileName={assignment.submissionFileName}
+              />
             </div>
           )}
           {assignment.submissionNotes && (

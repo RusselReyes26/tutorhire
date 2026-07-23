@@ -6,6 +6,13 @@ import { isUploadConfigured, uploadParentVerificationFile } from '@/services/sto
 import type { ParentVerificationApplication } from '@/types/parentVerification'
 import type { AppUser } from '@/types'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
+import {
+  CONTACT_DIGITS_MAX,
+  contactNumberValidationMessage,
+  normalizeContactNumberForSave,
+  sanitizeContactNumberInput,
+} from '@/utils/contactNumber'
+import { legalNameValidationMessage } from '@/utils/legalName'
 
 const ID_TYPES = ['UMID', 'Passport', "Driver's License", 'National ID', 'Other']
 
@@ -33,6 +40,16 @@ export function ParentVerificationApplyForm({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    const nameError = legalNameValidationMessage(legalName)
+    if (nameError) {
+      setError(nameError)
+      return
+    }
+    const phoneError = contactNumberValidationMessage(phone, { required: true })
+    if (phoneError) {
+      setError(phoneError)
+      return
+    }
     if (!idFront || !idBack) {
       setError('Please upload the front and back of your government ID.')
       return
@@ -55,7 +72,7 @@ export function ParentVerificationApplyForm({
         parentName: profile.displayName,
         email: profile.email,
         legalName: legalName.trim(),
-        phone: phone.trim(),
+        phone: normalizeContactNumberForSave(phone),
         address: address.trim(),
         idType,
         documents: {
@@ -81,18 +98,25 @@ export function ParentVerificationApplyForm({
             <input
               id="parent-ver-legal-name"
               required
+              autoComplete="name"
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
+              placeholder="e.g. Juan Dela Cruz"
             />
           </div>
           <div className="tutor-verification-field">
             <label htmlFor="parent-ver-phone">Phone *</label>
             <input
               id="parent-ver-phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
               required
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="09XX XXX XXXX"
+              onChange={(e) =>
+                setPhone(sanitizeContactNumberInput(e.target.value).slice(0, CONTACT_DIGITS_MAX))
+              }
+              placeholder="09XXXXXXXXX"
             />
           </div>
           <div className="tutor-verification-field span-2">
