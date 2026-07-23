@@ -13,7 +13,10 @@ export function ParentTopbar() {
   const { pathname } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const isHelpPage = pathname === '/parent/help'
-  const isLiveSearchPage = isHelpPage || pathname === '/parent/settings'
+  const isChildrenPage = pathname === '/parent/children'
+  const isBillingPage = pathname === '/parent/billing'
+  const isLiveSearchPage =
+    isHelpPage || pathname === '/parent/settings' || isChildrenPage || isBillingPage
   const {
     theme,
     toggleTheme,
@@ -64,7 +67,11 @@ export function ParentTopbar() {
     ? 'Search help articles...'
     : pathname === '/parent/settings'
       ? 'Search settings...'
-      : 'Search tutors, sessions, or children...'
+      : isChildrenPage
+        ? 'Search children...'
+        : isBillingPage
+          ? 'Search transactions...'
+          : 'Search tutors, sessions, or children...'
 
   return (
     <header className="parent-topbar">
@@ -164,9 +171,19 @@ export function ParentTopbar() {
               fontSize: 12,
               fontWeight: 600,
               color: '#fff',
+              overflow: 'hidden',
+              flexShrink: 0,
             }}
           >
-            {initials}
+            {profile.photoURL ? (
+              <img
+                src={profile.photoURL}
+                alt=""
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : (
+              initials
+            )}
           </div>
           <div style={{ lineHeight: 1.3, display: 'none' }} className="sm:block">
             <div style={{ fontSize: 13, fontWeight: 500 }}>{profile.displayName}</div>

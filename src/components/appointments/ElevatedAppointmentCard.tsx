@@ -2,9 +2,17 @@ import { Icon } from '@iconify/react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppointmentStatusBadge } from '@/components/appointments/AppointmentStatusBadge'
+import { AppointmentPolicyLinks } from '@/components/appointments/AppointmentPolicyLinks'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
+import { AppointmentPaymentModal } from '@/components/booking/AppointmentPaymentModal'
 import { AppointmentPaymentPanel } from '@/components/booking/AppointmentPaymentPanel'
+import { AppointmentRefundPanel } from '@/components/booking/AppointmentRefundPanel'
+import { BookingPaySteps } from '@/components/booking/BookingPaySteps'
 import { ElevatedRateTutorSection } from '@/components/appointments/ElevatedRateTutorSection'
 import { formatTutoringMode } from '@/constants/tutors'
+import { SESSION_CANCEL_REASON } from '@/constants/sessionOutcome'
+import { STUDENT_CANCELLATION_NOTICE_HOURS } from '@/constants/studentNoShowPolicy'
+import { STUDENT_NO_SHOW_POLICY_PATH } from '@/constants/platformPolicies'
 import type { Appointment } from '@/types/appointment'
 import type { TutorProfile } from '@/types/tutor'
 import type { UserRole } from '@/types'
@@ -18,6 +26,12 @@ import {
   isSessionJoinWindow,
   supportsVideoSession,
 } from '@/utils/sessionVideo'
+import { shouldShowRefundPanel } from '@/utils/refundFlow'
+import {
+  parentChildWorkspacePath,
+  tutorPublicProfilePath,
+} from '@/utils/profilePaths'
+import '@/styles/booking-payment.css'
 
 interface ElevatedAppointmentCardProps {
   appointment: Appointment
@@ -27,11 +41,14 @@ interface ElevatedAppointmentCardProps {
   tutor?: TutorProfile | null
   payerId?: string
   onPaymentUpdated?: () => void
+  onRefundUpdated?: () => void
   raterId?: string
   raterName?: string
   onCancel?: (id: string) => void
   onReschedule?: (id: string, scheduledAt: string) => void
   onReport?: () => void
+  onMessage?: () => void
+  messaging?: boolean
 }
 
 export function ElevatedAppointmentCard({
@@ -42,25 +59,25 @@ export function ElevatedAppointmentCard({
   tutor = null,
   payerId,
   onPaymentUpdated,
+  onRefundUpdated,
   raterId,
   raterName,
   onCancel,
   onReschedule,
   onReport,
+  onMessage,
+  messaging = false,
 }: ElevatedAppointmentCardProps) {
   const [cancelOpen, setCancelOpen] = useState(false)
   const [rescheduleOpen, setRescheduleOpen] = useState(false)
   const [newSlot, setNewSlot] = useState(rescheduleSlots[0]?.value ?? '')
+  const [paymentOpen, setPaymentOpen] = useState(false)
 
   const dateBlock = formatApptDateBlock(appointment.scheduledAt)
   const isCancelled =
     appointment.status === 'cancelled' || appointment.status === 'declined'
   const isCompleted = appointment.status === 'completed'
   const isUpcoming = appointment.status === 'pending' || appointment.status === 'confirmed'
-  const tutorParty =
-    role === 'parent'
-      ? `${appointment.tutorName} (for ${appointment.studentName})`
-      : appointment.tutorName
   const avatarStyle = getAvatarStyle(appointment.tutorName)
   const canJoin =
     supportsVideoSession(appointment) &&
@@ -68,6 +85,15 @@ export function ElevatedAppointmentCard({
   const showLearnerActions =
     (role === 'student' || role === 'parent') && isUpcoming && !isCancelled
   const locationLabel = getSessionLocationLabel(appointment)
+  const showRefund =
+    Boolean(payerId && onRefundUpdated) && shouldShowRefundPanel(appointment)
+  const needsPayment =
+    Boolean(payerId && onPaymentUpdated) &&
+    appointment.status === 'pending' &&
+    appointment.paymentStatus === 'unpaid'
+  const showBookingSteps =
+    (role === 'student' || role === 'parent') &&
+    (appointment.status === 'pending' || appointment.status === 'confirmed')
 
   function handleConfirmReschedule() {
     if (!newSlot) return
@@ -82,7 +108,11 @@ export function ElevatedAppointmentCard({
 
   return (
     <>
-      <article className={`appt-card${isCancelled ? ' is-cancelled' : ''}`}>
+      <article
+        className={`appt-card${isCancelled ? ' is-cancelled' : ''}${
+          showRefund ? ' has-active-refund' : ''
+        }`}
+      >
         <div className="appt-card-main">
           <div className="appt-date-block">
             <div className="appt-date-month">{dateBlock.month}</div>
@@ -103,7 +133,26 @@ export function ElevatedAppointmentCard({
                 {getInitials(appointment.tutorName)}
               </div>
               <span className="appt-card-tutor-text">
-                with <span className="appt-card-tutor-name">{tutorParty}</span>
+                with{' '}
+                <ProfileNameLink
+                  to={tutorPublicProfilePath(appointment.tutorId)}
+                  className="appt-card-tutor-name"
+                >
+                  {appointment.tutorName}
+                </ProfileNameLink>
+                {role === 'parent' ? (
+                  <>
+                    {' '}
+                    (for{' '}
+                    <ProfileNameLink
+                      to={parentChildWorkspacePath(appointment.studentId)}
+                      className="appt-card-tutor-name"
+                    >
+                      {appointment.studentName}
+                    </ProfileNameLink>
+                    )
+                  </>
+                ) : null}
               </span>
             </div>
 
@@ -120,43 +169,66 @@ export function ElevatedAppointmentCard({
                 ) : (
                   <Icon icon="ph:arrows-left-right" width={12} style={{ color: '#8b5cf6' }} />
                 )}
-                {formatTutoringMode(appointment.mode)}
+                {locationLabel ?? formatTutoringMode(appointment.mode)}
               </span>
-              {locationLabel && (
-                <span className="appt-meta-item">
-                  <Icon icon="ph:map-pin" width={12} />
-                  {locationLabel}
-                </span>
-              )}
             </div>
 
             {appointment.notes && (
               <div className="appt-notes">
                 <Icon icon="ph:note" width={12} style={{ flexShrink: 0, marginTop: 1 }} />
-                {appointment.notes}
+                <span>{appointment.notes}</span>
               </div>
             )}
 
-            {appointment.cancellationReason === 'payment_timeout' && (
+            {appointment.cancellationReason === SESSION_CANCEL_REASON.paymentTimeout && (
               <div className="appt-payment-banner expired">
                 Cancelled automatically — payment was not received within 24 hours.
               </div>
             )}
 
-            {payerId && onPaymentUpdated && (
-              <AppointmentPaymentPanel
-                appointment={appointment}
-                tutor={tutor}
-                payerId={payerId}
-                onUpdated={onPaymentUpdated}
-                variant="elevated"
-              />
+            {appointment.cancellationReason === SESSION_CANCEL_REASON.studentNoShow && (
+              <div className="appt-payment-banner expired">
+                Marked as student no-show — the tutor may keep the deposit. Dispute via Report if this is
+                incorrect.
+              </div>
+            )}
+
+            {appointment.cancellationReason === SESSION_CANCEL_REASON.tutorCancelled && (
+              <div className="appt-payment-banner">
+                Tutor cancelled after the session window — deposit refund applies when payment was made.
+              </div>
             )}
           </div>
 
           <div className="appt-card-actions">
+            {showBookingSteps && (
+              <div className="appt-card-booking-steps">
+                <BookingPaySteps appointment={appointment} compact />
+              </div>
+            )}
             {showLearnerActions && (
               <>
+                {needsPayment && (
+                  <button
+                    type="button"
+                    className="appt-action-btn pay"
+                    onClick={() => setPaymentOpen(true)}
+                  >
+                    <Icon icon="ph:paper-plane-tilt" width={14} />
+                    Submit Payment Proof
+                  </button>
+                )}
+                {onMessage && (
+                  <button
+                    type="button"
+                    className="appt-action-btn"
+                    onClick={onMessage}
+                    disabled={messaging}
+                  >
+                    <Icon icon="ph:chat-circle-dots" width={14} />
+                    {messaging ? 'Opening...' : 'Message'}
+                  </button>
+                )}
                 {canJoin && (
                   <Link
                     to={`/session/${appointment.id}?from=${encodeURIComponent(appointmentsPath)}`}
@@ -175,7 +247,7 @@ export function ElevatedAppointmentCard({
                       setRescheduleOpen(true)
                     }}
                   >
-                    <Icon icon="ph:calendar-pencil" width={14} />
+                    <Icon icon="ph:calendar-plus" width={14} />
                     Reschedule
                   </button>
                 )}
@@ -195,8 +267,69 @@ export function ElevatedAppointmentCard({
                 )}
               </>
             )}
+            {!showLearnerActions && onMessage && (role === 'student' || role === 'parent') && (
+              <button
+                type="button"
+                className="appt-action-btn"
+                onClick={onMessage}
+                disabled={messaging}
+              >
+                <Icon icon="ph:chat-circle-dots" width={14} />
+                {messaging ? 'Opening...' : 'Message'}
+              </button>
+            )}
+            {!showLearnerActions && onReport && (role === 'student' || role === 'parent') && (
+              <button type="button" className="appt-action-btn" onClick={onReport}>
+                <Icon icon="ph:flag" width={14} />
+                Report
+              </button>
+            )}
           </div>
         </div>
+
+        {payerId && onRefundUpdated && showRefund && (
+          <div className="appt-card-refund">
+            <AppointmentRefundPanel
+              appointment={appointment}
+              role={role}
+              actorId={payerId}
+              onUpdated={onRefundUpdated}
+              variant="elevated"
+              hidePolicySummary
+            />
+          </div>
+        )}
+
+        {payerId && onPaymentUpdated && !needsPayment && (
+          <div className="appt-card-payment">
+            <AppointmentPaymentPanel
+              appointment={appointment}
+              tutor={tutor}
+              payerId={payerId}
+              onUpdated={onPaymentUpdated}
+              variant="elevated"
+            />
+          </div>
+        )}
+
+        <AppointmentPolicyLinks
+          role={role}
+          appointment={appointment}
+          showSessionRules={isUpcoming && !isCancelled}
+          showDepositRefund={showRefund}
+        />
+
+        {needsPayment && payerId && onPaymentUpdated && (
+          <AppointmentPaymentModal
+            open={paymentOpen}
+            appointmentId={appointment.id}
+            appointment={appointment}
+            tutor={tutor ?? null}
+            payerId={payerId}
+            onClose={() => setPaymentOpen(false)}
+            onSubmitted={onPaymentUpdated}
+          />
+        )}
 
         {isCompleted &&
           (role === 'student' || role === 'parent') &&
@@ -261,6 +394,13 @@ export function ElevatedAppointmentCard({
               </strong>
               ? This action cannot be undone and your tutor will be notified.
             </p>
+            <p className="appt-cancel-policy-note">
+              Cancelling with less than {STUDENT_CANCELLATION_NOTICE_HOURS} hours notice may affect
+              refund eligibility and can count against you if done repeatedly.{' '}
+              <Link to={STUDENT_NO_SHOW_POLICY_PATH} target="_blank" rel="noopener noreferrer">
+                Cancellation &amp; no-show policy
+              </Link>
+            </p>
             <div className="appt-modal-actions">
               <button
                 type="button"
@@ -307,7 +447,7 @@ export function ElevatedAppointmentCard({
                   justifyContent: 'center',
                 }}
               >
-                <Icon icon="ph:calendar-pencil" width={20} style={{ color: '#06b6d4' }} />
+                <Icon icon="ph:calendar-plus" width={20} style={{ color: '#06b6d4' }} />
               </div>
               <div className="appt-modal-title" id={`reschedule-title-${appointment.id}`}>
                 Reschedule Session

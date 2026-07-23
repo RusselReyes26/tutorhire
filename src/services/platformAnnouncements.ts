@@ -1,6 +1,8 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
+  doc,
   getDocs,
   limit,
   orderBy,
@@ -76,13 +78,17 @@ export async function createPlatformAnnouncement(
 ): Promise<string> {
   const docRef = await addDoc(collection(db, COLLECTION), {
     title: input.title.trim(),
-    body: input.body.trim(),
+    body: input.body.trim().slice(0, 500),
     audience: input.audience,
     createdBy: input.createdBy,
     createdByName: input.createdByName.trim() || 'Admin',
     createdAt: serverTimestamp(),
   })
   return docRef.id
+}
+
+export async function deletePlatformAnnouncement(id: string): Promise<void> {
+  await deleteDoc(doc(db, COLLECTION, id))
 }
 
 export function announcementAudienceLabel(audience: AnnouncementAudience): string {

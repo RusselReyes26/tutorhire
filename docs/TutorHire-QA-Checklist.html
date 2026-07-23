@@ -1,0 +1,479 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>TutorHire — Complete QA Checklist</title>
+<style>
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.35; color: #111; max-width: 800px; margin: 24px; }
+  h1 { font-size: 20pt; color: #0f766e; }
+  h2 { font-size: 14pt; color: #115e59; border-bottom: 1px solid #ccc; padding-bottom: 4px; margin-top: 22px; }
+  h3 { font-size: 12pt; color: #134e4a; margin-top: 16px; }
+  p, li { font-size: 11pt; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; }
+  th, td { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f0fdfa; }
+  .meta { color: #444; margin-bottom: 18px; }
+  ul { margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<h1>TutorHire — Complete QA Checklist (Start → Finish)</h1>
+<p class="meta"><b>Project:</b> TutorHire (BSIT Capstone)<br/>
+<b>Live site:</b> https://tutorhire-98057.web.app<br/>
+<b>How to use:</b> Mark each item Pass / Fail / N/A. Use separate accounts for Student, Parent, Tutor, and Admin.</p>
+
+<h2>0. Environment prep</h2>
+<ul>
+<li>☐ App runs (live URL or local)</li>
+<li>☐ Firebase Auth (email/password) works</li>
+<li>☐ Firestore read/write works for logged-in users</li>
+<li>☐ Cloudinary uploads succeed</li>
+<li>☐ Cloud Functions / automation available if testing reminders/expiry</li>
+<li>☐ Email (Resend) configured if testing emails</li>
+<li>☐ Clean or known test data (do not wipe production by accident)</li>
+<li>☐ Test on desktop Chrome first; later mobile + second browser</li>
+</ul>
+
+<h2>PART A — Public &amp; auth</h2>
+
+<h3>A1. Landing &amp; public</h3>
+<ul>
+<li>☐ Landing loads; nav links work</li>
+<li>☐ CTA → Register / Login</li>
+<li>☐ Footer / legal links open correct pages</li>
+<li>☐ No fake/broken stats or dead buttons</li>
+</ul>
+
+<h3>A2. Legal / policy pages</h3>
+<ul>
+<li>☐ Terms of Service</li>
+<li>☐ Privacy Policy</li>
+<li>☐ Booking &amp; Payment Terms</li>
+<li>☐ Account Suspension Policy</li>
+<li>☐ Student Eligibility Policy</li>
+<li>☐ Session Safety Policy</li>
+<li>☐ Reviews &amp; Ratings Policy</li>
+<li>☐ Parent Verification Terms</li>
+<li>☐ Tutor verification terms (if separate)</li>
+<li>☐ Back navigation / layout OK on each</li>
+<li>☐ Mobile readable</li>
+</ul>
+
+<h3>A3. Register</h3>
+<ul>
+<li>☐ Register as student (Terms + Privacy required)</li>
+<li>☐ Register as parent</li>
+<li>☐ Register as tutor</li>
+<li>☐ Reject empty/invalid email/password</li>
+<li>☐ Existing email shows clear error</li>
+<li>☐ After register → correct role home (or eligibility)</li>
+</ul>
+
+<h3>A4. Login / logout / password</h3>
+<ul>
+<li>☐ Login each role</li>
+<li>☐ Wrong password error</li>
+<li>☐ Password reset email / flow works</li>
+<li>☐ Logout clears session; protected routes redirect</li>
+<li>☐ Wrong-role URL redirects to own dashboard</li>
+</ul>
+
+<h3>A5. Platform Terms re-accept</h3>
+<ul>
+<li>☐ Outdated legal version → gate until accept</li>
+<li>☐ After accept → dashboard usable</li>
+<li>☐ Current version → no gate</li>
+</ul>
+
+<h2>PART B — Student</h2>
+
+<h3>B1. Eligibility setup</h3>
+<ul>
+<li>☐ Incomplete profile forced to eligibility setup</li>
+<li>☐ Age 6–14: parent-link rules clear</li>
+<li>☐ Age 15–17: teen consent path</li>
+<li>☐ Age 18+: self-book allowed</li>
+<li>☐ Invalid DOB / under-6 blocked</li>
+<li>☐ After complete → dashboard unlocks</li>
+</ul>
+
+<h3>B2. Workplace tutorial</h3>
+<ul>
+<li>☐ First login: tutorial auto-opens on dashboard home only</li>
+<li>☐ Dismiss (X / Done / CTA) → does not reopen on refresh</li>
+<li>☐ /tutors → back /student → still closed</li>
+<li>☐ Settings → Replay → opens once</li>
+<li>☐ After Replay dismiss → never auto again until Replay</li>
+<li>☐ Two tabs: complete in one → other does not keep reopening wrongly</li>
+</ul>
+
+<h3>B3. Dashboard / shell</h3>
+<ul>
+<li>☐ Sidebar links all work</li>
+<li>☐ Topbar search / theme / notifications / profile</li>
+<li>☐ Theme persists (if supported)</li>
+<li>☐ Badges update</li>
+<li>☐ Suspended / banned banners when applicable</li>
+</ul>
+
+<h3>B4. Profile &amp; settings</h3>
+<ul>
+<li>☐ Edit profile / photo upload</li>
+<li>☐ Settings sections load</li>
+<li>☐ Notification preferences save</li>
+<li>☐ Legal policies section links work</li>
+<li>☐ Password reset from settings</li>
+<li>☐ Account deletion / support ticket path</li>
+<li>☐ My Reports shows past reports</li>
+</ul>
+
+<h3>B5. Find tutors</h3>
+<ul>
+<li>☐ List loads</li>
+<li>☐ Search by name/subject/keyword</li>
+<li>☐ Filters (subject, rate, mode, barangay, etc.)</li>
+<li>☐ Empty filter results OK</li>
+<li>☐ Open tutor public profile</li>
+<li>☐ Unverified/unavailable not bookable (or clearly blocked)</li>
+</ul>
+
+<h3>B6. Book online</h3>
+<ul>
+<li>☐ Select date/time/subject/mode online</li>
+<li>☐ Accept booking payment terms</li>
+<li>☐ Create appointment → pending</li>
+<li>☐ Messaging eligibility after book</li>
+<li>☐ Blocked when suspended / ineligible / parent required</li>
+</ul>
+
+<h3>B7. Book home</h3>
+<ul>
+<li>☐ Home mode only if tutor offers home</li>
+<li>☐ Address / barangay fields required</li>
+<li>☐ Deposit % / deadline messaging correct</li>
+<li>☐ Address privacy until paid/confirmed</li>
+</ul>
+
+<h3>B8. Payments</h3>
+<ul>
+<li>☐ Unpaid state shown</li>
+<li>☐ Upload GCash proof + reference</li>
+<li>☐ Upload Maya proof</li>
+<li>☐ Double-submit handled safely</li>
+<li>☐ Failed upload shows error; retry works</li>
+<li>☐ Status → proof_submitted → paid</li>
+<li>☐ Home: deposit then balance_due</li>
+<li>☐ Unpaid expiry (if automation on) clean</li>
+</ul>
+
+<h3>B9. Appointments</h3>
+<ul>
+<li>☐ Tabs/filters work</li>
+<li>☐ Reschedule request (if allowed)</li>
+<li>☐ Cancel + refund messaging</li>
+<li>☐ Reminder banner near session</li>
+<li>☐ Detail actions correct</li>
+</ul>
+
+<h3>B10. Video session</h3>
+<ul>
+<li>☐ Join only when valid</li>
+<li>☐ Meeting loads</li>
+<li>☐ In-session chat works</li>
+<li>☐ Refresh mid-session recovers reasonably</li>
+<li>☐ Cannot join cancelled/completed</li>
+<li>☐ Leave/close handled</li>
+</ul>
+
+<h3>B11. Session ratings</h3>
+<ul>
+<li>☐ After complete: rate once</li>
+<li>☐ Cannot rate twice</li>
+<li>☐ Optional comment saves</li>
+<li>☐ Reflects on tutor stats</li>
+</ul>
+
+<h3>B12. Profile reviews</h3>
+<ul>
+<li>☐ Eligible student can leave profile review</li>
+<li>☐ Ineligible blocked</li>
+<li>☐ Privacy settings respected</li>
+<li>☐ Distinct from session rating</li>
+</ul>
+
+<h3>B13. Assignments</h3>
+<ul>
+<li>☐ List / filters / tabs</li>
+<li>☐ Open detail</li>
+<li>☐ Submit before due</li>
+<li>☐ Overdue state shown</li>
+<li>☐ Cannot submit after closed (if enforced)</li>
+<li>☐ See graded score / feedback</li>
+<li>☐ Returned assignment flow (if used)</li>
+</ul>
+
+<h3>B14. Progress</h3>
+<ul>
+<li>☐ Stats load</li>
+<li>☐ Assignment completion vs session activity side-by-side</li>
+<li>☐ Subject breakdown</li>
+<li>☐ Heatmap / grades / sessions / achievements</li>
+<li>☐ Empty states OK</li>
+</ul>
+
+<h3>B15. Sessions history</h3>
+<ul>
+<li>☐ Past sessions list/search</li>
+<li>☐ Links to details where expected</li>
+</ul>
+
+<h3>B16. Messages</h3>
+<ul>
+<li>☐ Conversation list</li>
+<li>☐ Send/receive</li>
+<li>☐ Unread clears</li>
+<li>☐ Blocked without eligibility</li>
+<li>☐ Slow network failure handled</li>
+</ul>
+
+<h3>B17. Reports / help</h3>
+<ul>
+<li>☐ Report user with categories</li>
+<li>☐ Support ticket submit</li>
+<li>☐ Help search / articles</li>
+<li>☐ Policy resource links</li>
+</ul>
+
+<h3>B18. Parent link (student side)</h3>
+<ul>
+<li>☐ See pending parent link</li>
+<li>☐ Confirm / reject</li>
+<li>☐ After confirm, parent can book</li>
+</ul>
+
+<h3>B19. Student bad states</h3>
+<ul>
+<li>☐ Suspended: banner + booking blocked</li>
+<li>☐ Banned: blocked appropriately</li>
+<li>☐ Deletion request path does not crash</li>
+</ul>
+
+<h2>PART C — Parent</h2>
+
+<h3>C1. Tutorial</h3>
+<ul>
+<li>☐ Same once-only + Settings replay rules</li>
+</ul>
+
+<h3>C2. Parent verification</h3>
+<ul>
+<li>☐ Apply form + ID upload</li>
+<li>☐ Pending / approved / declined states</li>
+<li>☐ Cannot book until approved</li>
+<li>☐ Declined re-apply (if allowed)</li>
+</ul>
+
+<h3>C3. Children linking</h3>
+<ul>
+<li>☐ Invite by student email</li>
+<li>☐ Pending → student confirms → confirmed</li>
+<li>☐ Reject / unlink</li>
+<li>☐ Unlink while pending appointment → sensible behavior</li>
+<li>☐ Progress/billing scoped to linked children</li>
+</ul>
+
+<h3>C4. Book for child</h3>
+<ul>
+<li>☐ Only confirmed children selectable</li>
+<li>☐ Online + home book flows</li>
+<li>☐ Payment as parent</li>
+<li>☐ Appointments show in parent view</li>
+</ul>
+
+<h3>C5. Billing &amp; refunds</h3>
+<ul>
+<li>☐ Billing lists payments</li>
+<li>☐ Request refund when eligible</li>
+<li>☐ Tutor proof waiting</li>
+<li>☐ Confirm refund</li>
+<li>☐ Dispute refund</li>
+<li>☐ After window closed: blocked or escalated</li>
+<li>☐ Admin overdue outcome</li>
+</ul>
+
+<h3>C6–C7. Other parent</h3>
+<ul>
+<li>☐ View child assignments</li>
+<li>☐ Progress per child</li>
+<li>☐ Messages where eligible</li>
+<li>☐ Settings, theme, password, reports, tutorial replay</li>
+<li>☐ Help center</li>
+<li>☐ Suspended/banned banners</li>
+</ul>
+
+<h2>PART D — Tutor</h2>
+
+<h3>D1–D4. Onboarding &amp; profile</h3>
+<ul>
+<li>☐ Tutorial once-only + Settings replay</li>
+<li>☐ Edit bio, subjects, rates, modes</li>
+<li>☐ Rosario barangays / service area</li>
+<li>☐ GCash/Maya numbers</li>
+<li>☐ Availability fields</li>
+<li>☐ Public profile matches edit</li>
+<li>☐ Unverified blocked from live booking accept</li>
+<li>☐ Verification apply → pending → approve</li>
+<li>☐ Credential upload → approve/reject</li>
+</ul>
+
+<h3>D5. Appointments</h3>
+<ul>
+<li>☐ Accept / decline pending</li>
+<li>☐ Confirm / reject payment proof</li>
+<li>☐ Reschedule respond</li>
+<li>☐ Complete delivered session</li>
+<li>☐ Mark student no-show (once; counter)</li>
+<li>☐ No-show threshold → suspension behavior</li>
+<li>☐ Cancel + refund obligations</li>
+<li>☐ Suspended tutor cannot take new bookings</li>
+</ul>
+
+<h3>D6–D11. Tutor rest</h3>
+<ul>
+<li>☐ Refund proof in window / miss window overdue</li>
+<li>☐ Earnings reflect paid completed</li>
+<li>☐ Session history accurate</li>
+<li>☐ Students list / detail</li>
+<li>☐ Create assignment (single)</li>
+<li>☐ Bulk create (if supported)</li>
+<li>☐ Grade / return / overdue visible</li>
+<li>☐ Messages with eligible students</li>
+<li>☐ Session ratings / profile reviews on public profile</li>
+<li>☐ Settings + help + account deletion / support</li>
+</ul>
+
+<h2>PART E — Admin</h2>
+<ul>
+<li>☐ Overview / analytics / revenue load</li>
+<li>☐ Users: search/filter by role</li>
+<li>☐ Suspend / lift suspension</li>
+<li>☐ Permanent ban</li>
+<li>☐ Delete user (test account only)</li>
+<li>☐ Tutor verification approve/decline</li>
+<li>☐ Parent verification approve/decline</li>
+<li>☐ Credentials approve/reject</li>
+<li>☐ Reports: resolve / dismiss + outcome</li>
+<li>☐ Refund escalation resolve</li>
+<li>☐ Assignments oversight</li>
+<li>☐ Announcements create + audience sees them</li>
+<li>☐ Announcement read/dismiss</li>
+<li>☐ Audit log shows actions</li>
+<li>☐ Admin settings load</li>
+<li>☐ Platform reset only on disposable project</li>
+<li>☐ Non-admin cannot open /admin</li>
+</ul>
+
+<h2>PART F — Cross-cutting</h2>
+
+<h3>F1. Notifications &amp; reminders</h3>
+<ul>
+<li>☐ Booking event notifications</li>
+<li>☐ Message / unread notifications</li>
+<li>☐ Assignment notifications</li>
+<li>☐ Report resolved notifications</li>
+<li>☐ Session reminder (~10 min) if automation on</li>
+<li>☐ Payment reminders if automation on</li>
+<li>☐ Student notification prefs respected</li>
+<li>☐ Email when Resend configured (optional)</li>
+</ul>
+
+<h3>F2–F3. Presence &amp; announcements</h3>
+<ul>
+<li>☐ Presence updates online; clears on logout</li>
+<li>☐ User announcement appears for audience</li>
+<li>☐ Mark read / does not wrongly reappear</li>
+</ul>
+
+<h3>F4. Security rules</h3>
+<ul>
+<li>☐ Student cannot read another student’s private data</li>
+<li>☐ Parent cannot access unlinked child data</li>
+<li>☐ Tutor cannot grade others’ assignments</li>
+<li>☐ Non-admin cannot write admin collections</li>
+<li>☐ Messaging blocked without eligibility</li>
+<li>☐ Home address hidden until rules allow</li>
+<li>☐ Suspended user blocked from creating bookings</li>
+</ul>
+
+<h3>F5. Uploads / network</h3>
+<ul>
+<li>☐ Failed upload → error + retry</li>
+<li>☐ Slow network: no double-post bookings</li>
+<li>☐ Offline: graceful error</li>
+<li>☐ Large / wrong file type handled</li>
+</ul>
+
+<h3>F6. Accessibility / mobile / browsers</h3>
+<ul>
+<li>☐ Mobile: student dashboard, book, pay, messages, tutorial</li>
+<li>☐ Mobile: parent children + billing</li>
+<li>☐ Mobile: tutor appointments</li>
+<li>☐ Admin usable on tablet at least</li>
+<li>☐ Chrome + Edge (or Firefox) smoke</li>
+<li>☐ Keyboard can tab primary forms</li>
+<li>☐ Critical buttons labeled / aria</li>
+<li>☐ prefers-reduced-motion does not break pages</li>
+</ul>
+
+<h3>F7. Data integrity edge matrix</h3>
+<table>
+<tr><th>#</th><th>Scenario</th><th>Pass?</th><th>Notes</th></tr>
+<tr><td>1</td><td>Unpaid expires while proof uploading</td><td>☐</td><td></td></tr>
+<tr><td>2</td><td>Parent unlinks child with pending booking</td><td>☐</td><td></td></tr>
+<tr><td>3</td><td>Tutor suspended with confirmed future session</td><td>☐</td><td></td></tr>
+<tr><td>4</td><td>Student no-show then tutor also completes</td><td>☐</td><td></td></tr>
+<tr><td>5</td><td>Double payment proof</td><td>☐</td><td></td></tr>
+<tr><td>6</td><td>Refund dispute after deadline</td><td>☐</td><td></td></tr>
+<tr><td>7</td><td>Tutorial Replay + navigate away mid-modal</td><td>☐</td><td></td></tr>
+<tr><td>8</td><td>Join session after cancel</td><td>☐</td><td></td></tr>
+<tr><td>9</td><td>Terms version bump mid-login</td><td>☐</td><td></td></tr>
+<tr><td>10</td><td>Admin deletes user mid-chat</td><td>☐</td><td></td></tr>
+<tr><td>11</td><td>Assignment due date passes during submit</td><td>☐</td><td></td></tr>
+<tr><td>12</td><td>Two browsers same account, conflicting actions</td><td>☐</td><td></td></tr>
+</table>
+
+<h2>PART G — Defense smoke (15–20 min)</h2>
+<ol>
+<li>☐ Register student → eligibility → tutorial once → dismiss</li>
+<li>☐ Parent verify → link student → book → pay proof</li>
+<li>☐ Tutor verify → accept → confirm pay → complete session → rate</li>
+<li>☐ Tutor assigns → student submits → tutor grades → progress updates</li>
+<li>☐ Messages both ways</li>
+<li>☐ Refund request OR no-show once</li>
+<li>☐ Admin: approve something + resolve report + show analytics</li>
+<li>☐ Settings tutorial replay once</li>
+<li>☐ Mobile pass on book + messages</li>
+</ol>
+
+<h2>PART H — Sign-off</h2>
+<ul>
+<li>☐ Student path demo-ready</li>
+<li>☐ Parent path demo-ready</li>
+<li>☐ Tutor path demo-ready</li>
+<li>☐ Admin path demo-ready</li>
+<li>☐ Legal pages reviewed</li>
+<li>☐ No P0 bugs on defense flows</li>
+</ul>
+
+<h3>Known issues log</h3>
+<table>
+<tr><th>ID</th><th>Area</th><th>Severity</th><th>Notes</th></tr>
+<tr><td></td><td></td><td>P0 / P1 / P2</td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+</table>
+
+<p class="meta"><i>End of checklist — TutorHire Capstone QA</i></p>
+</body>
+</html>

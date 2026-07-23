@@ -52,6 +52,28 @@
   background: rgba(15, 23, 42, 0.02);
 }
 
+.student-shell .find-tutors-filters-toolbar,
+.parent-shell .find-tutors-filters-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.student-shell .find-tutors-filters-title,
+.parent-shell .find-tutors-filters-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+}
+
+.student-shell .find-tutors-filters .find-tutors-reset-btn,
+.parent-shell .find-tutors-filters .find-tutors-reset-btn {
+  flex-shrink: 0;
+}
+
 .student-shell .find-tutors-filter-grid,
 .parent-shell .find-tutors-filter-grid {
   display: grid;
@@ -591,4 +613,108 @@
   color: var(--text-primary);
   border-color: var(--border-hover);
   background: var(--bg-hover);
+}
+
+/* Policy strip — before you book */
+.find-tutors-policy-strip {
+  margin-bottom: 20px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(8, 145, 178, 0.2);
+  background: rgba(236, 254, 255, 0.7);
+}
+
+.find-tutors-policy-strip.is-open {
+  padding: 10px 12px 14px;
+}
+
+.find-tutors-policy-strip--elevated {
+  margin-bottom: 24px;
+}
+
+.find-tutors-policy-strip__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: #0e7490;
+}
+
+.find-tutors-policy-strip__toggle:hover {
+  color: #0f766e;
+}
+
+.find-tutors-policy-strip__toggle:focus-visible {
+  outline: 2px solid rgba(8, 145, 178, 0.45);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.find-tutors-policy-strip__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: #0891b2;
+  background: rgba(8, 145, 178, 0.12);
+  border: 1px solid rgba(8, 145, 178, 0.28);
+}
+
+.find-tutors-policy-strip__title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.find-tutors-policy-strip__caret {
+  flex-shrink: 0;
+  color: #64748b;
+}
+
+.find-tutors-policy-strip__panel {
+  margin-top: 8px;
+  padding: 0 4px 2px 38px;
+}
+
+.find-tutors-policy-strip__desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.find-tutors-policy-strip__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 12px;
+}
+
+.find-tutors-policy-strip__link {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0891b2;
+  text-decoration: none;
+}
+
+.find-tutors-policy-strip__link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .find-tutors-policy-strip__panel {
+    padding-left: 4px;
+  }
 }

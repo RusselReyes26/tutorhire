@@ -222,14 +222,23 @@
 }
 
 .tutor-shell .tutor-sidebar-logo {
-  width: 34px;
-  height: 34px;
-  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 3px 12px rgba(46, 135, 245, 0.18);
+}
+
+.tutor-shell .tutor-sidebar-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .tutor-shell .tutor-sidebar-brand-name {
@@ -1099,6 +1108,13 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--text-tertiary);
+}
+
+.tutor-shell .tutor-field-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 
 .tutor-shell .tutor-field-input,

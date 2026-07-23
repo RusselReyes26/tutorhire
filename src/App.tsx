@@ -8,6 +8,7 @@ import { AdminDashboardLayout } from '@/layouts/admin/AdminDashboardLayout'
 import { AdaptiveDashboardRouteLayout } from '@/layouts/student/AdaptiveDashboardRouteLayout'
 import { TutorDashboardLayout } from '@/layouts/tutor/TutorDashboardLayout'
 import { StudentDashboardLayout } from '@/layouts/student/StudentDashboardLayout'
+import { AboutPage } from '@/pages/AboutPage'
 import { LandingPage } from '@/pages/LandingPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
@@ -19,6 +20,9 @@ import { ParentDashboard } from '@/pages/parent/ParentDashboard'
 import { ManageChildrenPage } from '@/pages/parent/ManageChildrenPage'
 import { ParentAssignmentsPage } from '@/pages/parent/ParentAssignmentsPage'
 import { ParentSettingsPage } from '@/pages/parent/ParentSettingsPage'
+import { ParentBillingPage } from '@/pages/parent/ParentBillingPage'
+import { ParentProgressPage } from '@/pages/parent/ParentProgressPage'
+import { ParentVerificationPage } from '@/pages/parent/ParentVerificationPage'
 import { ParentHelpPage } from '@/pages/parent/ParentHelpPage'
 import { StudentDashboard } from '@/pages/student/StudentDashboard'
 import { TutorDashboard } from '@/pages/tutor/TutorDashboard'
@@ -30,6 +34,7 @@ import { TutorDetailPage } from '@/pages/tutors/TutorDetailPage'
 import { MessagesPage } from '@/pages/messages/MessagesPage'
 import { TutorAssignmentsPage } from '@/pages/tutor/TutorAssignmentsPage'
 import { TutorStudentsPage } from '@/pages/tutor/TutorStudentsPage'
+import { TutorStudentProfilePage } from '@/pages/tutor/TutorStudentProfilePage'
 import { TutorEarningsPage } from '@/pages/tutor/TutorEarningsPage'
 import { TutorSessionHistoryPage } from '@/pages/tutor/TutorSessionHistoryPage'
 import { TutorSettingsPage } from '@/pages/tutor/TutorSettingsPage'
@@ -43,6 +48,22 @@ import { StudentHelpPage } from '@/pages/student/StudentHelpPage'
 import { AssignmentDetailPage } from '@/pages/assignments/AssignmentDetailPage'
 import { VideoSessionPage } from '@/pages/session/VideoSessionPage'
 import { BookingPaymentTermsPage } from '@/pages/legal/BookingPaymentTermsPage'
+import { AccountSuspensionPolicyPage } from '@/pages/legal/AccountSuspensionPolicyPage'
+import { StudentEligibilityPolicyPage } from '@/pages/legal/StudentEligibilityPolicyPage'
+import { TermsOfServicePage } from '@/pages/legal/TermsOfServicePage'
+import { PrivacyPolicyPage } from '@/pages/legal/PrivacyPolicyPage'
+import { ParentVerificationTermsPage } from '@/pages/legal/ParentVerificationTermsPage'
+import { ReviewsRatingsPolicyPage } from '@/pages/legal/ReviewsRatingsPolicyPage'
+import { SessionSafetyPolicyPage } from '@/pages/legal/SessionSafetyPolicyPage'
+import { StudentEligibilitySetupPage } from '@/pages/student/StudentEligibilitySetupPage'
+import { ABOUT_PATH } from '@/constants/about'
+import { ACCOUNT_SUSPENSION_POLICY_PATH } from '@/constants/accountSuspensionPolicy'
+import { PARENT_VERIFICATION_TERMS_PATH } from '@/constants/parentVerificationTerms'
+import { REVIEWS_RATINGS_POLICY_PATH } from '@/constants/reviewsRatingsPolicy'
+import { SESSION_SAFETY_POLICY_PATH } from '@/constants/sessionSafetyPolicy'
+import { STUDENT_ELIGIBILITY_PATH } from '@/constants/studentEligibility'
+import { PRIVACY_POLICY_PATH, TERMS_OF_SERVICE_PATH } from '@/constants/platformLegal'
+import '@/styles/policy-surfaces.css'
 
 function App() {
   return (
@@ -51,11 +72,20 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path={ABOUT_PATH} element={<AboutPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/booking-payment-terms" element={<BookingPaymentTermsPage />} />
+          <Route path={TERMS_OF_SERVICE_PATH} element={<TermsOfServicePage />} />
+          <Route path={PRIVACY_POLICY_PATH} element={<PrivacyPolicyPage />} />
+          <Route path={ACCOUNT_SUSPENSION_POLICY_PATH} element={<AccountSuspensionPolicyPage />} />
+          <Route path={STUDENT_ELIGIBILITY_PATH} element={<StudentEligibilityPolicyPage />} />
+          <Route path={SESSION_SAFETY_POLICY_PATH} element={<SessionSafetyPolicyPage />} />
+          <Route path={REVIEWS_RATINGS_POLICY_PATH} element={<ReviewsRatingsPolicyPage />} />
+          <Route path={PARENT_VERIFICATION_TERMS_PATH} element={<ParentVerificationTermsPage />} />
 
           <Route element={<ProtectedRoute allowedRoles={['student']} />}>
+            <Route path="/student/eligibility-setup" element={<StudentEligibilitySetupPage />} />
             <Route path="/student" element={<StudentDashboardLayout />}>
               <Route index element={<StudentDashboard />} />
               <Route path="appointments" element={<StudentAppointmentsPage />} />
@@ -76,6 +106,9 @@ function App() {
               <Route path="appointments" element={<ParentAppointmentsPage />} />
               <Route path="assignments" element={<ParentAssignmentsPage />} />
               <Route path="assignments/:assignmentId" element={<AssignmentDetailPage />} />
+              <Route path="progress" element={<ParentProgressPage />} />
+              <Route path="billing" element={<ParentBillingPage />} />
+              <Route path="verification" element={<ParentVerificationPage />} />
               <Route path="settings" element={<ParentSettingsPage />} />
               <Route path="help" element={<ParentHelpPage />} />
             </Route>
@@ -91,6 +124,7 @@ function App() {
               <Route path="/tutor/assignments" element={<TutorAssignmentsPage />} />
               <Route path="/tutor/assignments/:assignmentId" element={<AssignmentDetailPage />} />
               <Route path="/tutor/students" element={<TutorStudentsPage />} />
+              <Route path="/tutor/students/:studentId" element={<TutorStudentProfilePage />} />
               <Route path="/tutor/earnings" element={<TutorEarningsPage />} />
               <Route path="/tutor/sessions" element={<TutorSessionHistoryPage />} />
               <Route path="/tutor/settings" element={<TutorSettingsPage />} />
@@ -107,6 +141,12 @@ function App() {
           <Route element={<ProtectedRoute allowedRoles={['student', 'parent']} />}>
             <Route element={<AdaptiveDashboardRouteLayout />}>
               <Route path="/tutors" element={<FindTutorsPage />} />
+            </Route>
+          </Route>
+
+          {/* Public tutor profile: learners book here; tutors may preview their own. */}
+          <Route element={<ProtectedRoute allowedRoles={['student', 'parent', 'tutor']} />}>
+            <Route element={<AdaptiveDashboardRouteLayout />}>
               <Route path="/tutors/:tutorId" element={<TutorDetailPage />} />
             </Route>
           </Route>

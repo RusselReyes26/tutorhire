@@ -1,5 +1,7 @@
 import { Icon } from '@iconify/react'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
 import type { TutorSessionHistoryItem } from '@/utils/tutorSessionHistoryDisplay'
+import { tutorStudentWorkspacePath } from '@/utils/profilePaths'
 
 interface TutorSessionHistoryCardProps {
   item: TutorSessionHistoryItem
@@ -29,15 +31,9 @@ export function TutorSessionHistoryCard({ item, onDetails }: TutorSessionHistory
   return (
     <article className="tutor-sess-card">
       <div className={`tutor-sess-inner${item.dimmed ? ' is-dimmed' : ''}`}>
-        <div className="tutor-sess-time-col">
-          <div className="tutor-sess-weekday">{item.weekday}</div>
-          <div className="tutor-sess-day">{item.day}</div>
-          <div className="tutor-sess-month">{item.monthYear}</div>
-          <div className="tutor-sess-time">{item.time}</div>
-          <div className="tutor-sess-duration">
-            <Icon icon="ph:timer" width={10} />
-            {item.durationMinutes} min
-          </div>
+        <div className="tutor-sess-date-block">
+          <div className="tutor-sess-date-month">{item.month}</div>
+          <div className="tutor-sess-date-day">{item.day}</div>
         </div>
 
         <div className="tutor-sess-info">
@@ -57,7 +53,9 @@ export function TutorSessionHistoryCard({ item, onDetails }: TutorSessionHistory
                 className="tutor-sess-student-name"
                 style={item.dimmed ? { color: 'var(--text-muted)' } : undefined}
               >
-                {item.studentName}
+                <ProfileNameLink to={tutorStudentWorkspacePath(item.studentId)}>
+                  {item.studentName}
+                </ProfileNameLink>
               </div>
               {item.studentGrade && (
                 <div className="tutor-sess-student-grade">{item.studentGrade}</div>
@@ -70,6 +68,11 @@ export function TutorSessionHistoryCard({ item, onDetails }: TutorSessionHistory
             style={item.dimmed ? { color: 'var(--text-muted)' } : undefined}
           >
             {item.topic}
+          </div>
+
+          <div className="tutor-sess-schedule">
+            <Icon icon="ph:clock" width={12} />
+            {item.time} · {item.durationMinutes} min
           </div>
 
           <div className="tutor-sess-meta">

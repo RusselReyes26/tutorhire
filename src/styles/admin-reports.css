@@ -1,0 +1,971 @@
+.admin-shell .admin-reports-page {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-shell .admin-reports-error {
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--danger-text, #f43f5e);
+}
+
+.admin-shell .admin-reports-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-shell .admin-reports-metric-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.admin-shell .admin-reports-metric-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+}
+
+.admin-shell .admin-reports-metric-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.admin-shell .admin-reports-metric-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--bg-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+
+.admin-shell .admin-reports-metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-shell .admin-reports-metric-value {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.admin-shell .admin-reports-metric-hint {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.admin-shell .admin-reports-analytics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+  align-items: stretch;
+}
+
+.admin-shell .admin-reports-chart-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  padding: 16px 18px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-shell .admin-reports-chart-card--types {
+  min-width: 0;
+}
+
+.admin-shell .admin-reports-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.admin-shell .admin-reports-chart-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-reports-chart-title svg {
+  font-size: 16px;
+  color: #06b6d4;
+}
+
+.admin-shell .admin-reports-chart-meta {
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.admin-shell .admin-reports-chart-wrap {
+  height: 168px;
+  position: relative;
+  flex: 1;
+}
+
+.admin-shell .admin-reports-chart-empty {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.admin-shell .admin-reports-type-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 168px;
+}
+
+.admin-shell .admin-reports-type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-shell .admin-reports-type-list--compact {
+  flex: 1;
+  overflow: hidden;
+  gap: 8px;
+}
+
+.admin-shell .admin-reports-see-more {
+  margin-top: auto;
+  padding: 10px 0 2px;
+  border: none;
+  background: transparent;
+  color: var(--info-text, #06b6d4);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  width: 100%;
+}
+
+.admin-shell .admin-reports-see-more:hover {
+  color: #0891b2;
+}
+
+.admin-shell .admin-reports-type-modal {
+  max-width: 420px;
+}
+
+.admin-shell .admin-reports-type-modal .admin-reports-type-list {
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.admin-shell .admin-reports-type-row {
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-reports-type-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.admin-shell .admin-reports-type-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  min-width: 0;
+}
+
+.admin-shell .admin-reports-type-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-reports-type-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.admin-shell .admin-reports-type-count span {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.admin-shell .admin-reports-bar-track {
+  height: 5px;
+  background: var(--bg-hover);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.admin-shell .admin-reports-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.admin-shell .admin-reports-queue-card {
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+}
+
+.admin-shell .admin-reports-refunds-card {
+  margin-top: 20px;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+}
+
+.admin-shell .admin-reports-refunds-body {
+  padding: 16px 18px 18px;
+}
+
+.admin-shell .admin-reports-refunds-intro {
+  margin: 0 0 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.admin-shell .admin-reports-refunds-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-reports-refunds-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-shell .admin-reports-refunds-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-hover);
+  flex-wrap: wrap;
+}
+
+.admin-shell .admin-reports-refunds-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-shell .admin-reports-refunds-row-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.admin-shell .admin-reports-refunds-row-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-reports-refunds-row-note {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--danger-text, #f43f5e);
+}
+
+.admin-shell .admin-reports-refunds-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--info-text, #06b6d4);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.admin-shell .admin-reports-refunds-proof:hover {
+  color: var(--text-secondary, #e4e4e7);
+}
+
+.admin-shell .admin-reports-refunds-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-shell .admin-reports-refunds-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--success-text, #10b981);
+}
+
+.admin-shell .admin-reports-queue-toolbar {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-shell .admin-reports-queue-toolbar-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-reports-queue-toolbar-title svg {
+  color: #06b6d4;
+  font-size: 16px;
+}
+
+.admin-shell .admin-reports-queue-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-faint);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-reports-filter-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.admin-shell .admin-reports-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 0 10px;
+  height: 34px;
+  min-width: 140px;
+  max-width: 200px;
+}
+
+.admin-shell .admin-reports-search svg {
+  color: var(--text-faint);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-reports-search input {
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 12px;
+  color: var(--text-primary);
+  width: 100%;
+  font-family: inherit;
+}
+
+.admin-shell .admin-reports-filter-select {
+  height: 34px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  background: var(--bg-input);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-family: inherit;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2352525b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  cursor: pointer;
+  outline: none;
+}
+
+.admin-shell .admin-reports-filter-select:focus {
+  border-color: rgba(6, 182, 212, 0.4);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.08);
+}
+
+.admin-shell .admin-reports-queue-columns {
+  display: grid;
+  grid-template-columns: 36px 1fr 140px 100px 36px;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.admin-shell .admin-reports-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 140px 100px 36px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.admin-shell .admin-reports-row:hover {
+  background: var(--bg-hover);
+}
+
+.admin-shell .admin-reports-row:last-of-type {
+  border-bottom: none;
+}
+
+.admin-shell .admin-reports-severity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-reports-row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-shell .admin-reports-category-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-reports-category-chip svg {
+  font-size: 11px;
+}
+
+.admin-shell .admin-reports-row-subject {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-shell .admin-reports-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.admin-shell .admin-reports-reporter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.admin-shell .admin-reports-reporter span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-shell .admin-reports-reporter svg {
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-reports-detail {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), padding 0.35s ease;
+  padding: 0 16px;
+  background: var(--bg-inset);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-reports-detail.open {
+  max-height: 720px;
+  padding: 18px 16px;
+}
+
+.admin-shell .admin-reports-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.admin-shell .admin-reports-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 10px;
+}
+
+.admin-shell .admin-reports-outcome {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-shell .admin-reports-outcome.resolved {
+  background: var(--success-bg, rgba(16, 185, 129, 0.08));
+  border: 1px solid var(--success-border, rgba(16, 185, 129, 0.2));
+  color: var(--text-tertiary);
+}
+
+.admin-shell .admin-reports-outcome.dismissed {
+  background: var(--bg-hover);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-tertiary);
+}
+
+.admin-shell .admin-reports-thumb {
+  width: 100%;
+  max-width: 180px;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-shell .admin-reports-thumb:hover {
+  border-color: var(--border-hover);
+  transform: scale(1.02);
+}
+
+.admin-shell .admin-reports-evidence-empty {
+  padding: 20px;
+  background: var(--bg-hover);
+  border: 1px dashed var(--border-subtle);
+  border-radius: 10px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.admin-shell .admin-reports-actions-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-shell .admin-reports-btn-resolve {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  background: var(--success-text, #10b981);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 9px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.admin-shell .admin-reports-btn-resolve:hover:not(:disabled) {
+  background: #059669;
+}
+
+.admin-shell .admin-reports-btn-resolve:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-shell .admin-reports-btn-dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.admin-shell .admin-reports-btn-dismiss:hover:not(:disabled) {
+  color: var(--text-tertiary);
+  border-color: var(--border-hover);
+  background: var(--bg-hover);
+}
+
+.admin-shell .admin-reports-btn-dismiss.danger {
+  color: var(--danger-text, #f43f5e);
+  border-color: var(--danger-border, rgba(244, 63, 94, 0.2));
+}
+
+.admin-shell .admin-reports-status-pill {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.admin-shell .admin-reports-status-pill.pending {
+  background: var(--warning-bg, rgba(245, 158, 11, 0.08));
+  color: var(--warning-text, #f59e0b);
+  border: 1px solid var(--warning-border, rgba(245, 158, 11, 0.2));
+}
+
+.admin-shell .admin-reports-status-pill.in_review {
+  background: var(--info-bg, rgba(6, 182, 212, 0.08));
+  color: var(--info-text, #06b6d4);
+  border: 1px solid var(--info-border, rgba(6, 182, 212, 0.2));
+}
+
+.admin-shell .admin-reports-status-pill.resolved {
+  background: var(--success-bg, rgba(16, 185, 129, 0.08));
+  color: var(--success-text, #10b981);
+  border: 1px solid var(--success-border, rgba(16, 185, 129, 0.2));
+}
+
+.admin-shell .admin-reports-status-pill.dismissed {
+  background: var(--bg-hover);
+  color: var(--text-ghost);
+  border: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-reports-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-reports-empty svg {
+  font-size: 28px;
+  color: var(--text-ghost);
+}
+
+.admin-shell .admin-reports-empty p {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+.admin-shell .admin-reports-lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  backdrop-filter: blur(8px);
+  cursor: zoom-out;
+}
+
+.admin-shell .admin-reports-lightbox.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.admin-shell .admin-reports-lightbox img {
+  max-width: 90%;
+  max-height: 85vh;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.admin-shell .admin-reports-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  padding: 20px;
+}
+
+.admin-shell .admin-reports-modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.admin-shell .admin-reports-modal {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.admin-shell .admin-reports-modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-shell .admin-reports-modal-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.admin-shell .admin-reports-modal-body {
+  padding: 24px;
+}
+
+.admin-shell .admin-reports-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.admin-shell .admin-refund-confirm-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-hover);
+  margin-bottom: 16px;
+}
+
+.admin-shell .admin-refund-confirm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.1);
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-refund-confirm-student {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.admin-shell .admin-refund-confirm-arrow {
+  margin: 0 6px;
+  color: var(--text-faint);
+  font-weight: 500;
+}
+
+.admin-shell .admin-refund-confirm-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.admin-shell .admin-refund-confirm-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.18);
+  color: var(--text-tertiary);
+}
+
+.admin-shell .admin-refund-confirm-notice p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.admin-shell .admin-refund-confirm-submit {
+  background: #f59e0b;
+}
+
+.admin-shell .admin-refund-confirm-submit:hover:not(:disabled) {
+  background: #d97706;
+}
+
+.admin-shell .admin-reports-form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  margin-bottom: 6px;
+}
+
+.admin-shell .admin-reports-form-group {
+  margin-bottom: 16px;
+}
+
+.admin-shell .admin-reports-form-group:last-child {
+  margin-bottom: 0;
+}
+
+.admin-shell .admin-reports-form-textarea,
+.admin-shell .admin-reports-form-select {
+  width: 100%;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  outline: none;
+  box-sizing: border-box;
+}
+
+.admin-shell .admin-reports-form-textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.admin-shell .admin-reports-form-textarea:focus,
+.admin-shell .admin-reports-form-select:focus {
+  border-color: rgba(6, 182, 212, 0.4);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.08);
+}
+
+@media (max-width: 1100px) {
+  .admin-shell .admin-reports-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-shell .admin-reports-analytics {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-shell .admin-reports-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-shell .admin-reports-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell .admin-reports-queue-columns .admin-reports-type-col,
+  .admin-shell .admin-reports-row .admin-reports-type-col {
+    display: none;
+  }
+
+  .admin-shell .admin-reports-queue-columns,
+  .admin-shell .admin-reports-row {
+    grid-template-columns: 28px 1fr 88px 28px;
+  }
+
+  .admin-shell .admin-reports-queue-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-shell .admin-reports-filter-bar {
+    width: 100%;
+  }
+
+  .admin-shell .admin-reports-search {
+    flex: 1;
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-shell .admin-reports-stats-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

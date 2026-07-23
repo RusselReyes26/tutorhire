@@ -1,35 +1,27 @@
-import { useTutorShell } from '@/context/TutorShellContext'
+import { Link } from 'react-router-dom'
+import { PlatformPoliciesFooter } from '@/components/layout/PlatformPoliciesFooter'
+import { PlatformLegalFooterLinks } from '@/components/layout/PlatformLegalFooterLinks'
+
+const footerLinkStyle = {
+  fontSize: 11,
+  color: 'var(--text-faint)',
+  textDecoration: 'none' as const,
+}
 
 export function TutorFooter() {
-  const { showToast } = useTutorShell()
-
-  function handlePlaceholder(label: string) {
-    showToast(`${label} — coming soon`, 'ph:clock')
-  }
-
   return (
     <footer className="tutor-dash-footer">
-      <div style={{ fontSize: 11, color: 'var(--text-ghost)' }}>
-        © 2026 TutorHire · Rosario, Batangas · Built by Rymar Jardin, Arsel Inandan, Gabriel Lontoc
-      </div>
-      <div style={{ display: 'flex', gap: 16 }}>
-        {(['Terms', 'Privacy', 'Help'] as const).map((label) => (
-          <button
-            key={label}
-            type="button"
-            onClick={() => handlePlaceholder(label)}
-            style={{
-              fontSize: 11,
-              color: 'var(--text-faint)',
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              padding: 0,
-            }}
-          >
-            {label}
-          </button>
-        ))}
+      <PlatformPoliciesFooter variant="dashboard" helpPath="/tutor/help" />
+      <div className="tutor-dash-footer-bottom">
+        <div style={{ fontSize: 11, color: 'var(--text-ghost)' }}>
+          © 2026 TutorHire · Rosario, Batangas
+        </div>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+          <PlatformLegalFooterLinks className="tutor-dash-footer-link" />
+          <Link to="/tutor/help" style={footerLinkStyle}>
+            Help
+          </Link>
+        </div>
       </div>
     </footer>
   )

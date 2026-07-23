@@ -1,6 +1,7 @@
 import { Icon } from '@iconify/react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { RequestSessionButton } from '@/components/tutor/RequestSessionButton'
 import { useUserPresence } from '@/hooks/useUserPresence'
 import { getConversationId } from '@/services/messages'
 import { getSubjectColor } from '@/utils/assignmentDisplay'
@@ -61,34 +62,31 @@ export function TutorStudentCard({
   const ringPercent = student.completionPct ?? 0
 
   return (
-    <article
-      className={`tutor-stu-card${selected ? ' selected' : ''}`}
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onSelect()
-        }
-      }}
-      role="button"
-      tabIndex={0}
-      aria-pressed={selected}
-    >
+    <article className={`tutor-stu-card${selected ? ' selected' : ''}`}>
       <div className="tutor-stu-card-inner">
         <div className="tutor-stu-card-top">
-          <div
-            className="tutor-stu-avatar"
-            style={{
-              background: student.avatarStyle.background,
-              color: student.avatarStyle.color,
-            }}
+          <button
+            type="button"
+            className="tutor-stu-avatar-btn"
+            onClick={onSelect}
+            aria-label={`Open details for ${student.displayName}`}
           >
-            {student.initials}
-            {isOnline && <span className="tutor-stu-online-dot" aria-hidden />}
-          </div>
+            <span
+              className="tutor-stu-avatar"
+              style={{
+                background: student.avatarStyle.background,
+                color: student.avatarStyle.color,
+              }}
+            >
+              {student.initials}
+              {isOnline && <span className="tutor-stu-online-dot" aria-hidden />}
+            </span>
+          </button>
 
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="tutor-stu-name">{student.displayName}</div>
+            <button type="button" className="tutor-stu-name" onClick={onSelect}>
+              {student.displayName}
+            </button>
             <div className="tutor-stu-grade-line">{gradeLine}</div>
             <div className="tutor-stu-subjects">
               {student.subjects.map((subject) => {
@@ -104,8 +102,13 @@ export function TutorStudentCard({
           </div>
 
           {showProgressRing && (
-            <div className="tutor-stu-progress-ring" aria-hidden>
-              <svg width="36" height="36" viewBox="0 0 36 36">
+            <button
+              type="button"
+              className="tutor-stu-progress-ring"
+              onClick={onSelect}
+              aria-label={`View progress for ${student.displayName}`}
+            >
+              <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden>
                 <circle className="tutor-stu-progress-ring-bg" cx="18" cy="18" r="14" />
                 <circle
                   className="tutor-stu-progress-ring-fill"
@@ -118,54 +121,56 @@ export function TutorStudentCard({
                 />
               </svg>
               <div className="tutor-stu-progress-ring-text">{ringPercent}%</div>
-            </div>
+            </button>
           )}
         </div>
 
-        <div
-          className={`tutor-stu-stats-row${!student.canShowProgress ? ' is-compact' : ''}`}
-        >
-          <div className="tutor-stu-stat">
-            <div className="tutor-stu-stat-val">{student.completedSessions}</div>
-            <div className="tutor-stu-stat-label">Sessions</div>
-          </div>
-
-          {student.canShowProgress && (
+        <button type="button" className="tutor-stu-stats-hit" onClick={onSelect}>
+          <div
+            className={`tutor-stu-stats-row${!student.canShowProgress ? ' is-compact' : ''}`}
+          >
             <div className="tutor-stu-stat">
-              <div className="tutor-stu-stat-val">
-                {student.avgGradePct !== null ? (
-                  <>
-                    {student.avgGradePct}
-                    <span className="tutor-stu-stat-unit">/100</span>
-                  </>
-                ) : (
-                  '—'
-                )}
-              </div>
-              <div className="tutor-stu-stat-label">Avg Grade</div>
+              <div className="tutor-stu-stat-val">{student.completedSessions}</div>
+              <div className="tutor-stu-stat-label">Sessions</div>
             </div>
-          )}
 
-          <div className="tutor-stu-stat">
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 1,
-              }}
-            >
-              <Icon
-                icon="ph:star-fill"
-                className={`tutor-stu-star${student.sessionRating ? '' : ' is-empty'}`}
-              />
-              <span className="tutor-stu-stat-val" style={{ fontSize: 14 }}>
-                {student.sessionRating !== null ? student.sessionRating.toFixed(1) : '—'}
-              </span>
+            {student.canShowProgress && (
+              <div className="tutor-stu-stat">
+                <div className="tutor-stu-stat-val">
+                  {student.avgGradePct !== null ? (
+                    <>
+                      {student.avgGradePct}
+                      <span className="tutor-stu-stat-unit">/100</span>
+                    </>
+                  ) : (
+                    '—'
+                  )}
+                </div>
+                <div className="tutor-stu-stat-label">Avg Grade</div>
+              </div>
+            )}
+
+            <div className="tutor-stu-stat">
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 1,
+                }}
+              >
+                <Icon
+                  icon="ph:star-fill"
+                  className={`tutor-stu-star${student.sessionRating ? '' : ' is-empty'}`}
+                />
+                <span className="tutor-stu-stat-val" style={{ fontSize: 14 }}>
+                  {student.sessionRating !== null ? student.sessionRating.toFixed(1) : '—'}
+                </span>
+              </div>
+              <div className="tutor-stu-stat-label">Rating</div>
             </div>
-            <div className="tutor-stu-stat-label">Rating</div>
           </div>
-        </div>
+        </button>
       </div>
 
       <div className="tutor-stu-card-footer">
@@ -196,20 +201,17 @@ export function TutorStudentCard({
             to={`/messages/${conversationId}`}
             className="tutor-prof-btn-ghost-sm"
             style={{ fontSize: 10, padding: '4px 10px' }}
-            onClick={(event) => event.stopPropagation()}
           >
             <Icon icon="ph:chat-circle-dots" width={12} />
             Chat
           </Link>
-          <Link
-            to="/tutor/appointments"
+          <RequestSessionButton
+            studentId={student.uid}
+            studentName={student.displayName}
             className="tutor-prof-btn-ghost-sm"
             style={{ fontSize: 10, padding: '4px 10px' }}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <Icon icon="ph:calendar-plus" width={12} />
-            Schedule
-          </Link>
+            compact
+          />
         </div>
       </div>
     </article>

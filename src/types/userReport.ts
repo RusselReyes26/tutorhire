@@ -5,6 +5,8 @@ export type ReportCategory =
   | 'no_show'
   | 'spam'
   | 'false_credentials'
+  | 'misinformation'
+  | 'fraud'
   | 'account_deletion'
   | 'payment_issue'
   | 'platform_issue'
@@ -35,6 +37,9 @@ export interface UserReport {
   reviewedBy?: string
   reviewedAt?: string
   tutorUnverified?: boolean
+  tutorSuspended?: boolean
+  studentSuspended?: boolean
+  parentSuspended?: boolean
   createdAt: string
   updatedAt: string
 }
@@ -44,6 +49,8 @@ export const REPORT_CATEGORY_LABELS: Record<ReportCategory, string> = {
   no_show: 'No-show / missed session',
   spam: 'Spam / scam',
   false_credentials: 'False credentials / misleading profile',
+  misinformation: 'Misinformation',
+  fraud: 'Fraud',
   account_deletion: 'Account deletion request',
   payment_issue: 'Payment or booking issue',
   platform_issue: 'Technical / platform issue',

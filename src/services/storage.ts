@@ -108,6 +108,14 @@ export async function uploadSubmissionFile(
   return uploadToCloudinary(file, 'tutorhire/submissions')
 }
 
+export async function uploadAssignmentMaterialFile(
+  file: File,
+): Promise<{ url: string; fileName: string }> {
+  const error = validateAssignmentFile(file)
+  if (error) throw new Error(error)
+  return uploadToCloudinary(file, 'tutorhire/assignment-materials')
+}
+
 const CREDENTIAL_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png'])
 const PROFILE_PHOTO_TYPES = new Set(['image/jpeg', 'image/png'])
 
@@ -138,9 +146,6 @@ async function uploadToCloudinary(
   formData.append('file', file)
   formData.append('upload_preset', uploadPreset)
   formData.append('folder', folder)
-  if (mimeType === 'application/pdf') {
-    formData.append('format', 'pdf')
-  }
 
   const response = await fetch(cloudinaryUploadEndpoint(mimeType), {
     method: 'POST',
@@ -177,6 +182,15 @@ export async function uploadTutorProfilePhoto(
   return uploadToCloudinary(file, `tutorhire/profiles/${tutorId}`)
 }
 
+export async function uploadParentProfilePhoto(
+  parentId: string,
+  file: File,
+): Promise<{ url: string; fileName: string; mimeType: string }> {
+  const error = validateProfilePhotoFile(file)
+  if (error) throw new Error(error)
+  return uploadToCloudinary(file, `tutorhire/parent-profiles/${parentId}`)
+}
+
 export async function uploadTutorCredentialFile(
   tutorId: string,
   file: File,
@@ -195,6 +209,15 @@ export async function uploadVerificationFile(
   return uploadToCloudinary(file, `tutorhire/verification/${tutorId}`)
 }
 
+export async function uploadParentVerificationFile(
+  parentId: string,
+  file: File,
+): Promise<{ url: string; fileName: string }> {
+  const error = validateAssignmentFile(file)
+  if (error) throw new Error(error)
+  return uploadToCloudinary(file, `tutorhire/parent-verification/${parentId}`)
+}
+
 export async function uploadAppointmentPaymentProof(
   appointmentId: string,
   file: File,
@@ -202,6 +225,15 @@ export async function uploadAppointmentPaymentProof(
   const error = validateAssignmentFile(file)
   if (error) throw new Error(error)
   return uploadToCloudinary(file, `tutorhire/appointment-payments/${appointmentId}`)
+}
+
+export async function uploadAppointmentRefundProof(
+  appointmentId: string,
+  file: File,
+): Promise<{ url: string; fileName: string }> {
+  const error = validateAssignmentFile(file)
+  if (error) throw new Error(error)
+  return uploadToCloudinary(file, `tutorhire/appointment-refunds/${appointmentId}`)
 }
 
 export async function uploadReportAttachment(

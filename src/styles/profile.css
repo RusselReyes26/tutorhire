@@ -12,6 +12,12 @@
   border: 0;
 }
 
+.profile-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
 .student-shell {
   --bg-inset: rgba(0, 0, 0, 0.2);
   --tab-active-border: #06b6d4;
@@ -306,6 +312,17 @@
   cursor: not-allowed;
 }
 
+.student-shell .profile-input-locked {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  opacity: 0.85;
+  cursor: default;
+  user-select: none;
+  pointer-events: none;
+  caret-color: transparent;
+}
+
 .student-shell select.profile-input {
   cursor: pointer;
   appearance: none;
@@ -509,31 +526,307 @@
 }
 
 .student-shell .profile-learning-stat {
-  padding: 20px;
+  --learn-accent: #06b6d4;
+  position: relative;
+  padding: 20px 16px;
   text-align: center;
+  overflow: hidden;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.student-shell .profile-learning-stat--sessions {
+  --learn-accent: #06b6d4;
+}
+
+.student-shell .profile-learning-stat--hours {
+  --learn-accent: #8b5cf6;
+}
+
+.student-shell .profile-learning-stat--grade {
+  --learn-accent: #f59e0b;
+}
+
+.student-shell .profile-learning-stat--streak {
+  --learn-accent: #f43f5e;
+}
+
+.student-shell .profile-learning-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120% 80% at 50% -10%,
+    color-mix(in srgb, var(--learn-accent) 20%, transparent),
+    transparent 55%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.student-shell .profile-section-card.profile-learning-stat:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--learn-accent) 38%, transparent);
+  box-shadow:
+    0 12px 28px rgba(15, 23, 42, 0.08),
+    0 0 0 1px color-mix(in srgb, var(--learn-accent) 16%, transparent),
+    0 0 28px color-mix(in srgb, var(--learn-accent) 18%, transparent);
+}
+
+.student-shell .profile-section-card.profile-learning-stat:hover::before {
+  opacity: 1;
 }
 
 .student-shell .profile-learning-stat-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  --learn-glow: color-mix(in srgb, var(--learn-accent) 45%, transparent);
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 10px;
+  margin: 0 auto 12px;
+  background: color-mix(in srgb, var(--learn-accent) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--learn-accent) 24%, transparent);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--learn-accent) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+  color: var(--learn-accent);
+  animation: profileLearnGlow 2.8s ease-in-out infinite;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s ease,
+    background 0.35s ease;
+}
+
+.student-shell .profile-learning-stat-icon::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 18px;
+  background: radial-gradient(circle, var(--learn-glow), transparent 68%);
+  opacity: 0.35;
+  z-index: 0;
+  animation: profileLearnHalo 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.student-shell .profile-section-card.profile-learning-stat:hover .profile-learning-stat-icon {
+  transform: scale(1.08) translateY(-1px);
+  background: color-mix(in srgb, var(--learn-accent) 22%, transparent);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--learn-accent) 12%, transparent),
+    0 0 28px color-mix(in srgb, var(--learn-accent) 40%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #fff 65%, transparent);
+  animation-duration: 1.6s;
+}
+
+.student-shell .profile-learning-stat-glyph {
+  position: relative;
+  z-index: 1;
+  font-size: 22px;
+  color: var(--learn-accent);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--learn-accent) 55%, transparent));
+}
+
+.student-shell .profile-learning-stat--sessions .profile-learning-stat-glyph {
+  animation: profileLearnBob 2.4s ease-in-out infinite;
+}
+
+.student-shell .profile-learning-stat--hours .profile-learning-stat-glyph {
+  animation: profileLearnTick 3.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.student-shell .profile-learning-stat--grade .profile-learning-stat-glyph {
+  animation: profileLearnShine 2.6s ease-in-out infinite;
+}
+
+.student-shell .profile-learning-stat--streak .profile-learning-stat-glyph {
+  animation: profileLearnFlicker 1.8s ease-in-out infinite;
+  transform-origin: center 80%;
 }
 
 .student-shell .profile-learning-stat-value {
   font-family: 'JetBrains Mono', monospace;
-  font-size: calc(22px * var(--student-fs-scale, 1));
+  font-size: calc(24px * var(--student-fs-scale, 1));
   font-weight: 700;
   color: var(--text-primary);
+  letter-spacing: -0.03em;
+  transition: color 0.3s ease;
+}
+
+.student-shell .profile-section-card.profile-learning-stat:hover .profile-learning-stat-value {
+  color: var(--learn-accent);
 }
 
 .student-shell .profile-learning-stat-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
   font-size: calc(11px * var(--student-fs-scale, 1));
   color: var(--text-muted);
-  margin-top: 2px;
+}
+
+.student-shell .info-tip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--learn-accent, #f59e0b) 35%, transparent);
+  background: color-mix(in srgb, var(--learn-accent, #f59e0b) 12%, transparent);
+  color: var(--learn-accent, #f59e0b);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.student-shell .info-tip-btn:hover,
+.student-shell .info-tip-btn[aria-expanded='true'] {
+  transform: scale(1.08);
+  background: color-mix(in srgb, var(--learn-accent, #f59e0b) 22%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--learn-accent, #f59e0b) 35%, transparent);
+}
+
+.info-tip-popover {
+  position: fixed;
+  z-index: 9999;
+  width: 280px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default, rgba(15, 23, 42, 0.12));
+  background: var(--bg-card, #fff);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.14),
+    0 0 0 1px color-mix(in srgb, #f59e0b 12%, transparent);
+  color: var(--text-primary, #0f172a);
+}
+
+.info-tip-popover::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--info-tip-caret, 50%);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--bg-card, #fff);
+  border-left: 1px solid var(--border-default, rgba(15, 23, 42, 0.12));
+  border-top: 1px solid var(--border-default, rgba(15, 23, 42, 0.12));
+  transform: rotate(45deg);
+}
+
+.info-tip-popover-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--text-primary, #0f172a);
+}
+
+.info-tip-popover-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted, #64748b);
+}
+
+@keyframes profileLearnGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 16px color-mix(in srgb, var(--learn-accent) 18%, transparent),
+      inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 5px color-mix(in srgb, var(--learn-accent) 10%, transparent),
+      0 0 26px color-mix(in srgb, var(--learn-accent) 38%, transparent),
+      inset 0 1px 0 color-mix(in srgb, #fff 65%, transparent);
+  }
+}
+
+@keyframes profileLearnHalo {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes profileLearnBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes profileLearnTick {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes profileLearnShine {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-2px) scale(1.06);
+  }
+}
+
+@keyframes profileLearnFlicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-2deg);
+  }
+  25% {
+    transform: scale(1.08) rotate(3deg);
+  }
+  50% {
+    transform: scale(0.96) rotate(-1deg);
+  }
+  75% {
+    transform: scale(1.05) rotate(2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .student-shell .profile-learning-stat,
+  .student-shell .profile-learning-stat-icon,
+  .student-shell .profile-learning-stat-glyph,
+  .student-shell .profile-learning-stat-icon::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .student-shell .profile-section-card.profile-learning-stat:hover {
+    transform: none;
+  }
 }
 
 .student-shell .profile-subject-row {

@@ -45,8 +45,9 @@ export function AssignmentSubmitForm({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!file) {
-      showToast('Please attach a file to submit', 'ph:warning')
+    const trimmedNotes = notes.trim()
+    if (!file && !trimmedNotes) {
+      showToast('Add notes or attach a file to submit', 'ph:warning')
       return
     }
 
@@ -54,8 +55,17 @@ export function AssignmentSubmitForm({
     setError('')
 
     try {
-      const { url, fileName } = await uploadSubmissionFile(assignment.id, studentUid, file)
-      await submitAssignment(assignment.id, url, fileName, notes)
+      let fileUrl: string | null = null
+      let fileName: string | null = null
+      if (file) {
+        if (!isUploadConfigured) {
+          throw new Error('File upload is not configured. Add notes only, or set up Cloudinary.')
+        }
+        const uploaded = await uploadSubmissionFile(assignment.id, studentUid, file)
+        fileUrl = uploaded.url
+        fileName = uploaded.fileName
+      }
+      await submitAssignment(assignment.id, fileUrl, fileName, trimmedNotes)
       const updated = await getAssignment(assignment.id)
       if (!updated) throw new Error('Assignment not found after submit.')
       showToast(`"${assignment.title}" submitted successfully!`, 'ph:check-circle-fill')
@@ -88,11 +98,13 @@ export function AssignmentSubmitForm({
               <Icon icon="ph:paper-plane-tilt-fill" width={20} style={{ color: '#06b6d4' }} />
             </div>
             <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>
-              Submit Assignment
+              {assignment.status === 'returned' ? 'Resubmit Assignment' : 'Submit Assignment'}
             </div>
           </div>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '10px 0 20px' }}>
-            Submitting:{' '}
+            {assignment.status === 'returned'
+              ? 'Upload a revised file after reviewing your tutor’s notes.'
+              : 'Submitting:'}{' '}
             <strong style={{ color: 'var(--text-secondary)' }}>{assignment.title}</strong>
           </p>
         </>
@@ -111,18 +123,19 @@ export function AssignmentSubmitForm({
           placeholder="Type your answer or add notes about your submission..."
         />
         <p style={{ fontSize: 11, color: 'var(--text-ghost)', marginTop: 6 }}>
-          Notes are for your reference only until note submission is enabled.
+          Notes are optional if you attach a file, and a file is optional if you add notes.
         </p>
       </div>
 
       <div style={{ marginBottom: 20 }}>
         <div className="assign-detail-section-label" style={{ marginBottom: 8 }}>
-          Attach file
+          Attach file <span style={{ fontWeight: 400, color: 'var(--text-ghost)' }}>(optional)</span>
         </div>
 
         {!isUploadConfigured && (
           <div className="assign-alert-warning" style={{ marginBottom: 12 }}>
-            Cloudinary is not configured. Add keys to <code>.env</code> and restart the dev server.
+            Cloudinary is not configured. You can still submit with notes only, or add keys to{' '}
+            <code>.env</code> and restart the dev server to enable file upload.
           </div>
         )}
 
@@ -192,7 +205,7 @@ export function AssignmentSubmitForm({
         <button
           type="submit"
           className="assign-action-btn primary"
-          disabled={submitting || !file || !isUploadConfigured}
+          disabled={submitting || (!file && !notes.trim()) || (Boolean(file) && !isUploadConfigured)}
         >
           <Icon icon="ph:paper-plane-tilt-fill" width={14} />
           {submitting ? 'Submitting...' : 'Submit'}

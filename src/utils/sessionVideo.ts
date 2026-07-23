@@ -1,9 +1,10 @@
 import type { Appointment } from '@/types/appointment'
+import { buildJitsiRoomName, JITSI_DOMAIN } from '@/utils/jitsiMeet'
 
 export function buildJitsiRoomUrl(appointmentId: string, displayName: string): string {
-  const room = `TutorHire_${appointmentId}`
+  const room = buildJitsiRoomName(appointmentId)
   const hash = encodeURIComponent(`userInfo.displayName="${displayName}"`)
-  return `https://meet.jit.si/${room}#${hash}`
+  return `https://${JITSI_DOMAIN}/${room}#${hash}`
 }
 
 export function supportsVideoSession(appointment: Appointment): boolean {

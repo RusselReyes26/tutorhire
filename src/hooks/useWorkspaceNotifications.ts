@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AppNotification } from '@/types/notification'
+import type { NotificationPreferences } from '@/types/notificationPreferences'
 import type { UserRole } from '@/types'
 import { getStudentProfile } from '@/services/students'
+import { getTutorProfile } from '@/services/tutors'
+import { getUserProfile } from '@/services/users'
 import { subscribeToNotifications } from '@/services/notificationsFirestore'
 import { shouldIncludeNotification } from '@/utils/notificationBuilders'
 import {
@@ -12,6 +15,22 @@ import {
   NOTIFICATIONS_UPDATED_EVENT,
   syncUserNotifications,
 } from '@/utils/notifications'
+
+async function loadNotificationPrefs(
+  role: UserRole,
+  userId: string,
+): Promise<NotificationPreferences | undefined> {
+  if (role === 'student') {
+    return (await getStudentProfile(userId))?.notificationPreferences
+  }
+  if (role === 'tutor') {
+    return (await getTutorProfile(userId))?.notificationPreferences
+  }
+  if (role === 'parent') {
+    return (await getUserProfile(userId))?.notificationPreferences
+  }
+  return undefined
+}
 
 export function useWorkspaceNotifications(role: UserRole, userId: string | undefined) {
   const [notifications, setNotifications] = useState<AppNotification[]>([])
@@ -44,17 +63,15 @@ export function useWorkspaceNotifications(role: UserRole, userId: string | undef
     let cancelled = false
 
     void (async () => {
-      const prefs =
-        role === 'student' ? (await getStudentProfile(userId))?.notificationPreferences : undefined
+      const prefs = await loadNotificationPrefs(role, userId)
       if (cancelled) return
 
       unsubscribe = subscribeToNotifications(
         userId,
         (items) => {
-          const visible =
-            role === 'student' && prefs
-              ? items.filter((n) => shouldIncludeNotification(n, prefs))
-              : items
+          const visible = prefs
+            ? items.filter((n) => shouldIncludeNotification(n, prefs))
+            : items
           setNotifications(visible)
           setUnreadCount(visible.filter((n) => !n.read).length)
           setLoading(false)
@@ -79,6 +96,7 @@ export function useWorkspaceNotifications(role: UserRole, userId: string | undef
   }, [refresh, userId])
 
   useEffect(() => {
+    if (!userId) return
     function onUpdate() {
       if (!userId) return
       setNotifications(getNotifications(userId))

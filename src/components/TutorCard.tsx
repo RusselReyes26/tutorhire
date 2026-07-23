@@ -8,6 +8,8 @@ import type { UiVariant } from '@/types/ui'
 import { isElevatedVariant } from '@/types/ui'
 import type { TutorProfile, TutoringMode } from '@/types/tutor'
 import { getFindTutorCardTone } from '@/utils/findTutors'
+import { formatTutorServiceArea } from '@/utils/rosarioAddress'
+import { getDisplayableTutorBio } from '@/utils/tutorProfileDisplay'
 import { isTutorBookable } from '@/utils/verification'
 
 interface TutorCardProps {
@@ -51,6 +53,8 @@ function unavailableMessage(tutor: TutorProfile): string {
 }
 
 export function TutorCard({ tutor, detailPath, variant = 'default' }: TutorCardProps) {
+  const displayBio = getDisplayableTutorBio(tutor.bio)
+
   if (isElevatedVariant(variant)) {
     const tone = getFindTutorCardTone(tutor)
     const bookable = isTutorBookable(tutor)
@@ -67,10 +71,10 @@ export function TutorCard({ tutor, detailPath, variant = 'default' }: TutorCardP
                 <Link to={detailPath} className="find-tutor-card-name">
                   {tutor.displayName}
                 </Link>
-                {tutor.location && (
+                {(tutor.serviceBarangays.length > 0 || tutor.barangay) && (
                   <div className="find-tutor-card-location">
                     <Icon icon="ph:map-pin" width={10} />
-                    {tutor.location}
+                    {formatTutorServiceArea(tutor)}
                   </div>
                 )}
               </div>
@@ -78,7 +82,7 @@ export function TutorCard({ tutor, detailPath, variant = 'default' }: TutorCardP
             <FindTutorStatusBadge tone={tone} />
           </div>
 
-          <p className="find-tutor-card-bio">{tutor.bio}</p>
+          {displayBio ? <p className="find-tutor-card-bio">{displayBio}</p> : null}
 
           <div className="find-tutor-subject-chips">
             {tutor.subjects.map((subject) => (
@@ -151,7 +155,9 @@ export function TutorCard({ tutor, detailPath, variant = 'default' }: TutorCardP
         </p>
       )}
 
-      <p className="mt-3 line-clamp-2 text-sm text-slate-600">{tutor.bio}</p>
+      {displayBio ? (
+        <p className="mt-3 line-clamp-2 text-sm text-slate-600">{displayBio}</p>
+      ) : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {tutor.subjects.slice(0, 4).map((subject) => (
@@ -169,7 +175,9 @@ export function TutorCard({ tutor, detailPath, variant = 'default' }: TutorCardP
 
       <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4">
         <span className="text-sm font-semibold text-brand-700">₱{tutor.hourlyRate}/hr</span>
-        {tutor.location && <span className="text-xs text-slate-500">{tutor.location}</span>}
+        {(tutor.serviceBarangays.length > 0 || tutor.barangay) && (
+          <span className="text-xs text-slate-500">{formatTutorServiceArea(tutor)}</span>
+        )}
       </div>
     </Link>
   )

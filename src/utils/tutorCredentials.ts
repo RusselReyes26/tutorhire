@@ -30,7 +30,7 @@ export function credentialStatusLabel(status: TutorCredential['status']): string
     case 'pending':
       return 'Waiting for admin review'
     case 'approved':
-      return 'Visible on your public profile'
+      return 'Verified — type listed on public profile (file stays private)'
     case 'rejected':
       return 'Rejected — update and re-submit'
   }

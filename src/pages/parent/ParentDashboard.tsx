@@ -6,7 +6,10 @@ import { SessionReminderBanner } from '@/components/SessionReminderBanner'
 import { EmptyState } from '@/components/ui/Card'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { useParentShell } from '@/context/ParentShellContext'
-import { useNextVideoSession } from '@/hooks/useNextVideoSession'
+import { AccountBannedBanner } from '@/components/AccountBannedBanner'
+import { ParentSuspendedBanner } from '@/components/ParentSuspendedBanner'
+import { useAuth } from '@/context/AuthContext'
+import { useNextSessionReminder } from '@/hooks/useNextSessionReminder'
 import {
   formatHeaderDate,
   getAvatarStyle,
@@ -24,7 +27,8 @@ export function ParentDashboard() {
     pendingAssignments,
     unreadMessages,
   } = useParentShell()
-  const { session, loading: sessionLoading } = useNextVideoSession()
+  const { profile } = useAuth()
+  const { session, loading: sessionLoading } = useNextSessionReminder()
 
   const summaries = children.map((student) => ({
     student,
@@ -49,6 +53,8 @@ export function ParentDashboard() {
 
   return (
     <>
+      <AccountBannedBanner user={profile} variant="parent" />
+      <ParentSuspendedBanner user={profile} variant="parent" />
       <div style={{ marginBottom: 28 }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
           <div>

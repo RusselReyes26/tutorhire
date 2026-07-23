@@ -1,18 +1,12 @@
 import { Icon } from '@iconify/react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BookSessionForm } from '@/components/BookSessionForm'
-import { TutorCompletedSessionsStat } from '@/components/tutor/TutorCompletedSessionsStat'
-import { TutorProfileAvatar } from '@/components/tutor/TutorProfileAvatar'
-import { TutorPublicCredentials } from '@/components/tutor/TutorPublicCredentials'
 import { TutorPublicProfileView } from '@/components/tutor/TutorPublicProfileView'
-import { TutorQualificationsSummary } from '@/components/tutor/TutorQualificationsSummary'
-import { TutorRatingDisplay } from '@/components/TutorRatingDisplay'
-import { VerificationStatusBadge } from '@/components/VerificationStatusBadge'
-import { DAYS_OF_WEEK, formatTutoringMode } from '@/constants/tutors'
 import { useAuth } from '@/context/AuthContext'
 import { getOrCreateConversation } from '@/services/messages'
 import { hasMessagingEligibility } from '@/services/messagingEligibility'
+import { getParentBookingEligibility } from '@/services/parentBooking'
+import { getLinkedStudents } from '@/services/parents'
 import { getStudentSelfServiceEligibility } from '@/services/studentSafety'
 import { hasAppointmentBetween, countTutorCompletedSessions } from '@/services/appointments'
 import { getTutorProfile } from '@/services/tutors'
@@ -22,7 +16,7 @@ import type { TutorProfile } from '@/types/tutor'
 import { ReportUserModal, type ReportTarget } from '@/components/reports/ReportUserModal'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import { getApprovedCredentials } from '@/utils/tutorCredentials'
-import { isTutorBookable, isTutorVerified } from '@/utils/verification'
+import { isTutorVerified } from '@/utils/verification'
 
 export function TutorDetailPage() {
   const { tutorId } = useParams<{ tutorId: string }>()
@@ -33,6 +27,7 @@ export function TutorDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [booked, setBooked] = useState(false)
+  const [bookedAppointmentId, setBookedAppointmentId] = useState<string | null>(null)
   const [messaging, setMessaging] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null)
@@ -52,9 +47,12 @@ export function TutorDetailPage() {
 
     const viewerId = profile?.uid ?? ''
 
-    Promise.all([getTutorProfile(tutorId), countTutorCompletedSessions(tutorId)])
-      .then(([tutorProfile, sessionCount]) => {
+    getTutorProfile(tutorId)
+      .then(async (tutorProfile) => {
         setTutor(tutorProfile)
+        const sessionCount = tutorProfile
+          ? await countTutorCompletedSessions(tutorId).catch(() => 0)
+          : 0
         setCompletedSessionCount(sessionCount)
         if (tutorProfile && viewerId && tutorProfile.uid !== viewerId) {
           incrementTutorProfileView(tutorProfile.uid, viewerId).then(() => {
@@ -74,25 +72,69 @@ export function TutorDetailPage() {
     let cancelled = false
 
     async function loadMessagingAccess() {
-      if (profile!.role === 'student') {
-        const eligibility = await getStudentSelfServiceEligibility(profile!.uid)
+      try {
+        const eligible =
+          (await hasMessagingEligibility(profile!.uid, tutor!.uid)) ||
+          (await hasAppointmentBetween(profile!.uid, tutor!.uid))
+
         if (cancelled) return
-        if (!eligibility.canBook) {
-          setCanMessage(false)
-          setMessageBlockedReason(eligibility.reason)
+
+        if (eligible) {
+          setCanMessage(true)
+          setBooked(true)
+          setMessageBlockedReason(null)
           return
         }
+
+        if (profile!.role === 'student') {
+          const eligibility = await getStudentSelfServiceEligibility(profile!.uid)
+          if (cancelled) return
+          if (!eligibility.canBook) {
+            setCanMessage(false)
+            setMessageBlockedReason(eligibility.reason)
+            return
+          }
+        }
+
+        if (profile!.role === 'parent') {
+          const [parentEligibility, linkedStudents] = await Promise.all([
+            getParentBookingEligibility(profile!.uid),
+            getLinkedStudents(profile!.uid),
+          ])
+          if (cancelled) return
+
+          setCanMessage(false)
+          if (!parentEligibility.verified) {
+            setMessageBlockedReason(
+              `${parentEligibility.reason ?? 'Complete parent verification first.'} Messaging unlocks after you send a booking request.`,
+            )
+            return
+          }
+          if (linkedStudents.length === 0) {
+            setMessageBlockedReason(
+              'Link a student first, then send a booking request to unlock messaging with this tutor.',
+            )
+            return
+          }
+          if (!parentEligibility.canBook) {
+            setMessageBlockedReason(
+              `${parentEligibility.reason ?? 'You cannot book yet.'} Messaging unlocks after you send a booking request.`,
+            )
+            return
+          }
+        }
+
+        setCanMessage(false)
+        setMessageBlockedReason(
+          'Send a booking request first to unlock messaging with this tutor.',
+        )
+      } catch {
+        if (cancelled) return
+        setCanMessage(false)
+        setMessageBlockedReason(
+          'Could not check messaging access. Refresh the page, or open Messages after booking.',
+        )
       }
-
-      const eligible =
-        (await hasMessagingEligibility(profile!.uid, tutor!.uid)) ||
-        (await hasAppointmentBetween(profile!.uid, tutor!.uid))
-
-      if (cancelled) return
-      setCanMessage(eligible)
-      setMessageBlockedReason(
-        eligible ? null : 'Send a booking request first to unlock messaging with this tutor.',
-      )
     }
 
     void loadMessagingAccess()
@@ -105,6 +147,7 @@ export function TutorDetailPage() {
     if (!profile || !tutor) return
 
     setMessaging(true)
+    setError('')
     try {
       const conversationId = await getOrCreateConversation(
         profile.uid,
@@ -119,6 +162,27 @@ export function TutorDetailPage() {
       setError(getFirebaseErrorMessage(err))
     } finally {
       setMessaging(false)
+    }
+  }
+
+  async function handleBookSuccess(appointmentId: string) {
+    setBookedAppointmentId(appointmentId)
+    setBooked(true)
+    setCanMessage(true)
+    setMessageBlockedReason(null)
+
+    if (!profile || !tutor) return
+    try {
+      await getOrCreateConversation(
+        profile.uid,
+        profile.displayName,
+        profile.role,
+        tutor.uid,
+        tutor.displayName,
+        'tutor',
+      )
+    } catch {
+      // Booking already succeeded; messaging can still be opened via Message tutor.
     }
   }
 
@@ -147,9 +211,13 @@ export function TutorDetailPage() {
     )
   }
 
-  const bookable = isTutorBookable(tutor)
+  const isOwnProfile = profile?.uid === tutor.uid
   const canViewCredentials =
-    !!profile && (profile.role === 'student' || profile.role === 'parent') && isTutorVerified(tutor)
+    !!profile &&
+    (profile.role === 'student' ||
+      profile.role === 'parent' ||
+      (profile.role === 'tutor' && isOwnProfile)) &&
+    isTutorVerified(tutor)
   const approvedCredentials = getApprovedCredentials(tutor.credentials ?? [])
 
   if (uiVariant === 'student' || uiVariant === 'parent') {
@@ -173,16 +241,14 @@ export function TutorDetailPage() {
           approvedCredentials={approvedCredentials}
           showViewerActions
           booked={booked}
+          bookedAppointmentId={bookedAppointmentId}
+          payerId={profile?.uid}
           messaging={messaging}
           canMessage={canMessage || booked}
           messageBlockedReason={messageBlockedReason}
           appointmentsPath={appointmentsPath}
           onMessageTutor={handleMessageTutor}
-          onBookSuccess={() => {
-            setBooked(true)
-            setCanMessage(true)
-            setMessageBlockedReason(null)
-          }}
+          onBookSuccess={handleBookSuccess}
           onReportTutor={() => {
             setReportTarget({
               userId: tutor.uid,
@@ -203,142 +269,46 @@ export function TutorDetailPage() {
     )
   }
 
+  // Tutor (or other) preview of the public profile
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-4">
-        <Link to="/tutors" className="text-sm text-brand-600 hover:underline">
-          ← Back to search
+        <Link to="/tutor/verification" className="text-sm text-brand-600 hover:underline">
+          ← Back to verification
         </Link>
-        <Link to={dashboardPath} className="text-sm text-slate-500 hover:underline">
+        <Link to="/tutor/profile" className="text-sm text-slate-500 hover:underline">
+          My Profile
+        </Link>
+        <Link to="/tutor" className="text-sm text-slate-500 hover:underline">
           Dashboard
         </Link>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 space-y-6">
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex gap-4">
-                <TutorProfileAvatar
-                  tutor={tutor}
-                  alt=""
-                  className="h-16 w-16 rounded-xl object-cover"
-                />
-                <div>
-                  <h2 className="text-2xl font-bold text-slate-900">{tutor.displayName}</h2>
-                  {tutor.professionalTitle && (
-                    <p className="text-sm text-slate-600">{tutor.professionalTitle}</p>
-                  )}
-                  <p className="mt-1 text-slate-600">{formatTutoringMode(tutor.mode)}</p>
-                  <div className="mt-2">
-                    <TutorRatingDisplay
-                      averageRating={tutor.averageRating}
-                      ratingCount={tutor.ratingCount}
-                      size="md"
-                    />
-                    <TutorCompletedSessionsStat count={completedSessionCount} />
-                  </div>
-                </div>
-              </div>
-              <VerificationStatusBadge status={tutor.verificationStatus} verified={tutor.verified} />
-            </div>
-
-            <p className="mt-4 text-slate-700 leading-relaxed">{tutor.bio}</p>
-
-            {tutor.location && (
-              <p className="mt-4 text-sm text-slate-500">📍 {tutor.location}</p>
-            )}
-          </section>
-
-          <TutorQualificationsSummary tutor={tutor} variant="default" />
-
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h3 className="text-lg font-semibold">Subjects</h3>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {tutor.subjects.map((subject) => (
-                <span
-                  key={subject}
-                  className="rounded-full bg-brand-50 px-3 py-1 text-sm font-medium text-brand-700"
-                >
-                  {subject}
-                </span>
-              ))}
-            </div>
-          </section>
-
-          {tutor.availability.length > 0 && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 className="text-lg font-semibold">Availability</h3>
-              <ul className="mt-3 space-y-2">
-                {tutor.availability.map((slot, index) => (
-                  <li key={index} className="text-sm text-slate-700">
-                    <span className="font-medium">
-                      {DAYS_OF_WEEK.find((d) => d.value === slot.day)?.label}
-                    </span>
-                    : {slot.startTime} – {slot.endTime}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {canViewCredentials && (
-            <TutorPublicCredentials credentials={approvedCredentials} variant="default" />
-          )}
+      {isOwnProfile && (
+        <div
+          className="mb-4 flex items-start gap-3 rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm text-slate-700"
+          role="status"
+        >
+          <Icon icon="ph:eye" width={18} style={{ color: '#06b6d4', flexShrink: 0, marginTop: 2 }} />
+          <p>
+            <strong>Preview mode</strong>
+            <span className="text-slate-600">
+              {' '}
+              — This is how students and parents see your public profile. Booking and messaging are
+              disabled here.
+            </span>
+          </p>
         </div>
+      )}
 
-        <aside className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <p className="text-sm text-slate-500">Hourly rate</p>
-            <p className="mt-1 text-3xl font-bold text-brand-700">₱{tutor.hourlyRate}</p>
-            <p className="text-sm text-slate-500">per hour</p>
-
-            <button
-              type="button"
-              onClick={handleMessageTutor}
-              disabled={messaging || !canMessage}
-              className="mt-4 w-full rounded-lg border border-brand-600 py-2.5 text-sm font-medium text-brand-700 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {messaging ? 'Opening chat...' : 'Message tutor'}
-            </button>
-            {!canMessage && messageBlockedReason && (
-              <p className="mt-2 text-xs text-slate-500">{messageBlockedReason}</p>
-            )}
-
-            <div className="mt-6 border-t border-slate-100 pt-6">
-              <h3 className="mb-4 font-semibold text-slate-900">Book a session</h3>
-              {!bookable ? (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-                  <p className="font-medium">
-                    {tutor.verificationStatus === 'pending_review'
-                      ? 'Applied — not live yet'
-                      : 'This tutor is not live yet'}
-                  </p>
-                  <p className="mt-1">
-                    {tutor.verificationStatus === 'pending_review'
-                      ? 'This tutor has applied for verification. Booking will open once an admin approves them.'
-                      : 'Only verified tutors can accept bookings on TutorHire.'}
-                  </p>
-                </div>
-              ) : booked ? (
-                <div className="space-y-3">
-                  <p className="text-sm text-green-600">
-                    Booking request sent! The tutor will confirm soon.
-                  </p>
-                  <Link
-                    to={appointmentsPath}
-                    className="inline-block text-sm font-medium text-brand-600 hover:underline"
-                  >
-                    View my appointments →
-                  </Link>
-                </div>
-              ) : (
-                <BookSessionForm tutor={tutor} onSuccess={() => setBooked(true)} />
-              )}
-            </div>
-          </div>
-        </aside>
-      </div>
+      <TutorPublicProfileView
+        tutor={tutor}
+        variant="tutor"
+        completedSessionCount={completedSessionCount}
+        canViewCredentials={canViewCredentials}
+        approvedCredentials={approvedCredentials}
+        viewerActionsDisabled
+      />
     </>
   )
 }

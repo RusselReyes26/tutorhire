@@ -26,6 +26,7 @@ export function TutorStudentsPage() {
   const [error, setError] = useState('')
 
   const searchQuery = searchParams.get('q') ?? ''
+  const selectedStudentId = searchParams.get('student')
 
   const loadData = useCallback(async () => {
     if (!profile) return
@@ -88,6 +89,7 @@ export function TutorStudentsPage() {
               displayName,
               grade: studentProfile?.grade ?? '',
               location: studentProfile?.location ?? '',
+              phone: studentProfile?.phone ?? '',
               canShowProfile: showProfile,
               canShowProgress: showProgress,
             },
@@ -128,6 +130,7 @@ export function TutorStudentsPage() {
       loading={loading}
       error={error}
       searchQuery={searchQuery}
+      initialStudentId={selectedStudentId}
     />
   )
 }

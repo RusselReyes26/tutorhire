@@ -372,6 +372,11 @@
   color: #f43f5e;
 }
 
+.student-shell .sess-status-declined {
+  background: rgba(249, 115, 22, 0.1);
+  color: #f97316;
+}
+
 .student-shell .sess-status-missed {
   background: rgba(113, 113, 122, 0.1);
   color: #71717a;
@@ -481,6 +486,26 @@
   background: rgba(244, 63, 94, 0.04);
   border: 1px solid rgba(244, 63, 94, 0.08);
   color: #f43f5e;
+}
+
+.student-shell .sess-alert-declined {
+  background: rgba(249, 115, 22, 0.06);
+  border: 1px solid rgba(249, 115, 22, 0.12);
+  color: #f97316;
+}
+
+.student-shell .sess-card-body .appt-refund-panel {
+  margin-top: 12px;
+}
+
+.student-shell .sess-card-body .appt-policy-bar,
+.parent-shell .sess-card-body .appt-policy-bar {
+  padding: 8px 0 0;
+  margin: 0;
+}
+
+.student-shell .sess-modal-box .appt-refund-panel {
+  margin-top: 16px;
 }
 
 .student-shell .sess-card-footer {

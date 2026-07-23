@@ -10,18 +10,91 @@ service cloud.firestore {
     function isParentOfStudent(studentId) {
       return request.auth != null &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent' &&
-        studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('linkedStudentIds', []);
+        hasConfirmedParentLink(request.auth.uid, studentId);
+    }
+
+    function parentStudentLinkDocId(parentId, studentId) {
+      return parentId + '_' + studentId;
+    }
+
+    function isVerifiedParent(parentId) {
+      let user = get(/databases/$(database)/documents/users/$(parentId)).data;
+      return user.role == 'parent' &&
+        user.get('parentVerificationStatus', '') == 'approved';
+    }
+
+    function hasConfirmedParentLink(parentId, studentId) {
+      let linkPath = /databases/$(database)/documents/parentStudentLinks/$(parentStudentLinkDocId(parentId, studentId));
+      return exists(linkPath) && get(linkPath).data.status == 'confirmed';
+    }
+
+    function hasPendingParentLink(parentId, studentId) {
+      let linkPath = /databases/$(database)/documents/parentStudentLinks/$(parentStudentLinkDocId(parentId, studentId));
+      return exists(linkPath) && get(linkPath).data.status == 'pending';
+    }
+
+    function isParentVerificationSubmitUpdate(userId) {
+      return isParentRole() &&
+        request.auth.uid == userId &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['parentVerificationStatus', 'updatedAt']) &&
+        request.resource.data.parentVerificationStatus == 'pending_review' &&
+        resource.data.get('parentVerificationStatus', 'not_started') in ['not_started', 'rejected'];
+    }
+
+    function isNotSuspendedUntil(until) {
+      // Client often stores null (not suspended). Rules must not type-error on null.
+      return until == null ||
+        !(until is int || until is float) ||
+        until <= 0 ||
+        request.time.toMillis() >= until;
     }
 
     function isVerifiedTutor(tutorId) {
-      return get(/databases/$(database)/documents/tutors/$(tutorId)).data.verified == true;
+      let tutor = get(/databases/$(database)/documents/tutors/$(tutorId)).data;
+      // Prefer approved status, but allow verified=true for older tutor docs.
+      return tutor.verified == true &&
+        (
+          tutor.get('verificationStatus', 'approved') == 'approved' ||
+          tutor.get('verificationStatus', '') == ''
+        ) &&
+        isNotSuspendedUntil(tutor.get('suspendedUntilMs', 0));
     }
 
     // Students/parents need slot times when booking (not participant on those docs).
     function canReadTutorScheduleSlot() {
+      let tutor = get(/databases/$(database)/documents/tutors/$(resource.data.tutorId)).data;
       return request.auth != null &&
-        isVerifiedTutor(resource.data.tutorId) &&
-        resource.data.status in ['pending', 'confirmed', 'completed'];
+        resource.data.status in ['pending', 'confirmed', 'completed'] &&
+        tutor.verified == true &&
+        tutor.get('verificationStatus', '') == 'approved';
+    }
+
+    function tutorCanReadStudentSessionLocation(appointmentId) {
+      let appt = get(/databases/$(database)/documents/appointments/$(appointmentId)).data;
+      return appt.mode == 'home' && (
+        appt.paymentStatus in ['proof_submitted', 'paid', 'balance_due'] ||
+        appt.status in ['confirmed', 'completed']
+      );
+    }
+
+    function homeSessionAddressOnAppointmentIsPrivate() {
+      return request.resource.data.mode != 'home' || (
+        request.resource.data.get('sessionAddress', null) == null &&
+        request.resource.data.get('sessionBarangay', null) == null &&
+        request.resource.data.get('sessionAddressLine', null) == null &&
+        request.resource.data.get('sessionHomeAddress', null) == null
+      );
+    }
+
+    function appointmentAddressFieldsUnchangedOrCleared() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['sessionAddress', 'sessionAddressLine', 'sessionBarangay', 'sessionHomeAddress']) || (
+        request.resource.data.get('sessionAddress', null) == null &&
+        request.resource.data.get('sessionBarangay', null) == null &&
+        request.resource.data.get('sessionAddressLine', null) == null &&
+        request.resource.data.get('sessionHomeAddress', null) == null
+      );
     }
 
     function canRateCompletedAppointment(appointmentId) {
@@ -39,7 +112,19 @@ service cloud.firestore {
       return request.auth != null &&
         request.auth.uid == tutorId &&
         request.resource.data.verified == resource.data.get('verified', false) &&
-        request.resource.data.verificationStatus == resource.data.get('verificationStatus', 'not_started');
+        request.resource.data.verificationStatus == resource.data.get('verificationStatus', 'not_started') &&
+        request.resource.data.get('suspendedUntilMs', 0) == resource.data.get('suspendedUntilMs', 0) &&
+        request.resource.data.get('noShowSuspensionCount', 0) == resource.data.get('noShowSuspensionCount', 0);
+    }
+
+    function isTutorVerificationSubmitUpdate(tutorId) {
+      return isTutorRole() &&
+        request.auth.uid == tutorId &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['verificationStatus', 'verified', 'updatedAt']) &&
+        request.resource.data.verificationStatus == 'pending_review' &&
+        request.resource.data.verified == false &&
+        resource.data.get('verificationStatus', 'not_started') in ['not_started', 'rejected'];
     }
 
     function isTutorProfileReviewStatsUpdate(tutorId) {
@@ -62,6 +147,23 @@ service cloud.firestore {
         );
     }
 
+    function isTutorSessionRatingStatsUpdate(tutorId) {
+      let ratingId = request.resource.data.get('_lastSessionRatingId', '');
+      let rating = getAfter(/databases/$(database)/documents/ratings/$(ratingId));
+      let prevCount = resource.data.get('ratingCount', 0);
+      let nextCount = request.resource.data.ratingCount;
+      return request.auth != null &&
+        ratingId != '' &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['averageRating', 'ratingCount', 'updatedAt', '_lastSessionRatingId']) &&
+        rating != null &&
+        rating.data.tutorId == tutorId &&
+        rating.data.raterId == request.auth.uid &&
+        nextCount == prevCount + 1 &&
+        request.resource.data.averageRating >= 1 &&
+        request.resource.data.averageRating <= 5;
+    }
+
     function isTutorRole() {
       return request.auth != null &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'tutor';
@@ -77,19 +179,98 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'parent';
     }
 
-    function studentRequiresParentGuardian(studentId) {
-      let student = get(/databases/$(database)/documents/students/$(studentId)).data;
-      let birthYear = student.get('birthYear', 0);
-      return birthYear == 0 || (request.time.year() - birthYear) < 18;
+    function isSelfLegalPolicyUpdate(userId) {
+      return request.auth != null &&
+        request.auth.uid == userId &&
+        request.resource.data.get('role', '') == resource.data.get('role', '') &&
+        request.resource.data.get('email', '') == resource.data.get('email', '') &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'platformTermsVersion',
+          'platformTermsAcceptedAt',
+          'parentBookingPolicyAcknowledgedAt',
+        ]);
     }
 
     function hasLinkedParent(studentId) {
-      let user = get(/databases/$(database)/documents/users/$(studentId));
-      return user.data.get('linkedParentIds', []).size() > 0;
+      let parents = get(/databases/$(database)/documents/users/$(studentId)).data
+        .get('linkedParentIds', []);
+      return parents is list && parents.size() > 0;
+    }
+
+    function userIsNotSuspended(userId) {
+      return isNotSuspendedUntil(
+        get(/databases/$(database)/documents/users/$(userId)).data.get('suspendedUntilMs', 0)
+      );
     }
 
     function studentCanSelfBook(studentId) {
-      return !studentRequiresParentGuardian(studentId) || hasLinkedParent(studentId);
+      let student = get(/databases/$(database)/documents/students/$(studentId)).data;
+      // Adults / cleared flags: birthdate present + not suspended + no parent gate.
+      // Keep parent-link path for children flagged requiresParentGuardian=true.
+      return student.get('birthdate', '') is string &&
+        student.get('birthdate', '').size() > 0 &&
+        userIsNotSuspended(studentId) &&
+        (
+          student.get('requiresParentGuardian', false) != true ||
+          hasLinkedParent(studentId)
+        ) &&
+        (
+          student.get('requiresTeenParentConsent', false) != true ||
+          (
+            student.get('parentConsentAcceptedAt', '') is string &&
+            student.get('parentConsentAcceptedAt', '').size() > 0
+          )
+        );
+    }
+
+    // Birth date is permanent once set at signup / eligibility. Empty may still be filled once.
+    function studentBirthdateImmutable() {
+      let existing = resource.data.get('birthdate', '');
+      return !(existing is string && existing.size() > 0) ||
+        request.resource.data.get('birthdate', '') == existing;
+    }
+
+    // Birth date is permanent once set at tutor registration. Empty may still be filled once (legacy).
+    function tutorBirthdateImmutable() {
+      let existing = resource.data.get('birthdate', '');
+      return !(existing is string && existing.size() > 0) ||
+        request.resource.data.get('birthdate', '') == existing;
+    }
+
+    function isStudentSelfBooking() {
+      return request.resource.data.studentId == request.auth.uid &&
+        studentCanSelfBook(request.auth.uid);
+    }
+
+    function isParentBookingForChild() {
+      return request.resource.data.keys().hasAny(['parentId']) &&
+        request.resource.data.parentId is string &&
+        request.resource.data.parentId == request.auth.uid &&
+        isVerifiedParent(request.auth.uid) &&
+        hasConfirmedParentLink(request.auth.uid, request.resource.data.studentId) &&
+        userIsNotSuspended(request.resource.data.studentId) &&
+        studentCanSelfBook(request.resource.data.studentId);
+    }
+
+    function canCreateAppointmentSessionLocation(appointmentId) {
+      let appt = get(/databases/$(database)/documents/appointments/$(appointmentId)).data;
+      let reqParent = request.resource.data.get('parentId', null);
+      let apptParent = appt.get('parentId', null);
+      return (
+        request.auth.uid == appt.studentId ||
+        (apptParent != null && request.auth.uid == apptParent)
+      ) &&
+        request.resource.data.studentId == appt.studentId &&
+        request.resource.data.tutorId == appt.tutorId &&
+        // null and missing parentId both mean “student self-book”
+        ((reqParent == null && apptParent == null) || reqParent == apptParent) &&
+        request.resource.data.meetingPlace in ['student_home', 'tutor_home'] &&
+        request.resource.data.sessionAddress is string &&
+        request.resource.data.sessionAddress.size() > 0 &&
+        request.resource.data.sessionBarangay is string &&
+        request.resource.data.sessionBarangay.size() > 0 &&
+        request.resource.data.sessionAddressLine is string &&
+        request.resource.data.sessionAddressLine.size() > 0;
     }
 
     function appointmentLinksParticipants(appointmentId, uidA, uidB) {
@@ -147,12 +328,32 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid == userId;
-      allow update: if request.auth != null && (
-        request.auth.uid == userId ||
-        (
-          isParentRole() &&
-          get(/databases/$(database)/documents/users/$(userId)).data.role == 'student' &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedParentIds'])
+      allow update: if isAdmin() || (
+        request.auth != null && (
+          isSelfLegalPolicyUpdate(userId) ||
+          (
+            request.auth.uid == userId &&
+            request.resource.data.get('suspendedUntilMs', 0) == resource.data.get('suspendedUntilMs', 0) &&
+            request.resource.data.get('noShowSuspensionCount', 0) == resource.data.get('noShowSuspensionCount', 0) &&
+            request.resource.data.get('parentVerificationStatus', 'not_started') == resource.data.get('parentVerificationStatus', 'not_started')
+          ) ||
+          isParentVerificationSubmitUpdate(userId) ||
+          (
+            isStudentRole() &&
+            get(/databases/$(database)/documents/users/$(userId)).data.role == 'parent' &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedStudentIds']) &&
+            hasPendingParentLink(userId, request.auth.uid)
+          ) ||
+          (
+            request.auth.uid == userId &&
+            isStudentRole() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedParentIds'])
+          ) ||
+          (
+            request.auth.uid == userId &&
+            isParentRole() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['linkedStudentIds'])
+          )
         )
       );
       allow delete: if request.auth != null && request.auth.uid == userId;
@@ -170,9 +371,12 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == tutorId;
       // Tutors may update their own profile but cannot change verification flags.
       // Verified tutors (status approved) must still be able to edit profile fields and credentials.
+      // Birth date cannot be changed once set (new tutors set it at registration).
       allow update: if isAdmin() ||
-        isTutorSelfProfileUpdate(tutorId) ||
+        (isTutorSelfProfileUpdate(tutorId) && tutorBirthdateImmutable()) ||
+        isTutorVerificationSubmitUpdate(tutorId) ||
         isTutorProfileReviewStatsUpdate(tutorId) ||
+        isTutorSessionRatingStatsUpdate(tutorId) ||
         isTutorProfileViewIncrement(tutorId);
       allow delete: if request.auth != null && request.auth.uid == tutorId;
     }
@@ -191,34 +395,85 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.tutorId == request.auth.uid;
     }
 
+    match /parentVerificationApplications/{applicationId} {
+      allow read: if request.auth != null && (
+        isAdmin() ||
+        resource.data.parentId == request.auth.uid
+      );
+
+      allow create: if isParentRole() &&
+        request.resource.data.parentId == request.auth.uid &&
+        request.resource.data.status == 'pending_review';
+
+      allow update: if isAdmin();
+      allow delete: if request.auth != null && resource.data.parentId == request.auth.uid;
+    }
+
+    match /parentStudentLinks/{linkId} {
+      allow read: if request.auth != null && (
+        isAdmin() ||
+        resource.data.parentId == request.auth.uid ||
+        resource.data.studentId == request.auth.uid
+      );
+
+      allow create: if isParentRole() &&
+        isVerifiedParent(request.auth.uid) &&
+        request.resource.data.parentId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.initiatedBy == 'parent' &&
+        linkId == parentStudentLinkDocId(request.resource.data.parentId, request.resource.data.studentId);
+
+      allow update: if isAdmin() || (
+        isStudentRole() &&
+        resource.data.studentId == request.auth.uid &&
+        resource.data.status == 'pending' &&
+        request.resource.data.status in ['confirmed', 'rejected'] &&
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) ||
+          (
+            request.resource.data.status == 'confirmed' &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'confirmedAt'])
+          )
+        )
+      ) || (
+        isParentRole() &&
+        resource.data.parentId == request.auth.uid &&
+        resource.data.status == 'pending' &&
+        request.resource.data.status == 'rejected' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+      );
+
+      allow delete: if isAdmin() || (
+        resource.data.parentId == request.auth.uid &&
+        resource.data.status in ['pending', 'confirmed']
+      ) || (
+        resource.data.studentId == request.auth.uid &&
+        resource.data.status == 'confirmed'
+      );
+    }
+
     match /appointments/{appointmentId} {
       allow read: if request.auth != null && (
         resource.data.tutorId == request.auth.uid ||
         resource.data.studentId == request.auth.uid ||
         (resource.data.parentId != null && resource.data.parentId == request.auth.uid) ||
+        isParentOfStudent(resource.data.studentId) ||
         isAdmin() ||
         canReadTutorScheduleSlot()
       );
 
       allow create: if request.auth != null &&
         request.resource.data.status == 'pending' &&
-        isVerifiedTutor(request.resource.data.tutorId) && (
-          (
-            request.resource.data.studentId == request.auth.uid &&
-            studentCanSelfBook(request.auth.uid)
-          ) ||
-          (
-            request.resource.data.parentId == request.auth.uid &&
-            request.resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('linkedStudentIds', [])
-          )
-        );
+        isVerifiedTutor(request.resource.data.tutorId) &&
+        homeSessionAddressOnAppointmentIsPrivate() &&
+        (isStudentSelfBooking() || isParentBookingForChild());
 
       allow update: if request.auth != null && (
         resource.data.tutorId == request.auth.uid ||
         resource.data.studentId == request.auth.uid ||
         (resource.data.parentId != null && resource.data.parentId == request.auth.uid) ||
         isAdmin()
-      );
+      ) && appointmentAddressFieldsUnchangedOrCleared();
 
       allow delete: if request.auth != null && (
         resource.data.tutorId == request.auth.uid ||
@@ -226,6 +481,61 @@ service cloud.firestore {
         (resource.data.parentId != null && resource.data.parentId == request.auth.uid) ||
         isAdmin()
       );
+
+      match /sessionMessages/{messageId} {
+        allow read: if request.auth != null && isAppointmentParticipant(appointmentId);
+
+        allow create: if request.auth != null &&
+          isAppointmentParticipant(appointmentId) &&
+          request.resource.data.keys().hasOnly([
+            'senderId', 'senderName', 'text', 'createdAt', 'readBy'
+          ]) &&
+          request.resource.data.senderId == request.auth.uid &&
+          request.resource.data.senderName is string &&
+          request.resource.data.senderName.size() > 0 &&
+          request.resource.data.senderName.size() <= 80 &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 2000 &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.readBy is list &&
+          request.resource.data.readBy.size() == 1 &&
+          request.resource.data.readBy[0] == request.auth.uid;
+
+        allow update: if request.auth != null &&
+          isAppointmentParticipant(appointmentId) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']) &&
+          request.resource.data.senderId == resource.data.senderId &&
+          request.resource.data.senderName == resource.data.senderName &&
+          request.resource.data.text == resource.data.text &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.readBy is list &&
+          request.resource.data.readBy.size() <= 10 &&
+          request.auth.uid in request.resource.data.readBy;
+
+        allow delete: if false;
+      }
+    }
+
+    match /appointmentSessionLocations/{appointmentId} {
+      allow read: if request.auth != null && (
+        isAdmin() ||
+        resource.data.studentId == request.auth.uid ||
+        (resource.data.get('parentId', null) != null && resource.data.parentId == request.auth.uid) ||
+        (
+          resource.data.tutorId == request.auth.uid &&
+          (
+            resource.data.meetingPlace == 'tutor_home' ||
+            tutorCanReadStudentSessionLocation(appointmentId)
+          )
+        )
+      );
+
+      allow create: if request.auth != null &&
+        exists(/databases/$(database)/documents/appointments/$(appointmentId)) &&
+        canCreateAppointmentSessionLocation(appointmentId);
+
+      allow update, delete: if isAdmin();
     }
 
     match /assignments/{assignmentId} {
@@ -238,26 +548,90 @@ service cloud.firestore {
 
       allow create: if request.auth != null &&
         request.resource.data.tutorId == request.auth.uid &&
-        isVerifiedTutor(request.auth.uid);
+        isVerifiedTutor(request.auth.uid) &&
+        request.resource.data.status == 'assigned' &&
+        request.resource.data.studentId is string &&
+        request.resource.data.title is string &&
+        request.resource.data.subject is string;
 
       allow update: if request.auth != null && (
-        resource.data.tutorId == request.auth.uid ||
-        resource.data.studentId == request.auth.uid ||
-        isAdmin()
+        isAdmin() ||
+        (
+          resource.data.studentId == request.auth.uid &&
+          resource.data.status in ['assigned', 'returned'] &&
+          request.resource.data.status == 'submitted' &&
+          request.resource.data.tutorId == resource.data.tutorId &&
+          request.resource.data.studentId == resource.data.studentId &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'submissionFileUrl',
+              'submissionFileName',
+              'submissionNotes',
+              'submittedAt',
+              'status',
+              'updatedAt'
+            ])
+        ) ||
+        (
+          resource.data.tutorId == request.auth.uid &&
+          resource.data.status in ['submitted', 'graded'] &&
+          request.resource.data.status == 'graded' &&
+          request.resource.data.tutorId == resource.data.tutorId &&
+          request.resource.data.studentId == resource.data.studentId &&
+          request.resource.data.score is number &&
+          request.resource.data.maxScore is number &&
+          request.resource.data.score >= 0 &&
+          request.resource.data.maxScore > 0 &&
+          request.resource.data.score <= request.resource.data.maxScore &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'score',
+              'maxScore',
+              'grade',
+              'feedback',
+              'status',
+              'gradedAt',
+              'returnedAt',
+              'updatedAt'
+            ])
+        ) ||
+        (
+          resource.data.tutorId == request.auth.uid &&
+          resource.data.status == 'submitted' &&
+          request.resource.data.status == 'returned' &&
+          request.resource.data.tutorId == resource.data.tutorId &&
+          request.resource.data.studentId == resource.data.studentId &&
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly([
+              'status',
+              'score',
+              'maxScore',
+              'grade',
+              'feedback',
+              'gradedAt',
+              'returnedAt',
+              'updatedAt'
+            ])
+        )
       );
 
       allow delete: if request.auth != null && (
         resource.data.tutorId == request.auth.uid ||
-        resource.data.studentId == request.auth.uid ||
         isAdmin()
       );
     }
 
     match /conversations/{conversationId} {
-      allow read: if request.auth != null &&
+      // Allow get on missing docs so clients can create the first conversation after booking.
+      allow get: if request.auth != null && (
+        resource == null ||
+        request.auth.uid in resource.data.get('participants', [])
+      );
+      allow list: if request.auth != null &&
         request.auth.uid in resource.data.get('participants', []);
       allow create: if request.auth != null &&
-        request.auth.uid in request.resource.data.participants &&
+        request.auth.uid in request.resource.data.get('participants', []) &&
+        request.resource.data.participants.size() == 2 &&
         exists(/databases/$(database)/documents/messagingEligibility/$(conversationId));
       allow update: if request.auth != null &&
         request.auth.uid in resource.data.get('participants', []);
@@ -276,8 +650,12 @@ service cloud.firestore {
     }
 
     match /messagingEligibility/{eligibilityId} {
-      allow read: if request.auth != null &&
-        request.auth.uid in resource.data.participants;
+      allow get: if request.auth != null && (
+        resource == null ||
+        request.auth.uid in resource.data.get('participants', [])
+      );
+      allow list: if request.auth != null &&
+        request.auth.uid in resource.data.get('participants', []);
       allow create, update: if request.auth != null && isMessagingEligibilityWrite(eligibilityId);
       allow delete: if false;
     }
@@ -343,8 +721,7 @@ service cloud.firestore {
 
       allow delete: if request.auth != null && (
         isAdmin() ||
-        resource.data.studentId == request.auth.uid ||
-        resource.data.tutorId == request.auth.uid
+        resource.data.studentId == request.auth.uid
       );
     }
 
@@ -376,15 +753,21 @@ service cloud.firestore {
         (
           isParentOfStudent(studentId) &&
           request.resource.data.address is string &&
-          request.resource.data.address.size() > 0 &&
-          request.resource.data.keys().hasOnly(['address', 'updatedAt'])
+          request.resource.data.barangay is string &&
+          request.resource.data.addressLine is string &&
+          request.resource.data.keys().hasOnly(['address', 'barangay', 'addressLine', 'updatedAt'])
         )
       );
       allow update: if request.auth != null && (
-        (request.auth.uid == studentId && isStudentRole()) ||
+        (
+          request.auth.uid == studentId &&
+          isStudentRole() &&
+          studentBirthdateImmutable()
+        ) ||
         (
           isParentOfStudent(studentId) &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['address', 'updatedAt'])
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['address', 'barangay', 'addressLine', 'updatedAt'])
         )
       );
       allow delete: if request.auth != null &&
@@ -407,6 +790,15 @@ service cloud.firestore {
           request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.get('participants', [])
         ) ||
         (
+          request.resource.data.type == 'session_request' &&
+          request.resource.data.conversationId is string &&
+          request.resource.data.conversationId.size() > 0 &&
+          request.resource.data.userId is string &&
+          request.resource.data.userId != request.auth.uid &&
+          request.resource.data.link is string &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.conversationId)).data.get('participants', [])
+        ) ||
+        (
           isAdmin() &&
           request.resource.data.type == 'report_resolved' &&
           request.resource.data.userId is string &&
@@ -423,6 +815,14 @@ service cloud.firestore {
           request.resource.data.userId == resource.data.userId &&
           request.auth.uid in get(/databases/$(database)/documents/conversations/$(resource.data.conversationId)).data.get('participants', []) &&
           request.auth.uid != resource.data.userId
+        ) ||
+        (
+          resource.data.type == 'session_request' &&
+          request.resource.data.type == 'session_request' &&
+          request.resource.data.conversationId == resource.data.conversationId &&
+          request.resource.data.userId == resource.data.userId &&
+          request.auth.uid in get(/databases/$(database)/documents/conversations/$(resource.data.conversationId)).data.get('participants', []) &&
+          request.auth.uid != resource.data.userId
         )
       );
     }
@@ -435,11 +835,12 @@ service cloud.firestore {
         request.resource.data.title.size() <= 120 &&
         request.resource.data.body is string &&
         request.resource.data.body.size() > 0 &&
-        request.resource.data.body.size() <= 2000 &&
+        request.resource.data.body.size() <= 500 &&
         request.resource.data.audience in ['student', 'tutor', 'parent', 'all'] &&
         request.resource.data.createdBy == request.auth.uid &&
         request.resource.data.createdByName is string;
-      allow update, delete: if false;
+      allow delete: if isAdmin();
+      allow update: if false;
     }
 
     match /announcementReads/{readId} {
@@ -452,6 +853,36 @@ service cloud.firestore {
         request.resource.data.announcementId.size() > 0;
       allow delete: if request.auth != null &&
         resource.data.userId == request.auth.uid;
+    }
+
+    match /adminAuditEvents/{eventId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+        request.resource.data.adminId == request.auth.uid &&
+        request.resource.data.action is string &&
+        request.resource.data.action.size() > 0 &&
+        request.resource.data.action.size() <= 80 &&
+        request.resource.data.actionLabel is string &&
+        request.resource.data.actionLabel.size() > 0 &&
+        request.resource.data.actionLabel.size() <= 120 &&
+        request.resource.data.actionCategory in [
+          'tutor', 'parent', 'content', 'payment', 'account'
+        ] &&
+        request.resource.data.severity in ['high', 'medium', 'low'] &&
+        request.resource.data.target is string &&
+        request.resource.data.target.size() > 0 &&
+        request.resource.data.target.size() <= 200 &&
+        request.resource.data.detail is string &&
+        request.resource.data.detail.size() > 0 &&
+        request.resource.data.detail.size() <= 1000 &&
+        request.resource.data.referenceId is string &&
+        request.resource.data.referenceId.size() > 0 &&
+        request.resource.data.referenceId.size() <= 120 &&
+        request.resource.data.keys().hasOnly([
+          'action', 'actionLabel', 'actionCategory', 'severity',
+          'target', 'detail', 'referenceId', 'adminId', 'occurredAt', 'createdAt'
+        ]);
+      allow update, delete: if false;
     }
 
     match /userReports/{reportId} {
@@ -469,7 +900,8 @@ service cloud.firestore {
           (
             request.resource.data.reporterId != request.resource.data.reportedUserId &&
             request.resource.data.category in [
-              'harassment', 'no_show', 'spam', 'false_credentials', 'other'
+              'harassment', 'no_show', 'spam', 'false_credentials',
+              'misinformation', 'fraud', 'other'
             ] &&
             request.resource.data.contextType in ['profile', 'conversation', 'appointment']
           ) ||

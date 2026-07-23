@@ -1,5 +1,6 @@
 import { getStudentProfile } from '@/services/students'
 import { getTutorProfile } from '@/services/tutors'
+import { getUserProfile } from '@/services/users'
 
 const cache = new Map<string, string | null>()
 
@@ -16,6 +17,8 @@ export async function fetchParticipantAvatarUrl(
     url = (await getTutorProfile(uid))?.profilePhotoUrl ?? null
   } else if (role === 'student') {
     url = (await getStudentProfile(uid))?.avatarUrl ?? null
+  } else if (role === 'parent') {
+    url = (await getUserProfile(uid))?.photoURL ?? null
   }
 
   cache.set(cacheKey, url)

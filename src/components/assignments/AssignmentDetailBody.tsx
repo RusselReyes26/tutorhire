@@ -1,15 +1,22 @@
 import { Icon } from '@iconify/react'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
 import type { Assignment } from '@/types/assignment'
 import { AssignmentStatusBadge } from '@/components/assignments/AssignmentStatusBadge'
 import {
   formatAssignmentDueDate,
+  formatAssignmentScore,
   formatSubmittedAt,
   getAssignmentDisplayStatus,
+  getAssignmentGradePercent,
   getSubjectColor,
   gradeColor,
   gradeLetter,
-  parseGradeDisplay,
 } from '@/utils/assignmentDisplay'
+import {
+  parentChildWorkspacePath,
+  tutorPublicProfilePath,
+  tutorStudentWorkspacePath,
+} from '@/utils/profilePaths'
 import { getSubmissionDownloadUrl } from '@/services/storage'
 
 interface AssignmentDetailBodyProps {
@@ -20,32 +27,58 @@ interface AssignmentDetailBodyProps {
 export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyProps) {
   const displayStatus = getAssignmentDisplayStatus(assignment)
   const subjectColor = getSubjectColor(assignment.subject)
-  const parsedGrade = parseGradeDisplay(assignment.grade)
+  const percent = getAssignmentGradePercent(assignment)
+  const scoreLabel = formatAssignmentScore(assignment)
   const dueDate = new Date(assignment.dueDate)
 
-  const partyLabel =
-    role === 'tutor'
-      ? assignment.studentName
-      : role === 'parent'
-        ? `${assignment.studentName} · ${assignment.tutorName}`
-        : assignment.tutorName
+  const partyLine =
+    role === 'tutor' ? (
+      <ProfileNameLink to={tutorStudentWorkspacePath(assignment.studentId)}>
+        {assignment.studentName}
+      </ProfileNameLink>
+    ) : role === 'parent' ? (
+      <>
+        <ProfileNameLink to={parentChildWorkspacePath(assignment.studentId)}>
+          {assignment.studentName}
+        </ProfileNameLink>
+        {' · '}
+        <ProfileNameLink to={tutorPublicProfilePath(assignment.tutorId)}>
+          {assignment.tutorName}
+        </ProfileNameLink>
+      </>
+    ) : (
+      <ProfileNameLink to={tutorPublicProfilePath(assignment.tutorId)}>
+        {assignment.tutorName}
+      </ProfileNameLink>
+    )
 
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 20 }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+          marginBottom: 20,
+        }}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <div
             className="assign-subject-icon"
             style={{ width: 44, height: 44, background: subjectColor.gradient }}
           >
-            <div className="assign-subject-dot" style={{ width: 12, height: 12, background: subjectColor.dot }} />
+            <div
+              className="assign-subject-dot"
+              style={{ width: 12, height: 12, background: subjectColor.dot }}
+            />
           </div>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--text-primary)' }}>
               {assignment.title}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }}>
-              {assignment.subject} · {partyLabel}
+              {assignment.subject} · {partyLine}
             </div>
           </div>
         </div>
@@ -80,18 +113,18 @@ export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyP
         </p>
       </div>
 
-      {assignment.submissionFileUrl && (
+      {assignment.materialFileUrl && (
         <div style={{ marginBottom: 20 }}>
-          <div className="assign-detail-section-label">Your submission</div>
+          <div className="assign-detail-section-label">Tutor materials</div>
           <div className="assign-detail-file-row">
-            <Icon icon="ph:file-text" width={18} style={{ color: 'var(--text-faint)' }} />
+            <Icon icon="ph:paperclip" width={18} style={{ color: 'var(--text-faint)' }} />
             <span style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1 }}>
-              {assignment.submissionFileName ?? 'Submitted file'}
+              {assignment.materialFileName ?? 'Assignment file'}
             </span>
             <a
               href={getSubmissionDownloadUrl(
-                assignment.submissionFileUrl,
-                assignment.submissionFileName,
+                assignment.materialFileUrl,
+                assignment.materialFileName,
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -102,6 +135,48 @@ export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyP
               Download
             </a>
           </div>
+        </div>
+      )}
+
+      {(assignment.submissionFileUrl || assignment.submissionNotes) && (
+        <div style={{ marginBottom: 20 }}>
+          <div className="assign-detail-section-label">
+            {role === 'tutor' ? 'Student submission' : 'Your submission'}
+          </div>
+          {assignment.submissionFileUrl && (
+            <div className="assign-detail-file-row">
+              <Icon icon="ph:file-text" width={18} style={{ color: 'var(--text-faint)' }} />
+              <span style={{ fontSize: 13, color: 'var(--text-secondary)', flex: 1 }}>
+                {assignment.submissionFileName ?? 'Submitted file'}
+              </span>
+              <a
+                href={getSubmissionDownloadUrl(
+                  assignment.submissionFileUrl,
+                  assignment.submissionFileName,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="assign-action-btn"
+                style={{ padding: '5px 10px', fontSize: 11 }}
+              >
+                <Icon icon="ph:download-simple" width={13} />
+                Download
+              </a>
+            </div>
+          )}
+          {assignment.submissionNotes && (
+            <p
+              style={{
+                fontSize: 13,
+                color: 'var(--text-secondary)',
+                lineHeight: 1.6,
+                marginTop: assignment.submissionFileUrl ? 10 : 0,
+                whiteSpace: 'pre-wrap',
+              }}
+            >
+              {assignment.submissionNotes}
+            </p>
+          )}
           {assignment.submittedAt && (
             <p style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 8 }}>
               Submitted on {formatSubmittedAt(assignment.submittedAt)}
@@ -110,7 +185,30 @@ export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyP
         </div>
       )}
 
-      {displayStatus === 'submitted' && !assignment.grade && (
+      {displayStatus === 'returned' && (
+        <div className="assign-inset-panel" style={{ marginBottom: 20 }}>
+          <div style={{ fontSize: 13, fontWeight: 500, color: '#d97706' }}>
+            Returned for revision
+          </div>
+          <p style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 6 }}>
+            Your tutor asked you to revise and resubmit this assignment.
+          </p>
+          {assignment.feedback && (
+            <p
+              style={{
+                fontSize: 13,
+                color: 'var(--text-tertiary)',
+                lineHeight: 1.7,
+                marginTop: 10,
+              }}
+            >
+              {assignment.feedback}
+            </p>
+          )}
+        </div>
+      )}
+
+      {displayStatus === 'submitted' && (
         <div className="assign-inset-panel" style={{ marginBottom: 20 }}>
           <div className="assign-submitted-panel">
             <div className="assign-submitted-dot" />
@@ -127,7 +225,7 @@ export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyP
         </div>
       )}
 
-      {assignment.grade && (
+      {assignment.status === 'graded' && scoreLabel && (
         <div className="assign-inset-panel" style={{ marginBottom: 20 }}>
           <div className="assign-detail-section-label" style={{ marginBottom: 12 }}>
             Grade
@@ -139,49 +237,49 @@ export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyP
                 width: 64,
                 height: 64,
                 borderRadius: 18,
-                background: `${gradeColor(parsedGrade.percent)}15`,
+                background: `${gradeColor(percent)}15`,
               }}
             >
-              {parsedGrade.score !== null ? (
-                <>
-                  <span
-                    style={{ fontSize: 24, fontWeight: 700, color: gradeColor(parsedGrade.percent), lineHeight: 1 }}
-                  >
-                    {parsedGrade.score}
-                  </span>
-                  {parsedGrade.max !== null && (
-                    <span style={{ fontSize: 10, color: gradeColor(parsedGrade.percent), opacity: 0.7 }}>
-                      / {parsedGrade.max}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span style={{ fontSize: 20, fontWeight: 700, color: gradeColor(parsedGrade.percent) }}>
-                  {parsedGrade.letter ?? assignment.grade}
+              <span
+                style={{
+                  fontSize: 24,
+                  fontWeight: 700,
+                  color: gradeColor(percent),
+                  lineHeight: 1,
+                }}
+              >
+                {assignment.score ?? scoreLabel}
+              </span>
+              {assignment.maxScore !== null && (
+                <span style={{ fontSize: 10, color: gradeColor(percent), opacity: 0.7 }}>
+                  / {assignment.maxScore}
                 </span>
               )}
             </div>
             <div>
               <div
                 className="assign-grade-letter"
-                style={{ fontSize: 28, color: gradeColor(parsedGrade.percent) }}
+                style={{ fontSize: 28, color: gradeColor(percent) }}
               >
-                {parsedGrade.percent !== null ? gradeLetter(parsedGrade.percent) : assignment.grade}
+                {gradeLetter(percent)}
               </div>
-              {parsedGrade.percent !== null && (
+              {percent !== null && (
                 <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }}>
-                  {parsedGrade.percent}% score
+                  {percent}% score
                 </div>
               )}
             </div>
           </div>
-          {parsedGrade.percent !== null && (
-            <div className="assign-progress-bar" style={{ height: 8, width: '100%', marginBottom: 14 }}>
+          {percent !== null && (
+            <div
+              className="assign-progress-bar"
+              style={{ height: 8, width: '100%', marginBottom: 14 }}
+            >
               <div
                 className="assign-progress-fill"
                 style={{
-                  width: `${parsedGrade.percent}%`,
-                  background: gradeColor(parsedGrade.percent),
+                  width: `${percent}%`,
+                  background: gradeColor(percent),
                 }}
               />
             </div>
@@ -195,6 +293,11 @@ export function AssignmentDetailBody({ assignment, role }: AssignmentDetailBodyP
                 {assignment.feedback}
               </p>
             </div>
+          )}
+          {assignment.gradedAt && (
+            <p style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 10 }}>
+              Graded on {formatSubmittedAt(assignment.gradedAt)}
+            </p>
           )}
         </div>
       )}

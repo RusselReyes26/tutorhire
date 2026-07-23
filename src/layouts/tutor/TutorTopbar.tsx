@@ -43,7 +43,10 @@ export function TutorTopbar() {
     const q = search.trim()
     if (!q) return
     if (isLiveSearchPage) {
-      setSearchParams(q ? { q } : {}, { replace: true })
+      const next = new URLSearchParams(searchParams)
+      if (q) next.set('q', q)
+      else next.delete('q')
+      setSearchParams(next, { replace: true })
       setSearch('')
       return
     }
@@ -103,7 +106,10 @@ export function TutorTopbar() {
             onChange={(e) => {
               if (isLiveSearchPage) {
                 const value = e.target.value
-                setSearchParams(value ? { q: value } : {}, { replace: true })
+                const next = new URLSearchParams(searchParams)
+                if (value) next.set('q', value)
+                else next.delete('q')
+                setSearchParams(next, { replace: true })
               } else {
                 setSearch(e.target.value)
               }

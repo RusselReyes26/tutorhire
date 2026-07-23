@@ -29,9 +29,23 @@ export function ChatAvatar({
       style={{
         background: photoUrl ? 'transparent' : avatar.background,
         color: avatar.color,
-        ...(size ? { width: size, height: size, fontSize: Math.round(size * 0.38) } : {}),
+        ...(size
+          ? {
+              width: size,
+              height: size,
+              minWidth: size,
+              minHeight: size,
+              fontSize: Math.round(size * 0.38),
+            }
+          : {}),
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         overflow: 'hidden',
         position: 'relative',
+        flexShrink: 0,
+        lineHeight: 1,
+        boxSizing: 'border-box',
       }}
     >
       {photoUrl ? (
@@ -41,7 +55,9 @@ export function ChatAvatar({
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />
       ) : (
-        getInitials(name)
+        <span style={{ display: 'block', lineHeight: 1, textAlign: 'center' }}>
+          {getInitials(name)}
+        </span>
       )}
       {showOnlineDot && online && (
         <div

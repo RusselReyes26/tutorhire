@@ -1,4 +1,4 @@
-import { BOOKING_DEPOSIT_AMOUNT, BOOKING_PAYMENT_DUE_HOURS } from '@/constants/bookingPayment'
+import { BOOKING_HOME_DEPOSIT_PERCENT, BOOKING_PAYMENT_DUE_HOURS } from '@/constants/bookingPayment'
 import type { Appointment, AppointmentPaymentStatus } from '@/types/appointment'
 import type { TutoringMode } from '@/types/tutor'
 
@@ -8,25 +8,30 @@ export interface SessionPaymentQuote {
   balanceDue: number
 }
 
+/** Home only: rounded 20% of session fee. Online and other modes: full session fee. */
+export function homeDepositAmount(sessionFee: number): number {
+  return Math.round((sessionFee * BOOKING_HOME_DEPOSIT_PERCENT) / 100)
+}
+
 export function calculateSessionPayment(
   hourlyRate: number,
   durationMinutes: number,
   mode: TutoringMode,
 ): SessionPaymentQuote {
   const sessionFee = Math.round(hourlyRate * (durationMinutes / 60))
-  if (mode === 'online') {
+  if (mode === 'home') {
+    const deposit = Math.min(sessionFee, homeDepositAmount(sessionFee))
     return {
       sessionFee,
-      amountRequiredNow: sessionFee,
-      balanceDue: 0,
+      amountRequiredNow: deposit,
+      balanceDue: Math.max(0, sessionFee - deposit),
     }
   }
 
-  const deposit = Math.min(BOOKING_DEPOSIT_AMOUNT, sessionFee)
   return {
     sessionFee,
-    amountRequiredNow: deposit,
-    balanceDue: Math.max(0, sessionFee - deposit),
+    amountRequiredNow: sessionFee,
+    balanceDue: 0,
   }
 }
 
@@ -46,8 +51,9 @@ export function canTutorConfirmPayment(appointment: Appointment): boolean {
   )
 }
 
-export function canRevealHomeAddress(appointment: Appointment): boolean {
+export function canRevealSessionAddress(appointment: Appointment): boolean {
   if (appointment.mode !== 'home') return false
+  if (appointment.meetingPlace === 'tutor_home') return true
   return (
     appointment.paymentStatus === 'proof_submitted' ||
     appointment.paymentStatus === 'paid' ||
@@ -55,6 +61,22 @@ export function canRevealHomeAddress(appointment: Appointment): boolean {
     appointment.status === 'confirmed' ||
     appointment.status === 'completed'
   )
+}
+
+export function stripGatedSessionAddress(appointment: Appointment): Appointment {
+  if (canRevealSessionAddress(appointment)) return appointment
+  return {
+    ...appointment,
+    sessionBarangay: null,
+    sessionAddressLine: null,
+    sessionAddress: null,
+    sessionHomeAddress: null,
+  }
+}
+
+/** @deprecated Use canRevealSessionAddress */
+export function canRevealHomeAddress(appointment: Appointment): boolean {
+  return canRevealSessionAddress(appointment)
 }
 
 export function paymentStatusLabel(status: AppointmentPaymentStatus): string {
@@ -84,4 +106,44 @@ export function requiredPaymentLabel(appointment: Appointment): string {
   return `Deposit: ₱${appointment.amountRequiredNow}${
     appointment.balanceDue > 0 ? ` · Balance at home: ₱${appointment.balanceDue}` : ''
   }`
+}
+
+/** Home session still waiting for tutor to confirm cash balance. */
+export function needsDoorBalanceConfirm(appointment: Appointment): boolean {
+  return (
+    (appointment.status === 'confirmed' || appointment.status === 'completed') &&
+    appointment.mode === 'home' &&
+    appointment.paymentStatus === 'balance_due' &&
+    appointment.balanceDue > 0
+  )
+}
+
+export function sessionEndTimeMs(appointment: Appointment): number {
+  return (
+    new Date(appointment.scheduledAt).getTime() + appointment.durationMinutes * 60 * 1000
+  )
+}
+
+/** Soft UI nudge: session ended, door balance not marked yet. */
+export function isDoorBalanceNudgeActive(appointment: Appointment): boolean {
+  return needsDoorBalanceConfirm(appointment) && Date.now() > sessionEndTimeMs(appointment)
+}
+
+/** Bell notification: still unpaid 1 hour after session end. */
+export const DOOR_BALANCE_REMINDER_AFTER_MS = 60 * 60 * 1000
+
+export function isDoorBalanceNotificationDue(appointment: Appointment): boolean {
+  return (
+    needsDoorBalanceConfirm(appointment) &&
+    Date.now() >= sessionEndTimeMs(appointment) + DOOR_BALANCE_REMINDER_AFTER_MS
+  )
+}
+
+export function pickDoorBalanceNudgeAppointment(
+  appointments: Appointment[],
+): Appointment | null {
+  const candidates = appointments
+    .filter(isDoorBalanceNudgeActive)
+    .sort((a, b) => sessionEndTimeMs(b) - sessionEndTimeMs(a))
+  return candidates[0] ?? null
 }

@@ -36,7 +36,7 @@ export function ParticleCanvas() {
       vx: (Math.random() - 0.5) * 0.4,
       vy: (Math.random() - 0.5) * 0.4,
       size: Math.random() * 2 + 1,
-      opacity: Math.random() * 0.5 + 0.2,
+      opacity: Math.random() * 0.28 + 0.12,
     }))
 
     const onMouseMove = (e: MouseEvent) => {
@@ -75,7 +75,7 @@ export function ParticleCanvas() {
             ctx.beginPath()
             ctx.moveTo(p.x, p.y)
             ctx.lineTo(p2.x, p2.y)
-            ctx.strokeStyle = `rgba(46, 135, 245, ${0.08 * (1 - d / 100)})`
+            ctx.strokeStyle = `rgba(46, 135, 245, ${0.05 * (1 - d / 100)})`
             ctx.stroke()
           }
         }

@@ -17,7 +17,14 @@ import { isSessionJoinWindow, supportsVideoSession } from '@/utils/sessionVideo'
 import type { Appointment } from '@/types/appointment'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { UnverifiedTutorBanner } from '@/components/UnverifiedTutorBanner'
+import { AccountBannedBanner } from '@/components/AccountBannedBanner'
+import { TutorSuspendedBanner } from '@/components/TutorSuspendedBanner'
+import { useAuth } from '@/context/AuthContext'
 import { TutorProfileAvatar } from '@/components/tutor/TutorProfileAvatar'
+import { SessionReminderBanner } from '@/components/SessionReminderBanner'
+import { DoorBalanceNudgeBanner } from '@/components/booking/DoorBalanceNudgeBanner'
+import { useDoorBalanceNudge } from '@/hooks/useDoorBalanceNudge'
+import { useNextSessionReminder } from '@/hooks/useNextSessionReminder'
 
 function isUpcoming(appointment: Appointment): boolean {
   return (
@@ -39,6 +46,9 @@ export function TutorDashboard() {
     appointments,
     messagePreviews,
   } = useTutorShell()
+  const { profile } = useAuth()
+  const { session: reminderSession, loading: reminderLoading } = useNextSessionReminder()
+  const { nudgeAppointment, loading: nudgeLoading } = useDoorBalanceNudge(appointments)
 
   const displayName = tutor?.displayName ?? 'Tutor'
   const upcomingSessions = appointments
@@ -94,7 +104,7 @@ export function TutorDashboard() {
               </p>
             </div>
           </div>
-          <Link to="/tutor/profile" className="btn-primary">
+          <Link to="/tutor/profile?mode=edit" className="btn-primary">
             <Icon icon="ph:user-circle" width={14} />
             My Profile
           </Link>
@@ -102,6 +112,22 @@ export function TutorDashboard() {
       </div>
 
       <UnverifiedTutorBanner tutor={tutor} variant="tutor" />
+      <AccountBannedBanner user={profile} variant="tutor" />
+      <TutorSuspendedBanner tutor={tutor} variant="tutor" />
+
+      {!reminderLoading && reminderSession && (
+        <SessionReminderBanner
+          appointment={reminderSession}
+          appointmentsPath="/tutor/appointments"
+          viewerRole="tutor"
+        />
+      )}
+
+      {!nudgeLoading && nudgeAppointment && (
+        <div style={{ marginBottom: 16 }}>
+          <DoorBalanceNudgeBanner appointment={nudgeAppointment} />
+        </div>
+      )}
 
       {tutor && (
         <div className="glass-card" style={{ padding: '14px 18px', marginBottom: 24, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>

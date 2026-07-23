@@ -48,17 +48,21 @@ export function GlowButton({ to, variant = 'primary', size, pulse, children }: G
 }
 
 interface EnterButtonProps {
-  label?: string
+  label?: ReactNode
   size?: 'default' | 'lg'
   pulse?: boolean
 }
 
-export function EnterPlatformButton({ label = '🚀 Enter Platform', size, pulse }: EnterButtonProps) {
+export function EnterPlatformButton({ label, size, pulse }: EnterButtonProps) {
   const { user, profile } = useAuth()
   const to = user ? getDashboardPath(profile?.role) : '/login'
   return (
     <GlowButton to={to} size={size} pulse={pulse}>
-      {label}
+      {label ?? (
+        <>
+          <i className="fa-solid fa-rocket" aria-hidden="true" /> Enter Platform
+        </>
+      )}
     </GlowButton>
   )
 }

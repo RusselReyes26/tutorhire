@@ -1,7 +1,9 @@
 import { Icon } from '@iconify/react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { PendingParentLinksSection } from '@/components/student/PendingParentLinksSection'
 import { MyReportsSection } from '@/components/reports/MyReportsSection'
+import { LegalPoliciesSection } from '@/components/settings/LegalPoliciesSection'
 import { AccountSettingsSection } from '@/components/settings/AccountSettingsSection'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { SettingRow, SettingsSection, SettingToggle } from '@/components/settings/SettingParts'
@@ -14,7 +16,13 @@ import {
   type FontSizeOption,
   type ProfileVisibility,
 } from '@/utils/studentSettings'
+import { SUPPORT_TICKET_SUCCESS_MESSAGE } from '@/constants/supportTickets'
+import {
+  STUDENT_ELIGIBILITY_CHILD_AGE_SUMMARY,
+  STUDENT_ELIGIBILITY_TEEN_AGE_SUMMARY,
+} from '@/constants/studentEligibilityPolicy'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
+import { replayWorkplaceTutorial } from '@/services/workplaceTutorial'
 import '@/styles/settings.css'
 
 const FONT_OPTIONS: FontSizeOption[] = ['small', 'default', 'medium', 'large']
@@ -32,8 +40,14 @@ export function StudentSettingsPage() {
     updateAppSettings,
   } = useStudentShell()
   const [resettingPassword, setResettingPassword] = useState(false)
+  const [reportsRefreshKey, setReportsRefreshKey] = useState(0)
   const [linkedParents, setLinkedParents] = useState<LinkedParent[]>([])
   const [loadingParents, setLoadingParents] = useState(true)
+
+  function handleTicketSubmitted() {
+    showToast(SUPPORT_TICKET_SUCCESS_MESSAGE, 'ph:ticket-fill')
+    setReportsRefreshKey((key) => key + 1)
+  }
 
   const loadLinkedParents = useCallback(async () => {
     if (!profile) return
@@ -243,8 +257,8 @@ export function StudentSettingsPage() {
           <SettingRow
             icon="ph:star"
             iconColor="#f59e0b"
-            title="Show My Ratings"
-            description="Display your tutor ratings on profile"
+            title="Show name on reviews"
+            description="Show your name on public tutor profile reviews"
           >
             <SettingToggle
               checked={settings.showRatings}
@@ -263,11 +277,16 @@ export function StudentSettingsPage() {
         </SettingsSection>
 
         <SettingsSection title="Parent guardians" icon="ph:users-three" iconColor="#06b6d4">
+          <PendingParentLinksSection
+            studentId={profile.uid}
+            showToast={showToast}
+            onChanged={loadLinkedParents}
+          />
           <SettingRow
             icon="ph:users-three"
             iconColor="#06b6d4"
             title="Linked parents"
-            description="Students under 18 need a linked parent before booking or messaging tutors"
+            description={`${STUDENT_ELIGIBILITY_CHILD_AGE_SUMMARY} ${STUDENT_ELIGIBILITY_TEEN_AGE_SUMMARY}`}
           >
             <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'right' }}>
               {loadingParents
@@ -279,8 +298,9 @@ export function StudentSettingsPage() {
           </SettingRow>
           {!loadingParents && linkedParents.length === 0 && (
             <p style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.6, marginTop: -4 }}>
-              Ask your parent to create a TutorHire account and link you from{' '}
-              <strong>My children</strong> using your student email ({profile.email}).
+              Ask your parent to create a TutorHire account, complete parent verification, and send a link
+              request from <strong>My children</strong> using your student email ({profile.email}) and
+              birthdate. You must confirm the request here.
             </p>
           )}
           {!loadingParents &&
@@ -297,13 +317,43 @@ export function StudentSettingsPage() {
             ))}
         </SettingsSection>
 
-        <MyReportsSection reporterId={profile.uid} />
+        <MyReportsSection reporterId={profile.uid} refreshKey={reportsRefreshKey} />
+
+        <LegalPoliciesSection profile={profile} helpPath="/student/help" />
+
+        <SettingsSection title="Workplace tutorial" icon="ph:play-circle" iconColor="#06b6d4">
+          <SettingRow
+            icon="ph:book-open"
+            iconColor="#06b6d4"
+            title="Replay workplace tutorial"
+            description="Reopens the first-time onboarding walkthrough for your dashboard."
+          >
+            <button
+              type="button"
+              className="btn-ghost"
+              style={{ height: 38 }}
+              onClick={async () => {
+                try {
+                  if (!profile) return
+                  await replayWorkplaceTutorial(profile.uid)
+                  showToast('Tutorial replay is ready.', 'ph:check-circle-fill')
+                  window.location.assign('/student')
+                } catch (err) {
+                  showToast(getFirebaseErrorMessage(err), 'ph:warning')
+                }
+              }}
+            >
+              Replay
+            </button>
+          </SettingRow>
+        </SettingsSection>
 
         <AccountSettingsSection
           email={profile.email}
           onResetPassword={handleResetPassword}
           resettingPassword={resettingPassword}
           role="student"
+          onTicketSubmitted={handleTicketSubmitted}
         />
       </div>
     </div>

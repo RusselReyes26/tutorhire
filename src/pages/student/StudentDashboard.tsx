@@ -2,24 +2,29 @@ import { AnnouncementsPanel } from '@/components/AnnouncementsPanel'
 import { DashboardSessionHistoryPanel } from '@/components/student/DashboardSessionHistoryPanel'
 import { Icon } from '@iconify/react'
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { useAuth } from '@/context/AuthContext'
 import { useStudentShell } from '@/context/StudentShellContext'
+import { SessionReminderBanner } from '@/components/SessionReminderBanner'
+import { useNextSessionReminder } from '@/hooks/useNextSessionReminder'
 import { listRatingsByRater } from '@/services/ratings'
 import type { Appointment } from '@/types/appointment'
+import type { Assignment } from '@/types/assignment'
+import { STATUS_LABELS as APPOINTMENT_STATUS_LABELS } from '@/utils/scheduling'
 import { buildStudentProgress } from '@/utils/progressData'
 import {
   formatDueTag,
   formatDuration,
   formatHeaderDate,
-  formatMessageTime,
   formatSessionWhen,
   getAvatarStyle,
   getGreeting,
   getInitials,
 } from '@/utils/studentUi'
 import { isSessionJoinWindow, supportsVideoSession } from '@/utils/sessionVideo'
+import { AccountBannedBanner } from '@/components/AccountBannedBanner'
+import { StudentSuspendedBanner } from '@/components/StudentSuspendedBanner'
 
 function isPastCompleted(appointment: Appointment): boolean {
   return appointment.status === 'completed'
@@ -32,11 +37,79 @@ function isUpcoming(appointment: Appointment): boolean {
   )
 }
 
-function MiniCalendar({ eventDays }: { eventDays: number[] }) {
-  const [calDate, setCalDate] = useState(() => new Date())
-  const navigate = useNavigate()
+const ASSIGNMENT_STATUS_LABELS: Record<Assignment['status'], string> = {
+  assigned: 'Assigned',
+  returned: 'Returned',
+  submitted: 'Submitted',
+  graded: 'Graded',
+}
 
-  const { label, days } = useMemo(() => {
+type CalendarDayEvents = {
+  sessions: Appointment[]
+  assignments: Assignment[]
+}
+
+function dateKeyFromDate(d: Date): string {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+}
+
+function dateKeyFromIso(iso: string): string {
+  return dateKeyFromDate(new Date(iso))
+}
+
+function formatTimeOnly(iso: string): string {
+  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+}
+
+function formatSelectedDayLabel(year: number, month: number, day: number): string {
+  return new Date(year, month, day).toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+function buildEventsByDate(
+  appointments: Appointment[],
+  assignments: Assignment[],
+): Map<string, CalendarDayEvents> {
+  const map = new Map<string, CalendarDayEvents>()
+
+  const ensure = (key: string): CalendarDayEvents => {
+    const existing = map.get(key)
+    if (existing) return existing
+    const created: CalendarDayEvents = { sessions: [], assignments: [] }
+    map.set(key, created)
+    return created
+  }
+
+  for (const appt of appointments) {
+    ensure(dateKeyFromIso(appt.scheduledAt)).sessions.push(appt)
+  }
+  for (const assignment of assignments) {
+    ensure(dateKeyFromIso(assignment.dueDate)).assignments.push(assignment)
+  }
+
+  return map
+}
+
+function MiniCalendar({
+  appointments,
+  assignments,
+}: {
+  appointments: Appointment[]
+  assignments: Assignment[]
+}) {
+  const [calDate, setCalDate] = useState(() => new Date())
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
+
+  const eventsByDate = useMemo(
+    () => buildEventsByDate(appointments, assignments),
+    [appointments, assignments],
+  )
+
+  const { label, cells } = useMemo(() => {
     const year = calDate.getFullYear()
     const month = calDate.getMonth()
     const today = new Date()
@@ -47,27 +120,55 @@ function MiniCalendar({ eventDays }: { eventDays: number[] }) {
     const firstDay = new Date(year, month, 1).getDay()
     const daysInMonth = new Date(year, month + 1, 0).getDate()
     const daysInPrev = new Date(year, month, 0).getDate()
-    const cells: { day: number; className: string }[] = []
+    const result: {
+      day: number
+      className: string
+      dateKey: string | null
+      clickable: boolean
+    }[] = []
 
     for (let i = firstDay - 1; i >= 0; i--) {
-      cells.push({ day: daysInPrev - i, className: 'cal-day inactive' })
+      result.push({ day: daysInPrev - i, className: 'cal-day inactive', dateKey: null, clickable: false })
     }
     for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${year}-${month}-${d}`
+      const hasEvent = eventsByDate.has(key)
       const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear()
-      const hasEvent = eventDays.includes(d)
+      const isSelected = selectedKey === key
       let className = 'cal-day'
       if (isToday) className += ' today'
-      else if (hasEvent) className += ' has-event'
-      cells.push({ day: d, className })
+      if (hasEvent) className += ' has-event'
+      else className += ' no-event'
+      if (isSelected) className += ' selected'
+      result.push({ day: d, className, dateKey: key, clickable: hasEvent })
     }
     const totalCells = firstDay + daysInMonth
     const remaining = (7 - (totalCells % 7)) % 7
     for (let d = 1; d <= remaining; d++) {
-      cells.push({ day: d, className: 'cal-day inactive' })
+      result.push({ day: d, className: 'cal-day inactive', dateKey: null, clickable: false })
     }
 
-    return { label: `${monthNames[month]} ${year}`, days: cells }
-  }, [calDate, eventDays])
+    return { label: `${monthNames[month]} ${year}`, cells: result }
+  }, [calDate, eventsByDate, selectedKey])
+
+  const selectedEvents = selectedKey ? eventsByDate.get(selectedKey) : null
+  const selectedDayParts = selectedKey?.split('-').map(Number)
+
+  const closeDayModal = () => setSelectedKey(null)
+
+  useEffect(() => {
+    if (!selectedKey) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDayModal()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [selectedKey])
+
+  const handleMonthChange = (delta: number) => {
+    setCalDate((d) => new Date(d.getFullYear(), d.getMonth() + delta, 1))
+    setSelectedKey(null)
+  }
 
   return (
     <div className="glass-card" style={{ padding: 20 }}>
@@ -81,7 +182,7 @@ function MiniCalendar({ eventDays }: { eventDays: number[] }) {
             type="button"
             className="student-topbar-btn"
             style={{ width: 28, height: 28 }}
-            onClick={() => setCalDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+            onClick={() => handleMonthChange(-1)}
             aria-label="Previous month"
           >
             <Icon icon="ph:caret-left" width={12} />
@@ -90,7 +191,7 @@ function MiniCalendar({ eventDays }: { eventDays: number[] }) {
             type="button"
             className="student-topbar-btn"
             style={{ width: 28, height: 28 }}
-            onClick={() => setCalDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+            onClick={() => handleMonthChange(1)}
             aria-label="Next month"
           >
             <Icon icon="ph:caret-right" width={12} />
@@ -105,30 +206,114 @@ function MiniCalendar({ eventDays }: { eventDays: number[] }) {
         ))}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2, justifyItems: 'center' }}>
-        {days.map((cell, i) => (
-          <button
-            key={`${cell.className}-${cell.day}-${i}`}
-            type="button"
-            className={cell.className}
-            onClick={() => {
-              if (cell.className.includes('inactive')) return
-              if (cell.className.includes('has-event')) {
-                navigate('/student/appointments')
-                return
-              }
-              navigate('/student/sessions')
-            }}
-          >
-            {cell.day}
-          </button>
-        ))}
+        {cells.map((cell, i) =>
+          cell.clickable ? (
+            <button
+              key={`${cell.dateKey}-${i}`}
+              type="button"
+              className={cell.className}
+              aria-label={`${cell.day}, view events`}
+              aria-pressed={cell.className.includes('selected')}
+              onClick={() => setSelectedKey(cell.dateKey)}
+            >
+              {cell.day}
+            </button>
+          ) : (
+            <span key={`${cell.className}-${cell.day}-${i}`} className={cell.className} aria-hidden={cell.className.includes('inactive')}>
+              {cell.day}
+            </span>
+          ),
+        )}
       </div>
+
+      {selectedEvents && selectedDayParts && (
+        <div className="assign-modal-backdrop open" role="presentation" onClick={closeDayModal}>
+          <div
+            className="assign-modal-box"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cal-day-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="cal-day-modal-header">
+              <h2 id="cal-day-modal-title" className="cal-day-detail-header">
+                {formatSelectedDayLabel(selectedDayParts[0], selectedDayParts[1], selectedDayParts[2])}
+              </h2>
+              <button type="button" className="assign-modal-close" onClick={closeDayModal} aria-label="Close">
+                <Icon icon="ph:x" width={20} />
+              </button>
+            </div>
+            <div className="cal-day-detail-list">
+            {[...selectedEvents.sessions]
+              .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+              .map((appt) => {
+                const canJoin =
+                  supportsVideoSession(appt) && isSessionJoinWindow(appt.scheduledAt, appt.durationMinutes)
+                return (
+                  <div key={`session-${appt.id}`} className="cal-day-item">
+                    <div className="cal-day-item-icon" style={{ background: 'rgba(139,92,246,0.12)', color: '#8b5cf6' }}>
+                      <Icon icon="ph:video-camera" width={14} />
+                    </div>
+                    <div className="cal-day-item-body">
+                      <div className="cal-day-item-title">{appt.subject}</div>
+                      <div className="cal-day-item-meta">
+                        <span>{appt.tutorName}</span>
+                        <span className="cal-day-item-dot">·</span>
+                        <span>{formatTimeOnly(appt.scheduledAt)}</span>
+                        <span className="cal-day-item-dot">·</span>
+                        <span>{formatDuration(appt.durationMinutes)}</span>
+                      </div>
+                      <span className="tag cal-day-item-status">{APPOINTMENT_STATUS_LABELS[appt.status]}</span>
+                    </div>
+                    {canJoin ? (
+                      <Link
+                        to={`/session/${appt.id}?from=${encodeURIComponent('/student')}`}
+                        className="btn-primary cal-day-item-link"
+                      >
+                        Join
+                      </Link>
+                    ) : (
+                      <Link to="/student/appointments" className="btn-ghost cal-day-item-link">
+                        View
+                      </Link>
+                    )}
+                  </div>
+                )
+              })}
+            {[...selectedEvents.assignments]
+              .sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+              .map((assignment) => (
+                <div key={`assignment-${assignment.id}`} className="cal-day-item">
+                  <div className="cal-day-item-icon" style={{ background: 'rgba(244,63,94,0.12)', color: '#f43f5e' }}>
+                    <Icon icon="ph:notebook" width={14} />
+                  </div>
+                  <div className="cal-day-item-body">
+                    <div className="cal-day-item-title">{assignment.title}</div>
+                    <div className="cal-day-item-meta">
+                      <span>{assignment.tutorName}</span>
+                      <span className="cal-day-item-dot">·</span>
+                      <span>{assignment.subject}</span>
+                      <span className="cal-day-item-dot">·</span>
+                      <span>Due {formatTimeOnly(assignment.dueDate)}</span>
+                    </div>
+                    <span className="tag cal-day-item-status">{ASSIGNMENT_STATUS_LABELS[assignment.status]}</span>
+                  </div>
+                  <Link to={`/student/assignments/${assignment.id}`} className="btn-ghost cal-day-item-link">
+                    View
+                  </Link>
+                </div>
+              ))}
+          </div>
+        </div>
+      </div>
+      )}
     </div>
   )
 }
 
 export function StudentDashboard() {
   const { profile } = useAuth()
+  const { session: reminderSession, loading: reminderLoading } = useNextSessionReminder()
   const {
     loading,
     upcomingCount,
@@ -137,7 +322,6 @@ export function StudentDashboard() {
     unreadMessages,
     appointments,
     assignments,
-    messagePreviews,
   } = useStudentShell()
   const [givenRatings, setGivenRatings] = useState<number[]>([])
 
@@ -197,15 +381,6 @@ export function StudentDashboard() {
     [assignments],
   )
 
-  const calendarEventDays = useMemo(() => {
-    const now = new Date()
-    return appointments
-      .filter(isUpcoming)
-      .map((a) => new Date(a.scheduledAt))
-      .filter((d) => d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear())
-      .map((d) => d.getDate())
-  }, [appointments])
-
   const displayName = profile?.displayName ?? 'Student'
 
   if (loading) {
@@ -218,6 +393,8 @@ export function StudentDashboard() {
 
   return (
     <>
+      <AccountBannedBanner user={profile} variant="student" />
+      <StudentSuspendedBanner user={profile} variant="student" />
       {/* Welcome */}
       <div style={{ marginBottom: 28 }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
@@ -246,6 +423,14 @@ export function StudentDashboard() {
           </Link>
         </div>
       </div>
+
+      {!reminderLoading && reminderSession && (
+        <SessionReminderBanner
+          appointment={reminderSession}
+          appointmentsPath="/student/appointments"
+          viewerRole="student"
+        />
+      )}
 
       {/* Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14, marginBottom: 24 }}>
@@ -358,51 +543,7 @@ export function StudentDashboard() {
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <MiniCalendar eventDays={calendarEventDays} />
-
-          <div className="glass-card" style={{ padding: '20px 20px 8px', flex: 1 }}>
-            <div className="section-header">
-              <div className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Icon icon="ph:chat-circle-dots" style={{ color: '#8b5cf6', fontSize: 16 }} />
-                Messages
-                {unreadMessages > 0 && (
-                  <span style={{ fontSize: 11, color: 'var(--text-faint)', fontWeight: 400 }}>
-                    ({unreadMessages} unread)
-                  </span>
-                )}
-              </div>
-              <Link to="/messages" className="section-link">View All →</Link>
-            </div>
-
-            {messagePreviews.length === 0 ? (
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', padding: '8px 16px 16px' }}>No messages yet.</p>
-            ) : (
-              messagePreviews.map((msg) => {
-                const avatar = getAvatarStyle(msg.seed)
-                return (
-                  <Link key={msg.conversationId} to={`/messages/${msg.conversationId}`} className="msg-row">
-                    <div className="msg-avatar" style={{ background: avatar.background, color: avatar.color }}>
-                      {getInitials(msg.name)}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
-                        <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{msg.name}</span>
-                        <span style={{ fontSize: 10, color: 'var(--text-ghost)' }}>{formatMessageTime(msg.time)}</span>
-                      </div>
-                      <div style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text-muted)' }}>
-                        {msg.preview}
-                      </div>
-                    </div>
-                    {msg.unread > 0 && (
-                      <div style={{ width: 18, height: 18, background: '#06b6d4', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 600, color: '#000', flexShrink: 0 }}>
-                        {msg.unread}
-                      </div>
-                    )}
-                  </Link>
-                )
-              })
-            )}
-          </div>
+          <MiniCalendar appointments={appointments} assignments={assignments} />
         </div>
       </div>
 
@@ -451,7 +592,7 @@ export function StudentDashboard() {
           <div className="section-header">
             <div className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Icon icon="ph:chart-line-up" style={{ color: '#10b981', fontSize: 16 }} />
-              Learning Progress
+              Subject activity
             </div>
             <Link to="/student/progress" className="section-link">
               Full Report →
@@ -460,7 +601,7 @@ export function StudentDashboard() {
 
           {progress.subjects.length === 0 ? (
             <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              Complete sessions and assignments to see your learning progress.
+              Complete sessions and assignments to see activity by subject.
             </p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginBottom: 24 }}>
@@ -471,11 +612,14 @@ export function StudentDashboard() {
                       <div style={{ width: 6, height: 6, borderRadius: '50%', background: row.color }} />
                       <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)' }}>{row.name}</span>
                     </div>
-                    <span style={{ fontSize: 11, color: row.color, fontWeight: 500 }}>{row.pct}%</span>
+                    <span style={{ fontSize: 11, color: row.color, fontWeight: 500 }} title={row.metricLabel}>
+                      {row.pct}%
+                    </span>
                   </div>
                   <div className="progress-bar" style={{ height: 6, borderRadius: 3 }}>
                     <div className="progress-fill" style={{ width: `${row.pct}%`, background: row.gradient, borderRadius: 3 }} />
                   </div>
+                  <div style={{ fontSize: 10, marginTop: 4, color: 'var(--text-faint)' }}>{row.metricLabel}</div>
                 </div>
               ))}
             </div>

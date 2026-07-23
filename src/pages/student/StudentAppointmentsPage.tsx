@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { LearnerAppointmentsView } from '@/components/appointments/LearnerAppointmentsView'
+import { StudentSuspendedBanner } from '@/components/StudentSuspendedBanner'
 import { useAuth } from '@/context/AuthContext'
 import { useDashboardShellToast } from '@/hooks/useDashboardShellToast'
 import {
@@ -96,7 +97,9 @@ export function StudentAppointmentsPage() {
   if (!profile) return null
 
   return (
-    <LearnerAppointmentsView
+    <>
+      <StudentSuspendedBanner user={profile} variant="student" />
+      <LearnerAppointmentsView
       appointments={appointments}
       role="student"
       uiVariant="student"
@@ -111,6 +114,8 @@ export function StudentAppointmentsPage() {
       onReschedule={handleReschedule}
       tutorsById={tutorsById}
       onPaymentUpdated={loadAppointments}
+      onRefundUpdated={loadAppointments}
     />
+    </>
   )
 }

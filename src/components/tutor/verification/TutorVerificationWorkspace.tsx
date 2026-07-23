@@ -1,17 +1,19 @@
-import { type ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { Link } from 'react-router-dom'
+import { TutorCredentialUploadModal } from '@/components/tutor/TutorCredentialUploadModal'
 import { TutorVerificationApplyForm } from '@/components/tutor/verification/TutorVerificationApplyForm'
+import { VerificationHelpSection } from '@/components/tutor/verification/VerificationHelpSection'
 import {
   VerificationBenefits,
   VerificationBreadcrumb,
   VerificationDocuments,
-  VerificationHelpCard,
   VerificationTimeline,
   type TimelineStep,
 } from '@/components/tutor/verification/TutorVerificationShared'
 import { useTutorShell } from '@/context/TutorShellContext'
 import type { TutorVerificationStats } from '@/services/verificationStats'
+import type { TutorCredential } from '@/types/tutorCredential'
 import type { TutorProfile } from '@/types/tutor'
 import type { VerificationApplication } from '@/types/verification'
 import { canSubmitVerification } from '@/utils/verification'
@@ -64,14 +66,20 @@ export function TutorVerificationWorkspace({
         stats={stats}
         onOpen={openDocument}
         onShare={handleShare}
-        showToast={showToast}
+        onCredentialAdded={(credential) => {
+          onRefresh(
+            { ...tutor, credentials: [...(tutor.credentials ?? []), credential] },
+            application,
+          )
+          showToast('Credential submitted for admin review', 'ph:upload-simple')
+        }}
       />
     )
   }
 
   if (status === 'pending_review') {
     return (
-      <PendingView application={application} onOpen={openDocument} showToast={showToast} />
+      <PendingView application={application} onOpen={openDocument} />
     )
   }
 
@@ -83,7 +91,6 @@ export function TutorVerificationWorkspace({
         submitCheck={submitCheck}
         onRefresh={onRefresh}
         onOpen={openDocument}
-        showToast={showToast}
       />
     )
   }
@@ -94,7 +101,6 @@ export function TutorVerificationWorkspace({
       application={application}
       submitCheck={submitCheck}
       onRefresh={onRefresh}
-      showToast={showToast}
     />
   )
 }
@@ -105,21 +111,23 @@ function VerifiedView({
   stats,
   onOpen,
   onShare,
-  showToast,
+  onCredentialAdded,
 }: {
   tutor: TutorProfile
   application: VerificationApplication | null
   stats: TutorVerificationStats | null
   onOpen: (url: string, title: string) => void
   onShare: () => void
-  showToast: (message: string, icon?: string) => void
+  onCredentialAdded: (credential: TutorCredential) => void
 }) {
+  const [uploadOpen, setUploadOpen] = useState(false)
   const credentialId = formatCredentialId(application)
   const verifiedOn = application?.reviewedAt
   const documents = buildVerificationDocuments(application, true)
   const timeline = buildApprovedTimeline(application)
   const initials = getInitials(tutor.displayName)
   const educationLine = tutorEducationLine(tutor)
+  const credentials = tutor.credentials ?? []
 
   return (
     <div>
@@ -169,9 +177,14 @@ function VerifiedView({
             statusLabel="All verified"
             statusClass="verified"
             addAction={
-              <Link to="/tutor/profile" className="btn-ghost" style={{ fontSize: 11, padding: '5px 10px' }}>
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ fontSize: 11, padding: '5px 10px' }}
+                onClick={() => setUploadOpen(true)}
+              >
                 <Icon icon="ph:plus" style={{ fontSize: 12 }} /> Add Document
-              </Link>
+              </button>
             }
           />
           <VerificationBenefits unlocked />
@@ -219,9 +232,17 @@ function VerifiedView({
           </div>
 
           <SinceVerificationStats stats={stats} tutor={tutor} />
-          <VerificationHelpCard onClick={() => showToast('Opening support chat…', 'ph:chat-circle-dots')} />
+          <VerificationHelpSection />
         </div>
       </div>
+
+      <TutorCredentialUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        tutorId={tutor.uid}
+        credentials={credentials}
+        onSubmitted={onCredentialAdded}
+      />
     </div>
   )
 }
@@ -229,11 +250,9 @@ function VerifiedView({
 function PendingView({
   application,
   onOpen,
-  showToast,
 }: {
   application: VerificationApplication | null
   onOpen: (url: string, title: string) => void
-  showToast: (message: string, icon?: string) => void
 }) {
   const documents = buildVerificationDocuments(application, false)
   const timeline = buildPendingTimeline(application)
@@ -256,7 +275,7 @@ function PendingView({
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <VerificationTimeline steps={timeline} />
-          <VerificationHelpCard onClick={() => showToast('Opening support chat…', 'ph:chat-circle-dots')} />
+          <VerificationHelpSection />
         </div>
       </div>
     </div>
@@ -269,14 +288,12 @@ function RejectedView({
   submitCheck,
   onRefresh,
   onOpen,
-  showToast,
 }: {
   tutor: TutorProfile
   application: VerificationApplication | null
   submitCheck: ReturnType<typeof canSubmitVerification>
   onRefresh: (tutor: TutorProfile, application: VerificationApplication | null) => void
   onOpen: (url: string, title: string) => void
-  showToast: (message: string, icon?: string) => void
 }) {
   const documents = buildVerificationDocuments(application, false)
   const timeline = buildRejectedTimeline(application)
@@ -313,7 +330,7 @@ function RejectedView({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <VerificationTimeline steps={timeline} />
           <VerificationBenefits unlocked={false} />
-          <VerificationHelpCard onClick={() => showToast('Opening support chat…', 'ph:chat-circle-dots')} />
+          <VerificationHelpSection />
         </div>
       </div>
     </div>
@@ -325,13 +342,11 @@ function ApplyView({
   application,
   submitCheck,
   onRefresh,
-  showToast,
 }: {
   tutor: TutorProfile
   application: VerificationApplication | null
   submitCheck: ReturnType<typeof canSubmitVerification>
   onRefresh: (tutor: TutorProfile, application: VerificationApplication | null) => void
-  showToast: (message: string, icon?: string) => void
 }) {
   return (
     <div>
@@ -341,7 +356,7 @@ function ApplyView({
         badge="Get Verified"
         badgeIcon="ph:seal-check-fill"
         title="Become a verified tutor"
-        description="Submit your credentials and ₱399 payment proof to unlock bookings, your verification badge, and priority placement in search."
+        description="Submit your credentials and ₱399 payment proof to unlock bookings, your verification badge, and priority placement in search. You must be 18 years or older to register as a tutor."
         sealIcon="ph:seal-check-fill"
         actions={
           <Link to="/tutor/verification/terms" className="btn-secondary">
@@ -370,7 +385,7 @@ function ApplyView({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
           <VerificationBenefits unlocked={false} />
           <VerificationTimeline steps={buildApplyTimeline()} />
-          <VerificationHelpCard onClick={() => showToast('Opening support chat…', 'ph:chat-circle-dots')} />
+          <VerificationHelpSection />
         </div>
       </div>
     </div>

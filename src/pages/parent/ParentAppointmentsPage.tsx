@@ -111,6 +111,7 @@ export function ParentAppointmentsPage() {
       onReschedule={handleReschedule}
       tutorsById={tutorsById}
       onPaymentUpdated={loadAppointments}
+      onRefundUpdated={loadAppointments}
     />
   )
 }

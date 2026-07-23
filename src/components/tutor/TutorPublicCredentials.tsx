@@ -2,16 +2,31 @@ import { Icon } from '@iconify/react'
 import type { UiVariant } from '@/types/ui'
 import { isElevatedVariant, shellPrefix } from '@/types/ui'
 import type { TutorCredential } from '@/types/tutorCredential'
-import { isCredentialImage } from '@/utils/tutorCredentials'
-import { getSubmissionDownloadUrl } from '@/services/storage'
 
 interface TutorPublicCredentialsProps {
-  credentials: TutorCredential[]
+  /** Approved public credentials — only type labels are shown, never files. */
+  credentials?: TutorCredential[]
+  verified: boolean
   variant?: UiVariant
 }
 
-export function TutorPublicCredentials({ credentials, variant = 'default' }: TutorPublicCredentialsProps) {
-  if (credentials.length === 0) return null
+/** Categories students may see — labels only, no files or personal document data. */
+const VERIFIED_CHECKLIST = [
+  { icon: 'ph:identification-card', label: 'Identity documents verified' },
+  { icon: 'ph:graduation-cap', label: 'Academic credentials verified' },
+  { icon: 'ph:seal-check', label: 'Admin review completed' },
+] as const
+
+/**
+ * Public-facing verification summary only.
+ * Never shows ID images, diplomas, payment proof, school details, or download links.
+ */
+export function TutorPublicCredentials({
+  credentials = [],
+  verified,
+  variant = 'default',
+}: TutorPublicCredentialsProps) {
+  if (!verified) return null
 
   const elevated = isElevatedVariant(variant)
   const prefix = elevated ? shellPrefix(variant) : null
@@ -21,75 +36,111 @@ export function TutorPublicCredentials({ credentials, variant = 'default' }: Tut
   const sectionTitle = prefix
     ? `${prefix}-detail-section-title`
     : 'text-lg font-semibold text-slate-900'
-  const linkClass = prefix ? `${prefix}-link` : 'mt-2 inline-block text-sm font-medium text-brand-600 hover:underline'
+
+  const extraTitles = credentials
+    .map((c) => c.title.trim())
+    .filter(Boolean)
+    .filter((title, index, all) => all.findIndex((t) => t.toLowerCase() === title.toLowerCase()) === index)
 
   return (
     <section className={wrapper}>
-      <h3 className={sectionTitle}>Credentials & certificates</h3>
-      <div
-        className={elevated ? '' : 'mt-4'}
-        style={elevated ? { marginTop: 12, display: 'flex', flexDirection: 'column', gap: 12 } : undefined}
+      <h3 className={sectionTitle}>Admin verification</h3>
+      <p
+        style={{
+          margin: elevated ? '8px 0 0' : '8px 0 0',
+          fontSize: 12,
+          lineHeight: 1.5,
+          color: elevated ? 'var(--text-muted)' : '#64748b',
+        }}
       >
-        {credentials.map((credential) => (
-          <div
-            key={credential.id}
-            className={elevated ? '' : 'flex gap-4 rounded-xl border border-slate-100 p-4'}
-            style={
-              elevated
-                ? {
-                    display: 'flex',
-                    gap: 16,
-                    padding: '16px 18px',
-                    borderRadius: 12,
-                    border: '1px solid var(--border-subtle)',
-                    background: 'var(--surface-elevated)',
-                  }
-                : undefined
-            }
+        TutorHire confirmed these checks. Personal documents and payment proof stay private.
+      </p>
+
+      <ul
+        style={{
+          marginTop: 14,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+          listStyle: 'none',
+          padding: 0,
+        }}
+      >
+        {VERIFIED_CHECKLIST.map((item) => (
+          <li
+            key={item.label}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              fontSize: 13,
+              color: elevated ? 'var(--text-secondary)' : '#334155',
+            }}
           >
-            <div
-              className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg"
-              style={
-                elevated
-                  ? { border: '1px solid var(--border-subtle)', background: 'var(--bg-input)' }
-                  : { background: '#f8fafc' }
-              }
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                flexShrink: 0,
+                background: 'rgba(16, 185, 129, 0.1)',
+                color: '#059669',
+              }}
+              aria-hidden
             >
-              {isCredentialImage(credential.mimeType) ? (
-                <img
-                  src={credential.fileUrl}
-                  alt={credential.title}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <Icon icon="ph:file-pdf" width={28} style={{ color: '#f43f5e' }} />
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p style={{ fontWeight: 600, color: elevated ? 'var(--text-primary)' : undefined }}>
-                {credential.title}
-              </p>
-              <p className="text-sm" style={{ color: elevated ? 'var(--text-muted)' : '#64748b' }}>
-                {credential.issuingBody}
-                {credential.yearIssued ? ` · ${credential.yearIssued}` : ''}
-              </p>
-              <a
-                href={getSubmissionDownloadUrl(
-                  credential.fileUrl,
-                  credential.fileName,
-                  credential.mimeType,
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={linkClass}
-                style={elevated ? { display: 'inline-block', marginTop: 8, fontSize: 12 } : { marginTop: 8 }}
-              >
-                View certificate →
-              </a>
-            </div>
-          </div>
+              <Icon icon={item.icon} width={15} />
+            </span>
+            <span style={{ flex: 1 }}>{item.label}</span>
+            <Icon icon="ph:check-circle-fill" width={16} style={{ color: '#10b981', flexShrink: 0 }} />
+          </li>
         ))}
-      </div>
+      </ul>
+
+      {extraTitles.length > 0 && (
+        <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-subtle, #e2e8f0)' }}>
+          <p
+            style={{
+              margin: '0 0 8px',
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              color: elevated ? 'var(--text-faint)' : '#94a3b8',
+            }}
+          >
+            Also verified
+          </p>
+          <ul
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 6,
+              listStyle: 'none',
+              padding: 0,
+              margin: 0,
+            }}
+          >
+            {extraTitles.map((title) => (
+              <li
+                key={title}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 13,
+                  color: elevated ? 'var(--text-tertiary)' : '#475569',
+                }}
+              >
+                <Icon icon="ph:check" width={14} style={{ color: '#10b981', flexShrink: 0 }} />
+                {title}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }

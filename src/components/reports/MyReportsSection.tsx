@@ -4,16 +4,18 @@ import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { SettingsSection } from '@/components/settings/SettingParts'
 import { listReportsByReporter } from '@/services/userReports'
 import type { UserReport } from '@/types/userReport'
-import { REPORT_CATEGORY_LABELS, REPORT_STATUS_LABELS } from '@/types/userReport'
-import { reportSubjectLabel, isSupportTicket } from '@/utils/reportDisplay'
+import { REPORT_STATUS_LABELS } from '@/types/userReport'
+import { reportSubjectLabel, hasReporterOutcome, isSupportTicket, reportTargetLine } from '@/utils/reportDisplay'
+import { ReporterOutcomeBox } from '@/components/reports/ReporterOutcomeBox'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import '@/styles/reports.css'
 
 interface MyReportsSectionProps {
   reporterId: string
+  refreshKey?: number
 }
 
-export function MyReportsSection({ reporterId }: MyReportsSectionProps) {
+export function MyReportsSection({ reporterId, refreshKey = 0 }: MyReportsSectionProps) {
   const [reports, setReports] = useState<UserReport[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -34,14 +36,15 @@ export function MyReportsSection({ reporterId }: MyReportsSectionProps) {
     return () => {
       cancelled = true
     }
-  }, [reporterId])
+  }, [reporterId, refreshKey])
 
   return (
     <SettingsSection title="Safety" icon="ph:shield-warning" iconColor="#f43f5e">
       <div style={{ marginBottom: 14 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>My reports</div>
         <p style={{ fontSize: 12, color: 'var(--text-faint)', lineHeight: 1.5 }}>
-          Track reports you submitted. Admin notes are not shown here — you will be notified when a report is resolved.
+          Track reports you submitted. When a case is closed, you will see a resolution update below
+          your message.
         </p>
       </div>
 
@@ -65,7 +68,7 @@ export function MyReportsSection({ reporterId }: MyReportsSectionProps) {
                     {reportSubjectLabel(report)}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 2 }}>
-                    {isSupportTicket(report) ? 'Support ticket' : REPORT_CATEGORY_LABELS[report.category]}
+                    {isSupportTicket(report) ? 'Support ticket' : reportTargetLine(report)}
                     {' · '}
                     {new Date(report.createdAt).toLocaleDateString('en-PH', {
                       month: 'short',
@@ -76,7 +79,8 @@ export function MyReportsSection({ reporterId }: MyReportsSectionProps) {
                 </div>
                 <span className={`my-report-status ${report.status}`}>{REPORT_STATUS_LABELS[report.status]}</span>
               </div>
-              <p style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.5 }}>{report.description}</p>
+              <p className="my-report-description">{report.description}</p>
+              {hasReporterOutcome(report) && <ReporterOutcomeBox report={report} />}
             </div>
           ))}
         </div>

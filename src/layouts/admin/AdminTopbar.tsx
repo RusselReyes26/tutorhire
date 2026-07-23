@@ -1,6 +1,6 @@
 import { Icon } from '@iconify/react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { useAdminShell } from '@/context/AdminShellContext'
 import { AdminAnnouncementsTopbarButton } from '@/components/AdminAnnouncementsTopbarButton'
@@ -10,12 +10,16 @@ import { getInitials } from '@/utils/studentUi'
 export function AdminTopbar() {
   const { profile } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const adminTab = searchParams.get('tab') ?? 'overview'
+  const isRevenueTab = pathname === '/admin' && adminTab === 'revenue'
+  const isAuditTab = pathname === '/admin' && adminTab === 'audit'
+  const isLiveSearchTab = isRevenueTab || isAuditTab
   const {
     theme,
     toggleTheme,
     setMobileSidebarOpen,
-    sidebarCollapsed,
-    toggleSidebarCollapsed,
   } = useAdminShell()
   const [search, setSearch] = useState('')
   const [themeSpinning, setThemeSpinning] = useState(false)
@@ -35,9 +39,25 @@ export function AdminTopbar() {
   function handleSearchSubmit() {
     const q = search.trim()
     if (!q) return
+    if (isLiveSearchTab) {
+      const next = new URLSearchParams(searchParams)
+      next.set('tab', isAuditTab ? 'audit' : 'revenue')
+      next.set('q', q)
+      setSearchParams(next, { replace: true })
+      setSearch('')
+      return
+    }
     navigate(`/admin?tab=users&search=${encodeURIComponent(q)}`)
     setSearch('')
   }
+
+  const liveSearch = searchParams.get('q') ?? ''
+
+  const searchPlaceholder = isAuditTab
+    ? 'Search audit logs...'
+    : isRevenueTab
+      ? 'Search transactions...'
+      : 'Search users, tutors, or emails...'
 
   function handleThemeToggle() {
     setThemeSpinning(true)
@@ -60,25 +80,25 @@ export function AdminTopbar() {
         >
           <Icon icon="ph:list" width={18} />
         </button>
-        {sidebarCollapsed && (
-          <button
-            type="button"
-            className="admin-desktop-expand-btn"
-            onClick={toggleSidebarCollapsed}
-            aria-label="Expand sidebar"
-            title="Expand sidebar"
-          >
-            <Icon icon="ph:sidebar-simple" width={18} style={{ transform: 'scaleX(-1)' }} />
-          </button>
-        )}
         <div className="admin-search-box">
           <Icon icon="ph:magnifying-glass" style={{ color: 'var(--text-faint)', fontSize: 16, flexShrink: 0 }} />
           <input
             ref={searchRef}
             type="text"
-            placeholder="Search users, tutors, or emails..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            placeholder={searchPlaceholder}
+            value={isLiveSearchTab ? liveSearch : search}
+            onChange={(e) => {
+              if (isLiveSearchTab) {
+                const value = e.target.value
+                const next = new URLSearchParams(searchParams)
+                next.set('tab', isAuditTab ? 'audit' : 'revenue')
+                if (value) next.set('q', value)
+                else next.delete('q')
+                setSearchParams(next, { replace: true })
+              } else {
+                setSearch(e.target.value)
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleSearchSubmit()
             }}
@@ -130,19 +150,32 @@ export function AdminTopbar() {
               width: 32,
               height: 32,
               borderRadius: 9,
-              background: 'linear-gradient(135deg, #8b5cf6, #3b82f6)',
+              background: 'linear-gradient(135deg, #f43f5e, #ec4899)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontSize: 12,
               fontWeight: 600,
               color: '#fff',
+              flexShrink: 0,
             }}
           >
             {initials}
           </div>
-          <div style={{ lineHeight: 1.3, display: 'none' }} className="sm:block">
-            <div style={{ fontSize: 13, fontWeight: 500 }}>{profile.displayName}</div>
+          <div style={{ lineHeight: 1.3, minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: 13,
+                fontWeight: 500,
+                color: 'var(--text-primary)',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                maxWidth: 140,
+              }}
+            >
+              {profile.displayName || 'Admin'}
+            </div>
             <div style={{ fontSize: 10, color: 'var(--text-faint)' }}>Super Admin</div>
           </div>
         </Link>

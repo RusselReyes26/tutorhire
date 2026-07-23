@@ -1,8 +1,9 @@
 import { Icon } from '@iconify/react'
 import { Link, useLocation } from 'react-router-dom'
+import { tutorhireLogo } from '@/assets'
+import { useAuth } from '@/context/AuthContext'
 import { useStudentShell } from '@/context/StudentShellContext'
 import { isNavLinkActive } from '@/layouts/navLinks'
-import { getInitials } from '@/utils/studentUi'
 
 interface NavLinkConfig {
   to?: string
@@ -149,19 +150,14 @@ function NavSection({
   )
 }
 
-interface StudentSidebarProps {
-  displayName: string
-  onLogOut: () => void
-}
-
-export function StudentSidebar({ displayName, onLogOut }: StudentSidebarProps) {
+export function StudentSidebar() {
+  const { logOut } = useAuth()
   const {
     mobileSidebarOpen,
     setMobileSidebarOpen,
     sidebarCollapsed,
     toggleSidebarCollapsed,
   } = useStudentShell()
-  const initials = getInitials(displayName)
 
   return (
     <>
@@ -182,7 +178,7 @@ export function StudentSidebar({ displayName, onLogOut }: StudentSidebarProps) {
             onClick={() => setMobileSidebarOpen(false)}
           >
             <div className="student-sidebar-logo">
-              <Icon icon="ph:graduation-cap-fill" style={{ color: '#fff', fontSize: 18 }} />
+              <img src={tutorhireLogo} alt="" className="student-sidebar-logo-img" />
             </div>
             {!sidebarCollapsed && (
               <div className="student-sidebar-brand-text">
@@ -222,13 +218,10 @@ export function StudentSidebar({ displayName, onLogOut }: StudentSidebarProps) {
               >
                 <Icon icon="ph:sidebar-simple" width={18} style={{ transform: 'scaleX(-1)' }} />
               </button>
-              <div className="student-sidebar-user-avatar" title={displayName}>
-                {initials}
-              </div>
               <button
                 type="button"
                 className="student-sidebar-sign-out"
-                onClick={onLogOut}
+                onClick={() => logOut()}
                 aria-label="Sign out"
                 title="Sign out"
               >
@@ -236,20 +229,15 @@ export function StudentSidebar({ displayName, onLogOut }: StudentSidebarProps) {
               </button>
             </div>
           ) : (
-            <div className="student-sidebar-footer-expanded">
-              <div className="student-sidebar-user-avatar">{initials}</div>
-              <div className="student-sidebar-user-info">
-                <div className="student-sidebar-user-name">{displayName}</div>
-                <div className="student-sidebar-user-plan">Student</div>
-              </div>
+            <div className="student-sidebar-footer-expanded student-sidebar-footer-signout-only">
               <button
                 type="button"
-                className="student-sidebar-sign-out"
-                onClick={onLogOut}
+                className="student-sidebar-sign-out student-sidebar-sign-out-labeled"
+                onClick={() => logOut()}
                 aria-label="Sign out"
-                title="Sign out"
               >
                 <Icon icon="ph:sign-out" width={16} />
+                <span>Log out</span>
               </button>
             </div>
           )}

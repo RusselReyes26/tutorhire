@@ -1,5 +1,6 @@
 import { Icon } from '@iconify/react'
 import { Link } from 'react-router-dom'
+import { RequestSessionButton } from '@/components/tutor/RequestSessionButton'
 import { getConversationId } from '@/services/messages'
 import {
   formatJoinedLabel,
@@ -127,6 +128,12 @@ export function TutorStudentDetailPanel({
                 <span className="tutor-stu-detail-key">Location</span>
                 <span className="tutor-stu-detail-val">{student.location || '—'}</span>
               </div>
+              {student.phone ? (
+                <div className="tutor-stu-detail-row">
+                  <span className="tutor-stu-detail-key">Contact</span>
+                  <span className="tutor-stu-detail-val">{student.phone}</span>
+                </div>
+              ) : null}
             </>
           ) : (
             <p className="tutor-stu-privacy-note">
@@ -265,10 +272,18 @@ export function TutorStudentDetailPanel({
           <Icon icon="ph:notebook" width={13} />
           Assignments
         </Link>
-        <Link to="/tutor/appointments" className="btn-primary" style={{ fontSize: 11, padding: '8px 14px' }}>
-          <Icon icon="ph:calendar-plus" width={13} />
-          Schedule Session
+        <Link
+          to={`/tutor/students/${student.uid}`}
+          className="tutor-prof-btn-ghost-sm"
+        >
+          <Icon icon="ph:user-circle" width={13} />
+          Student profile
         </Link>
+        <RequestSessionButton
+          studentId={student.uid}
+          studentName={student.displayName}
+          style={{ fontSize: 11, padding: '8px 14px' }}
+        />
       </div>
     </div>
   )

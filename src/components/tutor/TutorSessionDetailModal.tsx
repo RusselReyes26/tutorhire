@@ -1,6 +1,8 @@
 import { Icon } from '@iconify/react'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
 import type { TutorSessionHistoryItem } from '@/utils/tutorSessionHistoryDisplay'
 import { formatPeso } from '@/utils/tutorEarningsDisplay'
+import { tutorStudentWorkspacePath } from '@/utils/profilePaths'
 
 interface TutorSessionDetailModalProps {
   item: TutorSessionHistoryItem | null
@@ -40,7 +42,13 @@ export function TutorSessionDetailModal({ item, open, onClose }: TutorSessionDet
                 {item.subject}
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }}>
-                with {item.studentName}
+                with{' '}
+                <ProfileNameLink
+                  to={tutorStudentWorkspacePath(item.studentId)}
+                  onClick={onClose}
+                >
+                  {item.studentName}
+                </ProfileNameLink>
               </div>
             </div>
           </div>

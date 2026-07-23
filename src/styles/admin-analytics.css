@@ -1,0 +1,237 @@
+.admin-shell .admin-analytics-period {
+  font-size: 11px;
+  color: var(--text-faint);
+  font-weight: 500;
+}
+
+.admin-shell .admin-analytics-chart {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  height: 160px;
+  padding: 14px 18px 24px;
+  overflow: hidden;
+}
+
+.admin-shell .admin-analytics-chart--footed {
+  padding-bottom: 8px;
+}
+
+.admin-shell .admin-analytics-chart-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+}
+
+.admin-shell .admin-analytics-chart-bar {
+  width: 60%;
+  max-width: 48px;
+  border-radius: 6px 6px 0 0;
+  transition: height 1s cubic-bezier(0.16, 1, 0.3, 1);
+  min-height: 4px;
+}
+
+.admin-shell .admin-analytics-chart-bar-stacked {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 60%;
+  max-width: 48px;
+  border-radius: 6px 6px 0 0;
+  overflow: hidden;
+  min-height: 4px;
+}
+
+.admin-shell .admin-analytics-stack-seg {
+  min-height: 2px;
+  width: 100%;
+}
+
+.admin-shell .admin-analytics-chart-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+  min-height: 14px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-analytics-chart-label {
+  font-size: 11px;
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-analytics-chart-label.current {
+  color: var(--text-tertiary);
+  font-weight: 600;
+}
+
+.admin-shell .admin-analytics-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.admin-shell .admin-analytics-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  max-width: 280px;
+}
+
+.admin-shell .admin-analytics-error {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.08);
+  border: 1px solid rgba(244, 63, 94, 0.2);
+  color: var(--danger-text, #f43f5e);
+  font-size: 13px;
+}
+
+.admin-shell .admin-analytics-panels-grid {
+  align-items: start;
+}
+
+.admin-shell .admin-analytics-role-card {
+  align-self: start;
+}
+
+.admin-shell .admin-analytics-role-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 22px 20px;
+}
+
+.admin-shell .admin-analytics-role-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-shell .admin-analytics-role-row:last-child {
+  margin-bottom: 0;
+}
+
+.admin-shell .admin-analytics-role-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-shell .admin-analytics-role-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-analytics-role-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-analytics-role-count {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.admin-shell .admin-analytics-role-pct {
+  margin-left: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.admin-shell .admin-analytics-bar-track {
+  height: 6px;
+  background: var(--bg-inset);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.admin-shell .admin-analytics-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.admin-shell .admin-analytics-chart-footer {
+  border-top: 1px solid var(--border-subtle);
+  padding: 14px 22px 18px;
+}
+
+.admin-shell .admin-analytics-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-analytics-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-shell .admin-analytics-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-analytics-revenue-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-shell .admin-analytics-revenue-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-analytics-revenue-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-shell .admin-analytics-revenue-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .admin-shell .admin-analytics-chart-val {
+    font-size: 9px;
+  }
+}

@@ -100,6 +100,9 @@ export function ElevatedMessagesView({ uiVariant }: ElevatedMessagesViewProps) {
     const otherUid = parts.find((uid) => uid !== profile.uid)
     if (!otherUid) return
 
+    let cancelled = false
+    setError('')
+
     getUserProfile(otherUid)
       .then((otherUser) =>
         getOrCreateConversation(
@@ -111,8 +114,18 @@ export function ElevatedMessagesView({ uiVariant }: ElevatedMessagesViewProps) {
           otherUser?.role ?? 'user',
         ),
       )
-      .catch((err) => setError(getFirebaseErrorMessage(err)))
-  }, [conversationId, profile, conversations, loading])
+      .then((id) => {
+        if (cancelled) return
+        if (id !== conversationId) navigate(`/messages/${id}`, { replace: true })
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getFirebaseErrorMessage(err))
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [conversationId, profile, conversations, loading, navigate])
 
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -193,10 +206,7 @@ export function ElevatedMessagesView({ uiVariant }: ElevatedMessagesViewProps) {
         </div>
       </div>
 
-      <div
-        className={`msg-chat-panel${!conversationId ? ' hidden-mobile' : ''}`}
-        style={{ display: 'flex', flex: 1, minWidth: 0, position: 'relative' }}
-      >
+      <div className={`msg-chat-panel${!conversationId ? ' hidden-mobile' : ''}`}>
         {activeConversation ? (
           <ElevatedChatPanel
             conversation={activeConversation}
@@ -206,14 +216,18 @@ export function ElevatedMessagesView({ uiVariant }: ElevatedMessagesViewProps) {
           <div className="msg-chat-empty">
             <Icon icon="ph:chat-circle-dots" className="msg-chat-empty-icon" />
             <h3>
-              {conversationId && !activeConversation
-                ? 'Loading conversation...'
-                : 'Select a conversation'}
+              {error
+                ? 'Could not open chat'
+                : conversationId && !activeConversation
+                  ? 'Loading conversation...'
+                  : 'Select a conversation'}
             </h3>
             <p>
-              {conversationId && !activeConversation
-                ? 'Please wait while we load your chat.'
-                : copy.select}
+              {error
+                ? error
+                : conversationId && !activeConversation
+                  ? 'Please wait while we load your chat.'
+                  : copy.select}
             </p>
           </div>
         )}

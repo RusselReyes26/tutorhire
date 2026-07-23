@@ -1,10 +1,11 @@
 import { Icon } from '@iconify/react'
-import { Link } from 'react-router-dom'
 import { BookSessionForm } from '@/components/BookSessionForm'
+import { BookingRequestSuccessPanel } from '@/components/booking/BookingRequestSuccessPanel'
 import { TutorCompletedSessionsStat } from '@/components/tutor/TutorCompletedSessionsStat'
 import { TutorProfileAvatar } from '@/components/tutor/TutorProfileAvatar'
 import { TutorPublicCredentials } from '@/components/tutor/TutorPublicCredentials'
 import { TutorQualificationsSummary } from '@/components/tutor/TutorQualificationsSummary'
+import { TutorServiceAreaDisplay } from '@/components/tutor/TutorServiceAreaDisplay'
 import { TutorProfileReviewsSection } from '@/components/tutor/TutorProfileReviewsSection'
 import { TutorRatingDisplay } from '@/components/TutorRatingDisplay'
 import { VerificationStatusBadge } from '@/components/VerificationStatusBadge'
@@ -13,6 +14,8 @@ import type { TutorCredential } from '@/types/tutorCredential'
 import type { TutorProfile } from '@/types/tutor'
 import type { UiVariant } from '@/types/ui'
 import { isTutorBookable } from '@/utils/verification'
+import { getDisplayableTutorBio } from '@/utils/tutorProfileDisplay'
+import '@/styles/tutor-public-profile.css'
 
 type ProfileSurfaceVariant = Extract<UiVariant, 'student' | 'parent' | 'tutor'>
 
@@ -41,12 +44,14 @@ interface TutorPublicProfileViewProps {
   showViewerActions?: boolean
   viewerActionsDisabled?: boolean
   booked?: boolean
+  bookedAppointmentId?: string | null
+  payerId?: string
   messaging?: boolean
   canMessage?: boolean
   messageBlockedReason?: string | null
   appointmentsPath?: string
   onMessageTutor?: () => void
-  onBookSuccess?: () => void
+  onBookSuccess?: (appointmentId: string) => void
   onReportTutor?: () => void
 }
 
@@ -59,6 +64,8 @@ export function TutorPublicProfileView({
   showViewerActions = true,
   viewerActionsDisabled = false,
   booked = false,
+  bookedAppointmentId = null,
+  payerId,
   messaging = false,
   canMessage = false,
   messageBlockedReason = null,
@@ -73,6 +80,7 @@ export function TutorPublicProfileView({
     variant === 'tutor' || variant === 'parent' || variant === 'student' ? variant : 'student'
   const surface = getDetailSurface(prefix)
   const avatarClass = prefix === 'parent' ? 'parent-rec-avatar' : 'tutor-rec-avatar'
+  const displayBio = getDisplayableTutorBio(tutor.bio)
 
   return (
     <div
@@ -80,71 +88,79 @@ export function TutorPublicProfileView({
       className={surface.grid}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-        <section className={surface.section}>
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              gap: 16,
-            }}
-          >
-            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-              <div className={avatarClass} style={{ width: 56, height: 56, overflow: 'hidden' }}>
-                <TutorProfileAvatar tutor={tutor} alt="" className="h-full w-full object-cover" />
-              </div>
-              <div>
-                <h2
-                  style={{
-                    fontSize: 24,
-                    fontWeight: 600,
-                    letterSpacing: '-0.02em',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  {tutor.displayName}
-                </h2>
-                {tutor.professionalTitle && (
-                  <p style={{ marginTop: 2, fontSize: 13, color: 'var(--text-muted)' }}>
-                    {tutor.professionalTitle}
-                  </p>
-                )}
-                <p style={{ marginTop: 4, fontSize: 13, color: 'var(--text-muted)' }}>
-                  {formatTutoringMode(tutor.mode)}
-                </p>
-                <div style={{ marginTop: 8 }}>
-                  <TutorRatingDisplay
-                    averageRating={tutor.averageRating}
-                    ratingCount={tutor.ratingCount}
-                    size="md"
-                    variant={variant}
-                  />
-                  <TutorCompletedSessionsStat count={completedSessionCount} variant={variant} />
-                </div>
-              </div>
+        <section className={`${surface.section} tutor-profile-hero`}>
+          <div className="tutor-profile-hero__top">
+            <div className={`${avatarClass} tutor-profile-hero__avatar`}>
+              <TutorProfileAvatar tutor={tutor} alt="" className="h-full w-full object-cover" />
             </div>
-            <VerificationStatusBadge
-              status={tutor.verificationStatus}
-              verified={tutor.verified}
-              variant={variant}
-            />
+
+            <div className="tutor-profile-hero__identity">
+              <div className="tutor-profile-hero__title-row">
+                <h2 className="tutor-profile-hero__name">{tutor.displayName}</h2>
+                <VerificationStatusBadge
+                  status={tutor.verificationStatus}
+                  verified={tutor.verified}
+                  variant={variant}
+                />
+              </div>
+
+              {tutor.professionalTitle ? (
+                <p className="tutor-profile-hero__title">{tutor.professionalTitle}</p>
+              ) : null}
+
+              <div className="tutor-profile-hero__meta-row">
+                <span className="tutor-profile-hero__mode">
+                  <Icon
+                    icon={
+                      tutor.mode === 'online'
+                        ? 'ph:video-camera'
+                        : tutor.mode === 'home'
+                          ? 'ph:house'
+                          : 'ph:arrows-left-right'
+                    }
+                    width={13}
+                  />
+                  {formatTutoringMode(tutor.mode)}
+                </span>
+                <span className="tutor-profile-hero__meta-dot" aria-hidden>
+                  ·
+                </span>
+                <TutorRatingDisplay
+                  averageRating={tutor.averageRating}
+                  ratingCount={tutor.ratingCount}
+                  size="md"
+                  variant={variant}
+                />
+              </div>
+
+              <TutorCompletedSessionsStat count={completedSessionCount} variant={variant} />
+            </div>
           </div>
 
-          {tutor.bio ? (
-            <p className={surface.body}>{tutor.bio}</p>
-          ) : (
-            <p className={surface.body} style={{ fontStyle: 'italic', color: 'var(--text-faint)' }}>
-              No bio added yet.
-            </p>
-          )}
+          {displayBio ? <p className={`tutor-profile-hero__bio ${surface.body}`}>{displayBio}</p> : null}
 
-          {tutor.location && (
-            <p className={surface.meta}>
-              <Icon icon="ph:map-pin" width={14} style={{ color: '#06b6d4' }} />
-              {tutor.location}
+          {tutor.phone ? (
+            <p className={surface.meta} style={{ marginTop: 10 }}>
+              <Icon icon="ph:phone" width={14} style={{ color: '#06b6d4' }} />
+              {tutor.phone}
             </p>
-          )}
+          ) : null}
+
+          {tutor.mode !== 'online' && tutor.serviceBarangays.length > 0 ? (
+            <div className="tutor-profile-hero__area">
+              <TutorServiceAreaDisplay
+                serviceBarangays={tutor.serviceBarangays}
+                metaClassName={surface.meta}
+              />
+            </div>
+          ) : tutor.location ? (
+            <div className="tutor-profile-hero__area">
+              <p className={surface.meta}>
+                <Icon icon="ph:map-pin" width={14} style={{ color: '#06b6d4' }} />
+                {tutor.location}
+              </p>
+            </div>
+          ) : null}
         </section>
 
         <TutorQualificationsSummary tutor={tutor} variant={variant} />
@@ -192,7 +208,11 @@ export function TutorPublicProfileView({
         )}
 
         {canViewCredentials && (
-          <TutorPublicCredentials credentials={approvedCredentials} variant={variant} />
+          <TutorPublicCredentials
+            credentials={approvedCredentials}
+            verified
+            variant={variant}
+          />
         )}
       </div>
 
@@ -275,18 +295,18 @@ export function TutorPublicProfileView({
                         : 'Only verified tutors can accept bookings on TutorHire.'}
                     </p>
                   </div>
+                ) : booked && bookedAppointmentId && payerId ? (
+                  <BookingRequestSuccessPanel
+                    appointmentsPath={appointmentsPath}
+                    appointmentId={bookedAppointmentId}
+                    tutor={tutor}
+                    payerId={payerId}
+                    variant={variant}
+                    onMessageTutor={onMessageTutor}
+                    messaging={messaging}
+                  />
                 ) : booked ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <p className={surface.alertSuccess}>
-                      Booking request sent! The tutor will confirm soon.
-                    </p>
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      You can now message this tutor about your booking.
-                    </p>
-                    <Link to={appointmentsPath} className={surface.link}>
-                      View my appointments →
-                    </Link>
-                  </div>
+                  <p className={surface.alertSuccess}>Booking request sent!</p>
                 ) : (
                   <BookSessionForm
                     tutor={tutor}

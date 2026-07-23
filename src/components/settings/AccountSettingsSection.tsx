@@ -8,6 +8,7 @@ interface AccountSettingsSectionProps {
   onResetPassword: () => void
   resettingPassword?: boolean
   role: Exclude<UserRole, 'admin'>
+  onTicketSubmitted?: () => void
 }
 
 export function AccountSettingsSection({
@@ -15,6 +16,7 @@ export function AccountSettingsSection({
   onResetPassword,
   resettingPassword = false,
   role,
+  onTicketSubmitted,
 }: AccountSettingsSectionProps) {
   return (
     <SettingsSection title="Account" icon="ph:user-circle-gear" iconColor="#06b6d4">
@@ -43,7 +45,7 @@ export function AccountSettingsSection({
       >
         <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>Managed at sign-up</span>
       </SettingRow>
-      <RequestAccountDeletionSection role={role} />
+      <RequestAccountDeletionSection role={role} onSubmitted={onTicketSubmitted} />
     </SettingsSection>
   )
 }

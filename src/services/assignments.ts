@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -14,7 +15,13 @@ import { db } from './firebase'
 import { getTutorAppointments } from './appointments'
 import { getStudentProfileForTutor } from './studentPrivacy'
 import { getUserProfile } from './users'
-import type { Assignment, AssignmentStatus, CreateAssignmentInput } from '@/types/assignment'
+import type {
+  Assignment,
+  AssignmentStatus,
+  CreateAssignmentInput,
+  GradeAssignmentInput,
+} from '@/types/assignment'
+import { parseGradeDisplay } from '@/utils/assignmentDisplay'
 
 function toIsoString(value: unknown): string {
   if (typeof value === 'string') return value
@@ -24,7 +31,36 @@ function toIsoString(value: unknown): string {
   return new Date().toISOString()
 }
 
+function resolveScoreFields(data: Record<string, unknown>): {
+  score: number | null
+  maxScore: number | null
+  grade: string | null
+} {
+  const points = typeof data.points === 'number' ? data.points : 100
+  const rawGrade = (data.grade as string | null) ?? null
+  let score = typeof data.score === 'number' ? data.score : null
+  let maxScore = typeof data.maxScore === 'number' ? data.maxScore : null
+
+  if (score === null || maxScore === null) {
+    const parsed = parseGradeDisplay(rawGrade)
+    if (score === null && parsed.score !== null) score = parsed.score
+    if (maxScore === null && parsed.max !== null) maxScore = parsed.max
+  }
+
+  if (score !== null && maxScore === null) maxScore = points
+
+  const grade =
+    score !== null && maxScore !== null
+      ? `${score}/${maxScore}`
+      : rawGrade
+
+  return { score, maxScore, grade }
+}
+
 export function mapAssignment(id: string, data: Record<string, unknown>): Assignment {
+  const { score, maxScore, grade } = resolveScoreFields(data)
+  const status = (data.status as AssignmentStatus) ?? 'assigned'
+
   return {
     id,
     tutorId: (data.tutorId as string) ?? '',
@@ -35,14 +71,20 @@ export function mapAssignment(id: string, data: Record<string, unknown>): Assign
     description: (data.description as string) ?? '',
     subject: (data.subject as string) ?? '',
     dueDate: toIsoString(data.dueDate),
-    status: (data.status as AssignmentStatus) ?? 'assigned',
+    status,
+    materialFileUrl: (data.materialFileUrl as string | null) ?? null,
+    materialFileName: (data.materialFileName as string | null) ?? null,
     submissionFileUrl: (data.submissionFileUrl as string | null) ?? null,
     submissionFileName: (data.submissionFileName as string | null) ?? null,
     submissionNotes: (data.submissionNotes as string | null) ?? null,
     submittedAt: data.submittedAt ? toIsoString(data.submittedAt) : null,
-    grade: (data.grade as string | null) ?? null,
+    score,
+    maxScore,
+    grade,
     feedback: (data.feedback as string | null) ?? null,
     points: typeof data.points === 'number' ? data.points : 100,
+    gradedAt: data.gradedAt ? toIsoString(data.gradedAt) : null,
+    returnedAt: data.returnedAt ? toIsoString(data.returnedAt) : null,
     createdAt: toIsoString(data.createdAt),
     updatedAt: toIsoString(data.updatedAt),
   }
@@ -84,16 +126,28 @@ export async function getTutorStudents(tutorId: string): Promise<StudentOption[]
 
 export async function createAssignment(input: CreateAssignmentInput): Promise<string> {
   const docRef = await addDoc(collection(db, 'assignments'), {
-    ...input,
-    points: input.points ?? 100,
+    tutorId: input.tutorId,
+    tutorName: input.tutorName,
+    studentId: input.studentId,
+    studentName: input.studentName,
+    title: input.title,
+    description: input.description,
+    subject: input.subject,
     dueDate: input.dueDate,
+    points: input.points ?? 100,
+    materialFileUrl: input.materialFileUrl ?? null,
+    materialFileName: input.materialFileName ?? null,
     status: 'assigned',
     submissionFileUrl: null,
     submissionFileName: null,
     submissionNotes: null,
     submittedAt: null,
+    score: null,
+    maxScore: null,
     grade: null,
     feedback: null,
+    gradedAt: null,
+    returnedAt: null,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
@@ -131,6 +185,14 @@ export async function getTutorAssignments(tutorId: string): Promise<Assignment[]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
 }
 
+/** Admin-only: list every assignment on the platform. */
+export async function listAllAssignmentsForAdmin(): Promise<Assignment[]> {
+  const snapshot = await getDocs(collection(db, 'assignments'))
+  return snapshot.docs
+    .map((docSnap) => mapAssignment(docSnap.id, docSnap.data()))
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+}
+
 export async function getStudentAssignments(studentId: string): Promise<Assignment[]> {
   const snapshot = await getDocs(
     query(collection(db, 'assignments'), where('studentId', '==', studentId)),
@@ -154,14 +216,19 @@ export async function getAssignmentsForStudents(studentIds: string[]): Promise<A
 
 export async function submitAssignment(
   assignmentId: string,
-  fileUrl: string,
-  fileName: string,
+  fileUrl: string | null,
+  fileName: string | null,
   notes?: string,
 ): Promise<void> {
+  const trimmedNotes = notes?.trim() || null
+  if (!fileUrl && !trimmedNotes) {
+    throw new Error('Add notes or attach a file to submit.')
+  }
+
   await updateDoc(doc(db, 'assignments', assignmentId), {
     submissionFileUrl: fileUrl,
     submissionFileName: fileName,
-    submissionNotes: notes?.trim() || null,
+    submissionNotes: trimmedNotes,
     submittedAt: serverTimestamp(),
     status: 'submitted',
     updatedAt: serverTimestamp(),
@@ -170,14 +237,50 @@ export async function submitAssignment(
 
 export async function gradeAssignment(
   assignmentId: string,
-  grade: string,
-  feedback: string,
+  input: GradeAssignmentInput,
 ): Promise<void> {
+  const score = Number(input.score)
+  const maxScore = Number(input.maxScore)
+
+  if (!Number.isFinite(score) || score < 0) {
+    throw new Error('Score must be a number of 0 or greater.')
+  }
+  if (!Number.isFinite(maxScore) || maxScore <= 0) {
+    throw new Error('Max score must be a positive number.')
+  }
+  if (score > maxScore) {
+    throw new Error('Score cannot be higher than the max points.')
+  }
+
   await updateDoc(doc(db, 'assignments', assignmentId), {
-    grade,
-    feedback,
+    score,
+    maxScore,
+    grade: `${score}/${maxScore}`,
+    feedback: input.feedback?.trim() || null,
     status: 'graded',
     gradedAt: serverTimestamp(),
+    returnedAt: null,
     updatedAt: serverTimestamp(),
   })
+}
+
+export async function returnAssignment(
+  assignmentId: string,
+  feedback?: string,
+): Promise<void> {
+  await updateDoc(doc(db, 'assignments', assignmentId), {
+    status: 'returned',
+    score: null,
+    maxScore: null,
+    grade: null,
+    feedback: feedback?.trim() || null,
+    gradedAt: null,
+    returnedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+/** Admin (or owning tutor): permanently remove an assignment. */
+export async function deleteAssignment(assignmentId: string): Promise<void> {
+  await deleteDoc(doc(db, 'assignments', assignmentId))
 }

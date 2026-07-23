@@ -4,13 +4,18 @@ import { parseGradeDisplay } from '@/utils/assignmentDisplay'
 
 export interface SubjectProgress {
   name: string
+  /** 0–100. Meaning depends on `metricLabel`. */
   pct: number
+  /** Honest label for what `pct` measures. */
+  metricLabel: 'Assignment completion' | 'Session activity'
   color: string
   gradient: string
   sessions: number
   hrs: number
   grade: number | null
+  /** Assignment titles for this subject (not curriculum topics). */
   topics: string[]
+  /** Assignment titles with a score ≥ 75% (not true mastery). */
   mastered: string[]
 }
 
@@ -54,15 +59,20 @@ const SUBJECT_META: Record<string, { color: string; gradient: string }> = {
 const DEFAULT_META = { color: '#71717a', gradient: 'linear-gradient(90deg,#71717a,#a1a1aa)' }
 
 const ACHIEVEMENT_DEFS: Omit<AchievementItem, 'unlocked'>[] = [
-  { icon: '🔥', name: 'First Session', desc: 'Complete your first session', bg: 'rgba(245,158,11,.12)' },
-  { icon: '📚', name: 'Bookworm', desc: 'Complete 10 sessions', bg: 'rgba(6,182,212,.12)' },
-  { icon: '⭐', name: 'Top Rater', desc: 'Rate 5 tutors', bg: 'rgba(139,92,246,.12)' },
-  { icon: '💯', name: 'Perfect Score', desc: 'Get 100% on an assignment', bg: 'rgba(16,185,129,.12)' },
-  { icon: '🔥', name: 'Week Warrior', desc: '7-day study streak', bg: 'rgba(244,63,94,.12)' },
+  { icon: '🔥', name: 'First Session', desc: 'Complete your first tutoring session', bg: 'rgba(245,158,11,.12)' },
+  { icon: '📚', name: 'Bookworm', desc: 'Complete 10 tutoring sessions', bg: 'rgba(6,182,212,.12)' },
+  { icon: '⭐', name: 'Top Rater', desc: 'Rate 5 tutors after sessions', bg: 'rgba(139,92,246,.12)' },
+  { icon: '💯', name: 'Perfect Score', desc: 'Earn 100% on a graded assignment', bg: 'rgba(16,185,129,.12)' },
+  { icon: '🔥', name: 'Week Warrior', desc: 'Complete sessions on 7 days in a row', bg: 'rgba(244,63,94,.12)' },
   { icon: '📝', name: 'Assignment Ace', desc: 'Submit 5 assignments', bg: 'rgba(245,158,11,.12)' },
-  { icon: '🏆', name: 'Subject Master', desc: 'Master all topics in a subject', bg: 'rgba(16,185,129,.12)' },
-  { icon: '🎯', name: 'Streak Master', desc: '30-day study streak', bg: 'rgba(139,92,246,.12)' },
-  { icon: '💎', name: 'Diamond Learner', desc: 'Complete 50 sessions', bg: 'rgba(6,182,212,.12)' },
+  {
+    icon: '🏆',
+    name: 'Strong Results',
+    desc: 'Score ≥75% on every graded assignment in one subject',
+    bg: 'rgba(16,185,129,.12)',
+  },
+  { icon: '🎯', name: 'Streak Master', desc: 'Complete sessions on 30 days in a row', bg: 'rgba(139,92,246,.12)' },
+  { icon: '💎', name: 'Diamond Learner', desc: 'Complete 50 tutoring sessions', bg: 'rgba(6,182,212,.12)' },
   { icon: '👑', name: 'TutorHire Legend', desc: 'Unlock all other achievements', bg: 'rgba(245,158,11,.12)' },
 ]
 
@@ -86,7 +96,7 @@ function buildAchievements(input: {
     'Perfect Score': perfectScore,
     'Week Warrior': input.dayStreak >= 7,
     'Assignment Ace': input.submittedCount >= 5,
-    'Subject Master': subjectMaster,
+    'Strong Results': subjectMaster,
     'Streak Master': input.dayStreak >= 30,
     'Diamond Learner': input.sessionsCompleted >= 50,
   }
@@ -110,6 +120,7 @@ function buildSubjectTopics(
   subjectAppts: Appointment[],
   subjectAssigns: Assignment[],
 ): { topics: string[]; mastered: string[] } {
+  // Topics here are assignment titles — not a formal curriculum map.
   const topics = [...new Set(subjectAssigns.map((a) => a.title).filter(Boolean))]
 
   if (topics.length === 0 && subjectAppts.length > 0) {
@@ -117,12 +128,28 @@ function buildSubjectTopics(
   }
 
   const mastered = subjectAssigns
-    .filter((a) => a.status === 'graded' && a.grade)
-    .filter((a) => (parseGradeDisplay(a.grade).percent ?? 0) >= 75)
+    .filter((a) => a.status === 'graded')
+    .filter((a) => {
+      if (typeof a.score === 'number' && typeof a.maxScore === 'number' && a.maxScore > 0) {
+        return (a.score / a.maxScore) * 100 >= 75
+      }
+      return (parseGradeDisplay(a.grade).percent ?? 0) >= 75
+    })
     .map((a) => a.title)
 
   return { topics, mastered: [...new Set(mastered)] }
 }
+
+/** Session activity score from completed sessions (capped). Not learning mastery. */
+export function sessionActivityPct(sessionsCompleted: number): number {
+  return Math.min(100, Math.max(0, sessionsCompleted * 5))
+}
+
+export const ASSIGNMENT_COMPLETION_HINT =
+  'Share of assigned work that is submitted or graded'
+
+export const SESSION_ACTIVITY_HINT =
+  'Based on completed tutoring sessions (5% per session, capped at 100%)'
 
 export const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const
 
@@ -202,12 +229,20 @@ function formatTime(iso: string): string {
 }
 
 function gradeLetter(pct: number): string {
-  if (pct >= 90) return 'A'
-  if (pct >= 80) return 'B+'
-  if (pct >= 75) return 'B'
-  if (pct >= 70) return 'C+'
-  if (pct >= 60) return 'C'
-  return 'D'
+  // Informal TutorHire bands aligned to DepEd K–12 descriptors (not an official report card).
+  if (pct >= 90) return 'O'
+  if (pct >= 85) return 'VS'
+  if (pct >= 80) return 'S'
+  if (pct >= 75) return 'FS'
+  return 'NI'
+}
+
+export function gradeBandLabel(pct: number): string {
+  if (pct >= 90) return 'Outstanding'
+  if (pct >= 85) return 'Very Satisfactory'
+  if (pct >= 80) return 'Satisfactory'
+  if (pct >= 75) return 'Fairly Satisfactory'
+  return 'Needs Improvement'
 }
 
 export function gradeColor(pct: number): string {
@@ -270,9 +305,14 @@ export function buildStudentProgress(
   const totalMinutes = completed.reduce((sum, a) => sum + a.durationMinutes, 0)
   const totalHrs = totalMinutes > 0 ? Math.round((totalMinutes / 60) * 10) / 10 : 0
 
-  const graded = assignments.filter((a) => a.status === 'graded' && a.grade)
+  const graded = assignments.filter((a) => a.status === 'graded' && (a.grade || a.score !== null))
   const gradePercents = graded
-    .map((a) => parseGradeDisplay(a.grade).percent)
+    .map((a) => {
+      if (typeof a.score === 'number' && typeof a.maxScore === 'number' && a.maxScore > 0) {
+        return Math.round((a.score / a.maxScore) * 100)
+      }
+      return parseGradeDisplay(a.grade).percent
+    })
     .filter((p): p is number => p !== null)
   const avgGrade = gradePercents.length
     ? Math.round(gradePercents.reduce((a, b) => a + b, 0) / gradePercents.length)
@@ -284,25 +324,15 @@ export function buildStudentProgress(
   const assignmentsLabel =
     assignments.length > 0 ? `${submittedCount}/${assignments.length}` : '0/0'
 
+  const assignmentCompletionPct =
+    assignments.length > 0 ? Math.round((submittedCount / assignments.length) * 100) : 0
+  const sessionActivity = sessionActivityPct(sessionsCompleted)
+
   const now = new Date()
   const sessionsThisMonth = completed.filter((a) => {
     const d = new Date(a.scheduledAt)
     return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
   }).length
-
-  const overallPct =
-    assignments.length > 0
-      ? Math.min(
-          100,
-          Math.round(
-            (graded.length / assignments.length) * 55 +
-              (submittedCount / assignments.length) * 25 +
-              Math.min(sessionsCompleted, 20) * 1,
-          ),
-        )
-      : sessionsCompleted > 0
-        ? Math.min(100, sessionsCompleted * 5)
-        : 0
 
   const subjectNames = [
     ...new Set([
@@ -317,7 +347,12 @@ export function buildStudentProgress(
     const subjectAssigns = assignments.filter((a) => a.subject === name)
     const subjectGraded = subjectAssigns.filter((a) => a.status === 'graded')
     const subjectGrades = subjectGraded
-      .map((a) => parseGradeDisplay(a.grade).percent)
+      .map((a) => {
+        if (typeof a.score === 'number' && typeof a.maxScore === 'number' && a.maxScore > 0) {
+          return Math.round((a.score / a.maxScore) * 100)
+        }
+        return parseGradeDisplay(a.grade).percent
+      })
       .filter((p): p is number => p !== null)
     const avgSubjectGrade =
       subjectGrades.length > 0
@@ -326,18 +361,22 @@ export function buildStudentProgress(
     const doneAssigns = subjectAssigns.filter(
       (a) => a.status === 'graded' || a.status === 'submitted',
     ).length
-    const pct =
-      subjectAssigns.length > 0
-        ? Math.round((doneAssigns / subjectAssigns.length) * 100)
-        : subjectAppts.length > 0
-          ? Math.min(100, subjectAppts.length * 10)
-          : 0
+    const hasAssignments = subjectAssigns.length > 0
+    const pct = hasAssignments
+      ? Math.round((doneAssigns / subjectAssigns.length) * 100)
+      : subjectAppts.length > 0
+        ? Math.min(100, subjectAppts.length * 10)
+        : 0
+    const metricLabel: SubjectProgress['metricLabel'] = hasAssignments
+      ? 'Assignment completion'
+      : 'Session activity'
     const hrs = Math.round((subjectAppts.reduce((s, a) => s + a.durationMinutes, 0) / 60) * 10) / 10
     const { topics, mastered } = buildSubjectTopics(name, subjectAppts, subjectAssigns)
 
     return {
       name,
       pct: Math.min(100, pct),
+      metricLabel,
       color: meta.color,
       gradient: meta.gradient,
       sessions: subjectAppts.length,
@@ -353,12 +392,20 @@ export function buildStudentProgress(
     .slice(0, 5)
     .map((a) => {
       const parsed = parseGradeDisplay(a.grade)
+      const score =
+        typeof a.score === 'number'
+          ? a.score
+          : (parsed.score ?? parsed.percent ?? 0)
+      const total =
+        typeof a.maxScore === 'number' && a.maxScore > 0
+          ? a.maxScore
+          : (parsed.max ?? 100)
       return {
         id: a.id,
         title: a.title,
         subject: a.subject,
-        score: parsed.score ?? parsed.percent ?? 0,
-        total: parsed.max ?? 100,
+        score,
+        total,
         date: formatShortDate(a.dueDate),
       }
     })
@@ -398,7 +445,11 @@ export function buildStudentProgress(
     avgGrade,
     dayStreak: computeDayStreak(completed),
     avgRatingGiven,
-    overallPct,
+    /** @deprecated Prefer assignmentCompletionPct + sessionActivityPct shown separately */
+    overallPct: assignmentCompletionPct,
+    assignmentCompletionPct,
+    hasAssignments: assignments.length > 0,
+    sessionActivityPct: sessionActivity,
     assignmentsLabel,
     sessionsThisMonth,
     subjects,

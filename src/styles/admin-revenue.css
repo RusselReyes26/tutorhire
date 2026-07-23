@@ -1,0 +1,400 @@
+.admin-shell .admin-revenue-error {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: 13px;
+}
+
+.admin-shell .admin-revenue-section-body {
+  padding: 18px 22px 22px;
+}
+
+.admin-shell .admin-revenue-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 24px;
+}
+
+.admin-shell .admin-revenue-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  font-family: inherit;
+  margin-bottom: -1px;
+}
+
+.admin-shell .admin-revenue-tab:hover {
+  color: var(--text-tertiary);
+}
+
+.admin-shell .admin-revenue-tab.active {
+  color: var(--text-primary);
+  border-bottom-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.06);
+}
+
+.admin-shell .admin-revenue-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.admin-shell .admin-revenue-metric {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
+  transition: all 0.3s ease;
+}
+
+.admin-shell .admin-revenue-metric:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+}
+
+.admin-shell .admin-revenue-metric-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 14px 14px 0 0;
+}
+
+.admin-shell .admin-revenue-metric-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-shell .admin-revenue-metric-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-revenue-metric-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-revenue-metric-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.admin-shell .admin-revenue-metric-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.admin-shell .admin-revenue-metric-sub.up {
+  color: #10b981;
+  font-weight: 500;
+}
+
+.admin-shell .admin-revenue-metric-sub.down {
+  color: #f43f5e;
+  font-weight: 500;
+}
+
+.admin-shell .admin-revenue-chart-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.admin-shell .admin-revenue-chart-wrap {
+  height: 260px;
+  position: relative;
+}
+
+.admin-shell .admin-revenue-panels-grid {
+  align-items: start;
+}
+
+.admin-shell .admin-revenue-section-header {
+  align-items: flex-start;
+}
+
+.admin-shell .admin-revenue-section-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-shell .admin-revenue-section-header .admin-revenue-info-note {
+  margin: 0;
+}
+
+.admin-shell .admin-revenue-tutor-card {
+  align-self: start;
+}
+
+.admin-shell .admin-revenue-tutor-list {
+  padding: 12px 22px 16px;
+}
+
+.admin-shell .admin-revenue-tutor-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-revenue-tutor-row:first-child {
+  padding-top: 4px;
+}
+
+.admin-shell .admin-revenue-tutor-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.admin-shell .admin-revenue-tutor-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.admin-shell .admin-revenue-tutor-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-shell .admin-revenue-tutor-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.3;
+  margin-bottom: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-shell .admin-revenue-tutor-bar-track {
+  height: 6px;
+  background: var(--bg-inset);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.admin-shell .admin-revenue-tutor-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.admin-shell .admin-revenue-tutor-stats {
+  flex-shrink: 0;
+  text-align: right;
+  min-width: 72px;
+  padding-top: 1px;
+}
+
+.admin-shell .admin-revenue-tutor-amount {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.admin-shell .admin-revenue-tutor-percent {
+  font-size: 10px;
+  color: var(--text-faint);
+  margin-top: 4px;
+}
+
+.admin-shell .admin-revenue-txn-list {
+  padding: 8px 10px 12px;
+}
+
+.admin-shell .admin-revenue-transactions-card {
+  margin-bottom: 8px;
+}
+
+.admin-shell .admin-revenue-txn-count {
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-revenue-txn-panel {
+  max-height: min(72vh, calc(100vh - 300px));
+  overflow-y: auto;
+  padding: 8px 10px 14px;
+  scrollbar-gutter: stable;
+}
+
+.admin-shell .admin-revenue-txn-panel::-webkit-scrollbar {
+  width: 6px;
+}
+
+.admin-shell .admin-revenue-txn-panel::-webkit-scrollbar-thumb {
+  background: var(--border-medium);
+  border-radius: 999px;
+}
+
+.admin-shell .admin-revenue-txn-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.admin-shell .admin-revenue-txn-detail {
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+
+.admin-shell .admin-revenue-txn {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  transition: background 0.15s ease;
+}
+
+.admin-shell .admin-revenue-txn:hover {
+  background: var(--bg-hover);
+}
+
+.admin-shell .admin-revenue-txn-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-revenue-txn-amount {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.admin-shell .admin-revenue-status {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.admin-shell .admin-revenue-status.completed {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--verified-border);
+}
+
+.admin-shell .admin-revenue-status.pending {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border: 1px solid var(--pending-border);
+}
+
+.admin-shell .admin-revenue-status.refunded {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+
+.admin-shell .admin-revenue-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+}
+
+.admin-shell .admin-revenue-empty--compact {
+  padding: 28px 20px 24px;
+}
+
+.admin-shell .admin-revenue-empty p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  max-width: 300px;
+}
+
+.admin-shell .admin-revenue-info-note {
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.4;
+}
+
+@media (max-width: 1100px) {
+  .admin-shell .admin-revenue-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-shell .admin-revenue-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-shell .admin-revenue-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-shell .admin-revenue-metric-value {
+    font-size: 20px;
+  }
+}

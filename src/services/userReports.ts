@@ -23,7 +23,13 @@ import {
   PLATFORM_SUPPORT_USER_ROLE,
   type SupportTicketCategory,
 } from '@/constants/supportTickets'
+import {
+  NO_SHOW_AUTO_SUSPEND_AFTER_RESOLVED_REPORTS,
+} from '@/constants/adminInternalRules'
 import { setTutorVerified } from '@/services/admin'
+import { applyParentPolicySuspension } from '@/services/parentSuspension'
+import { applyNoShowSuspension } from '@/services/tutorSuspension'
+import { applyStudentNoShowSuspension } from '@/services/studentSuspension'
 import { createReportResolvedNotification } from '@/services/notificationsFirestore'
 import { db } from './firebase'
 
@@ -61,6 +67,9 @@ function mapUserReport(id: string, data: Record<string, unknown>): UserReport {
     reviewedBy: (data.reviewedBy as string | undefined) ?? undefined,
     reviewedAt: data.reviewedAt ? toIsoString(data.reviewedAt) : undefined,
     tutorUnverified: data.tutorUnverified === true,
+    tutorSuspended: data.tutorSuspended === true,
+    studentSuspended: data.studentSuspended === true,
+    parentSuspended: data.parentSuspended === true,
     createdAt: toIsoString(data.createdAt),
     updatedAt: toIsoString(data.updatedAt),
   }
@@ -69,7 +78,8 @@ function mapUserReport(id: string, data: Record<string, unknown>): UserReport {
 export async function hasRecentDuplicateReport(
   reporterId: string,
   reportedUserId: string,
-): Promise<boolean> {
+  appointmentId?: string,
+): Promise<'appointment' | 'user' | false> {
   const snapshot = await getDocs(
     query(
       collection(db, COLLECTION),
@@ -80,10 +90,21 @@ export async function hasRecentDuplicateReport(
   )
 
   const cutoff = Date.now() - DUPLICATE_WINDOW_MS
-  return snapshot.docs.some((docSnap) => {
+  const recent = snapshot.docs.filter((docSnap) => {
     const createdAt = toIsoString(docSnap.data().createdAt)
     return new Date(createdAt).getTime() >= cutoff
   })
+
+  if (recent.length === 0) return false
+
+  if (appointmentId) {
+    const sameAppointment = recent.some(
+      (docSnap) => docSnap.data().appointmentId === appointmentId,
+    )
+    if (sameAppointment) return 'appointment'
+  }
+
+  return 'user'
 }
 
 async function hasRecentOpenSupportTicket(
@@ -166,9 +187,16 @@ export async function submitUserReport(input: SubmitUserReportInput): Promise<st
     throw new Error('You cannot report yourself.')
   }
 
-  const duplicate = await hasRecentDuplicateReport(input.reporterId, input.reportedUserId)
-  if (duplicate) {
-    throw new Error('You already submitted a report about this user. Please wait for review.')
+  const duplicate = await hasRecentDuplicateReport(
+    input.reporterId,
+    input.reportedUserId,
+    input.appointmentId,
+  )
+  if (duplicate === 'appointment') {
+    throw new Error('You already reported this appointment. Please wait for review.')
+  }
+  if (duplicate === 'user') {
+    throw new Error('You already reported this user. Please wait for review.')
   }
 
   const docRef = await addDoc(collection(db, COLLECTION), {
@@ -227,6 +255,27 @@ export async function countOpenReports(): Promise<number> {
   return snapshot.size
 }
 
+export async function countResolvedNoShowReportsAgainstUser(
+  reportedUserId: string,
+  excludeReportId?: string,
+): Promise<number> {
+  const snapshot = await getDocs(
+    query(collection(db, COLLECTION), where('reportedUserId', '==', reportedUserId)),
+  )
+
+  return snapshot.docs.filter((docSnap) => {
+    if (docSnap.id === excludeReportId) return false
+    const data = docSnap.data()
+    return data.category === 'no_show' && data.status === 'resolved'
+  }).length
+}
+
+export function willAutoSuspendForNoShowReportThreshold(
+  resolvedNoShowCount: number,
+): boolean {
+  return resolvedNoShowCount + 1 >= NO_SHOW_AUTO_SUSPEND_AFTER_RESOLVED_REPORTS
+}
+
 export async function updateUserReportStatus(
   report: UserReport,
   adminId: string,
@@ -234,20 +283,97 @@ export async function updateUserReportStatus(
     status: UserReportStatus
     adminNote?: string
     unverifyTutor?: boolean
+    suspendTutorNoShow?: boolean
+    suspendStudentNoShow?: boolean
+    suspendReportedUser?: boolean
   },
 ): Promise<void> {
   const nextNote = input.adminNote?.trim() ?? report.adminNote ?? ''
+  const suspensionNotes: string[] = []
+  let suspendedTutor = false
+  let suspendedStudent = false
+  let suspendedParent = false
+  let unverifiedTutor = Boolean(input.unverifyTutor)
+
+  let shouldSuspend =
+    input.suspendReportedUser ||
+    input.suspendTutorNoShow ||
+    input.suspendStudentNoShow
+
+  const isSuspendableNoShowResolution =
+    input.status === 'resolved' &&
+    report.category === 'no_show' &&
+    report.contextType !== 'support' &&
+    report.reportedUserId !== PLATFORM_SUPPORT_USER_ID &&
+    (report.reportedUserRole === 'student' ||
+      report.reportedUserRole === 'tutor' ||
+      report.reportedUserRole === 'parent')
+
+  if (isSuspendableNoShowResolution && !shouldSuspend) {
+    const priorResolved = await countResolvedNoShowReportsAgainstUser(
+      report.reportedUserId,
+      report.id,
+    )
+    if (willAutoSuspendForNoShowReportThreshold(priorResolved)) {
+      shouldSuspend = true
+      suspensionNotes.push(
+        `Internal rule: ${priorResolved + 1} resolved no-show report(s) against this account — suspension applied automatically.`,
+      )
+    }
+  }
+
+  if (
+    shouldSuspend &&
+    input.status === 'resolved' &&
+    report.reportedUserRole === 'tutor' &&
+    report.reportedUserId !== PLATFORM_SUPPORT_USER_ID
+  ) {
+    const reason = report.category === 'no_show' ? 'no_show_report' : 'report_policy'
+    const result = await applyNoShowSuspension(report.reportedUserId, adminId, reason)
+    suspensionNotes.push(`Tutor suspended: ${result.summary}.`)
+    suspendedTutor = true
+    if (result.unverified) unverifiedTutor = true
+  }
+
+  if (
+    shouldSuspend &&
+    input.status === 'resolved' &&
+    report.reportedUserRole === 'student' &&
+    report.reportedUserId !== PLATFORM_SUPPORT_USER_ID
+  ) {
+    const reason = report.category === 'no_show' ? 'no_show_report' : 'report_policy'
+    const result = await applyStudentNoShowSuspension(report.reportedUserId, adminId, reason)
+    suspensionNotes.push(`Student booking ban: ${result.summary}.`)
+    suspendedStudent = true
+  }
+
+  if (
+    shouldSuspend &&
+    input.status === 'resolved' &&
+    report.reportedUserRole === 'parent' &&
+    report.reportedUserId !== PLATFORM_SUPPORT_USER_ID
+  ) {
+    const reason = report.category === 'no_show' ? 'no_show_report' : 'report_policy'
+    const result = await applyParentPolicySuspension(report.reportedUserId, adminId, reason)
+    suspensionNotes.push(`Parent account restricted: ${result.summary}.`)
+    suspendedParent = true
+  }
+
+  const finalNote = [...(nextNote ? [nextNote] : []), ...suspensionNotes].join(' ')
 
   await updateDoc(doc(db, COLLECTION, report.id), {
     status: input.status,
-    adminNote: nextNote,
+    adminNote: finalNote,
     reviewedBy: adminId,
     reviewedAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
-    ...(input.unverifyTutor ? { tutorUnverified: true } : {}),
+    ...(unverifiedTutor ? { tutorUnverified: true } : {}),
+    ...(suspendedTutor ? { tutorSuspended: true } : {}),
+    ...(suspendedStudent ? { studentSuspended: true } : {}),
+    ...(suspendedParent ? { parentSuspended: true } : {}),
   })
 
-  if (input.unverifyTutor && report.reportedUserRole === 'tutor') {
+  if (unverifiedTutor && report.reportedUserRole === 'tutor' && !suspendedTutor) {
     await setTutorVerified(report.reportedUserId, false)
   }
 
@@ -264,6 +390,7 @@ export async function updateUserReportStatus(
       status: input.status,
       reportedUserName: notificationSubject,
       isSupportTicket: report.contextType === 'support',
+      adminNote: finalNote || undefined,
     })
   }
 }

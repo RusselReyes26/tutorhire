@@ -14,7 +14,11 @@ export interface AssignmentGroup {
 }
 
 export function getEffectiveAssignmentStatus(assignment: Assignment): AssignmentStatus {
-  if (assignment.status === 'graded' || assignment.grade) return 'graded'
+  if (assignment.status === 'graded') return 'graded'
+  if (assignment.status === 'returned') return 'returned'
+  if (assignment.status === 'submitted') return 'submitted'
+  // Legacy docs may have a grade string without status=graded
+  if (assignment.grade) return 'graded'
   return assignment.status
 }
 
@@ -27,7 +31,12 @@ export function isAssignmentSubmitted(assignment: Assignment): boolean {
 }
 
 export function isAssignmentPending(assignment: Assignment): boolean {
-  return getEffectiveAssignmentStatus(assignment) === 'assigned'
+  const status = getEffectiveAssignmentStatus(assignment)
+  return status === 'assigned' || status === 'returned'
+}
+
+export function isAssignmentReturned(assignment: Assignment): boolean {
+  return getEffectiveAssignmentStatus(assignment) === 'returned'
 }
 
 export function getAssignmentGroupKey(assignment: Assignment): string {
@@ -85,7 +94,7 @@ export function matchesTutorTab(group: AssignmentGroup, tab: TutorAssignmentTab)
     const status = getEffectiveAssignmentStatus(item)
     if (tab === 'graded') return status === 'graded'
     if (tab === 'submitted') return status === 'submitted'
-    if (tab === 'pending') return status === 'assigned'
+    if (tab === 'pending') return status === 'assigned' || status === 'returned'
     return false
   })
 }

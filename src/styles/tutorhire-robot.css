@@ -1,0 +1,363 @@
+.tutorhire-robot {
+  position: relative;
+  width: 116px;
+  display: grid;
+  justify-items: center;
+  transform-style: preserve-3d;
+  animation: tutorhireRobotIdle 4.2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.tutorhire-robot--welcome {
+  filter: saturate(1.05) hue-rotate(-8deg);
+}
+
+.tutorhire-robot--dashboard-preview {
+  width: 124px;
+}
+
+.tutorhire-robot--dashboard-preview .tutorhire-robot-head {
+  width: 102px;
+  height: 102px;
+  padding: 2.2rem 1.35rem 1rem;
+}
+
+.tutorhire-robot--dashboard-preview .tutorhire-robot-visor {
+  width: 70px;
+  margin-left: -35px;
+}
+
+.tutorhire-robot--dashboard-preview .tutorhire-robot-fin {
+  top: -36px;
+  width: 24px;
+  height: 66px;
+}
+
+.tutorhire-robot--dashboard-preview .tutorhire-robot-float-glow {
+  width: 96px;
+  height: 20px;
+}
+
+.tutorhire-robot--students {
+  width: 64px;
+}
+
+.tutorhire-robot--students .tutorhire-robot-head {
+  width: 52px;
+  height: 52px;
+  padding: 1.05rem 0.65rem 0.55rem;
+  box-shadow:
+    0 10px 16px rgba(0, 0, 0, 0.18),
+    inset -8px -10px 14px rgba(49, 64, 85, 0.36),
+    inset 8px 8px 10px rgba(255, 255, 255, 0.14),
+    0 0 0 5px rgba(126, 146, 169, 0.2);
+}
+
+.tutorhire-robot--students .tutorhire-robot-head::before {
+  inset: 5px;
+}
+
+.tutorhire-robot--students .tutorhire-robot-visor {
+  width: 34px;
+  margin-left: -17px;
+  height: 16px;
+  top: 48%;
+}
+
+.tutorhire-robot--students .tutorhire-robot-eye {
+  width: 6px;
+  height: 6px;
+}
+
+.tutorhire-robot--students .tutorhire-robot-mouth {
+  width: 16px;
+  height: 3px;
+}
+
+.tutorhire-robot--students .tutorhire-robot-fin {
+  top: -18px;
+  width: 12px;
+  height: 32px;
+}
+
+.tutorhire-robot--students .tutorhire-robot-float-glow {
+  width: 44px;
+  height: 9px;
+}
+
+.tutorhire-robot--assignments {
+  width: 92px;
+}
+
+.tutorhire-robot--assignments .tutorhire-robot-head {
+  width: 76px;
+  height: 76px;
+  padding: 1.65rem 1rem 0.85rem;
+}
+
+.tutorhire-robot--assignments .tutorhire-robot-visor {
+  width: 52px;
+  margin-left: -26px;
+}
+
+.tutorhire-robot--assignments .tutorhire-robot-fin {
+  top: -28px;
+  width: 18px;
+  height: 50px;
+}
+
+.tutorhire-robot--assignments .tutorhire-robot-float-glow {
+  width: 70px;
+  height: 14px;
+}
+
+.tutorhire-robot-hero {
+  margin-top: 0.1rem;
+  perspective: 920px;
+}
+
+.tutorhire-robot-head {
+  position: relative;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  border: 1px solid rgba(165, 197, 230, 0.65);
+  background:
+    radial-gradient(circle at 30% 22%, rgba(250, 253, 255, 0.42), transparent 36%),
+    radial-gradient(circle at 68% 76%, rgba(119, 214, 255, 0.2), transparent 54%),
+    linear-gradient(160deg, #8da4bf 0%, #7f93ad 46%, #6d819a 100%);
+  box-shadow:
+    0 16px 26px rgba(0, 0, 0, 0.22),
+    inset -12px -14px 20px rgba(49, 64, 85, 0.36),
+    inset 10px 10px 14px rgba(255, 255, 255, 0.14),
+    0 0 0 8px rgba(126, 146, 169, 0.2);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  row-gap: 0.2rem;
+  padding: 2.05rem 1.25rem 0.95rem;
+  transform: rotateX(0deg) rotateY(0deg);
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.16s ease;
+}
+
+.tutorhire-robot-head::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(224, 236, 250, 0.44);
+  background: radial-gradient(circle at 50% 62%, #eff4fa 0%, #e7edf6 52%, #d2ddeb 100%);
+  box-shadow: inset 0 0 0 1px rgba(90, 109, 134, 0.28);
+  transform: translateZ(9px);
+  pointer-events: none;
+}
+
+.tutorhire-robot-head::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  width: 34px;
+  height: 11px;
+  margin-left: -17px;
+  border-radius: 999px;
+  background: rgba(36, 50, 72, 0.78);
+  border: 1px solid rgba(129, 158, 189, 0.65);
+  transform: translateZ(14px);
+  box-shadow: 0 0 14px rgba(46, 135, 245, 0.35);
+  pointer-events: none;
+}
+
+.tutorhire-robot-crown {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 13px;
+  margin-left: -18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #384c6a, #23344e);
+  border: 1px solid rgba(104, 132, 166, 0.75);
+  transform: translateZ(16px);
+}
+
+.tutorhire-robot-core {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 45% 35%, #d8ffff 0%, #6df5ff 55%, #25c2da 100%);
+  box-shadow: 0 0 9px rgba(103, 255, 255, 0.9), 0 0 20px rgba(46, 135, 245, 0.45);
+  transform: translateZ(20px);
+  animation: tutorhireRobotPulse 2.8s ease-in-out infinite;
+}
+
+.tutorhire-robot-visor {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  width: 64px;
+  height: 12px;
+  margin-left: -32px;
+  border-radius: 999px;
+  border: 1px solid rgba(147, 233, 255, 0.64);
+  background: linear-gradient(90deg, rgba(46, 135, 245, 0.4), rgba(120, 247, 255, 0.8), rgba(46, 135, 245, 0.4));
+  box-shadow: 0 0 15px rgba(46, 135, 245, 0.55), inset 0 0 12px rgba(216, 255, 255, 0.28);
+  transform: translateZ(15px);
+  animation: tutorhireRobotPulse 2.8s ease-in-out infinite;
+}
+
+.tutorhire-robot-hub {
+  position: absolute;
+  top: 40px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(120, 146, 175, 0.72);
+  background:
+    radial-gradient(circle at 38% 32%, rgba(240, 247, 255, 0.4), transparent 55%),
+    linear-gradient(160deg, #8ea4bf 0%, #6e839d 100%);
+  box-shadow: inset -3px -4px 8px rgba(37, 50, 70, 0.42);
+  transform: translateZ(9px);
+}
+
+.tutorhire-robot-hub::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background: rgba(53, 71, 95, 0.55);
+  border: 1px solid rgba(133, 159, 188, 0.46);
+}
+
+.tutorhire-robot-hub-left { left: -9px; }
+.tutorhire-robot-hub-right { right: -9px; }
+
+.tutorhire-robot-fin {
+  position: absolute;
+  top: -34px;
+  width: 24px;
+  height: 64px;
+  border: 1px solid rgba(133, 162, 194, 0.74);
+  background: linear-gradient(180deg, #9bb2c9 0%, #7890ab 55%, #637a97 100%);
+  box-shadow: inset -5px -9px 14px rgba(53, 70, 95, 0.36), 0 0 16px rgba(46, 135, 245, 0.18);
+  transform-origin: bottom center;
+  animation: tutorhireRobotFinDrift 3.8s ease-in-out infinite;
+}
+
+.tutorhire-robot-fin-left {
+  left: 2px;
+  border-radius: 80% 28% 60% 50% / 82% 35% 56% 48%;
+  transform: rotate(-14deg) translateZ(4px);
+}
+
+.tutorhire-robot-fin-right {
+  right: 2px;
+  border-radius: 28% 80% 50% 60% / 35% 82% 48% 56%;
+  transform: rotate(14deg) translateZ(4px);
+  animation-delay: 0.25s;
+}
+
+.tutorhire-robot-fin::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 7px;
+  bottom: 10px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(177, 240, 255, 0.34), rgba(72, 179, 226, 0.12));
+}
+
+.tutorhire-robot-eye {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  margin-top: 10px;
+  background: #1b2432;
+  z-index: 3;
+  transform: translateZ(17px);
+  animation: tutorhireRobotBlink 4.6s infinite;
+}
+
+.tutorhire-robot-mouth {
+  grid-column: 1 / -1;
+  width: 24px;
+  height: 11px;
+  margin-top: 4px;
+  border-radius: 0 0 16px 16px;
+  border: 2px solid #2e3c54;
+  border-top: 0;
+  background: transparent;
+  transform: translateZ(17px);
+  opacity: 0.88;
+}
+
+.tutorhire-robot-float-glow {
+  width: 90px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(46, 135, 245, 0.45) 0%, rgba(46, 135, 245, 0.16) 48%, rgba(46, 135, 245, 0) 78%);
+  filter: blur(1px);
+  box-shadow: 0 0 20px rgba(46, 135, 245, 0.4);
+  transform: translateZ(2px);
+  pointer-events: none;
+  animation: tutorhireRobotGlow 2.8s ease-in-out infinite;
+}
+
+@keyframes tutorhireRobotIdle {
+  0%, 100% { transform: translateY(0) rotateZ(0deg); }
+  25% { transform: translateY(-2px) rotateZ(-0.3deg); }
+  50% { transform: translateY(-4px) rotateZ(0.2deg); }
+  75% { transform: translateY(-2px) rotateZ(0.4deg); }
+}
+
+@keyframes tutorhireRobotGlow {
+  0%, 100% { opacity: 0.76; transform: scale(1) translateZ(2px); }
+  50% { opacity: 1; transform: scale(1.07) translateZ(2px); }
+}
+
+@keyframes tutorhireRobotPulse {
+  0%, 100% { filter: saturate(0.95); opacity: 0.9; }
+  50% { filter: saturate(1.14); opacity: 1; }
+}
+
+@keyframes tutorhireRobotFinDrift {
+  0%, 100% { margin-top: 0; }
+  50% { margin-top: -1.8px; }
+}
+
+@keyframes tutorhireRobotBlink {
+  0%, 44%, 48%, 100% { transform: translateZ(17px) scaleY(1); opacity: 1; }
+  46% { transform: translateZ(17px) scaleY(0.12); opacity: 0.8; }
+}
+
+@media (max-width: 560px) {
+  .tutorhire-robot { width: 96px; }
+  .tutorhire-robot-head { width: 78px; height: 78px; padding: 1.7rem 1rem 0.9rem; }
+  .tutorhire-robot-fin { top: -30px; height: 52px; width: 20px; }
+  .tutorhire-robot-visor { width: 53px; margin-left: -26.5px; }
+  .tutorhire-robot-float-glow { width: 72px; height: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorhire-robot,
+  .tutorhire-robot-core,
+  .tutorhire-robot-visor,
+  .tutorhire-robot-fin,
+  .tutorhire-robot-eye,
+  .tutorhire-robot-float-glow {
+    animation: none;
+  }
+
+  .tutorhire-robot-head {
+    transition: none;
+  }
+}

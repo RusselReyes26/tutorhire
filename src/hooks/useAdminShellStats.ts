@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAdminStats, getPendingApplications, type AdminStats } from '@/services/admin'
+import { countPendingParentVerifications } from '@/services/parentVerification'
 import { countPendingCredentials } from '@/services/tutorCredentials'
 import { countOpenReports } from '@/services/userReports'
 import { countPendingProfilePhotos } from '@/services/tutorProfilePhotos'
+
+/** Keep sidebar badges roughly current while the admin stays on the dashboard. */
+const ADMIN_STATS_POLL_MS = 30_000
 
 export interface AdminShellStats {
   stats: AdminStats | null
@@ -20,36 +24,46 @@ export function useAdminShellStats(): AdminShellStats {
   const [pendingReports, setPendingReports] = useState(0)
   const [loading, setLoading] = useState(true)
   const [refreshKey, setRefreshKey] = useState(0)
+  const hasLoadedRef = useRef(false)
 
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), [])
 
   useEffect(() => {
     let cancelled = false
 
-    async function load() {
-      setLoading(true)
+    async function load(options?: { silent?: boolean }) {
+      const showLoading = !options?.silent && !hasLoadedRef.current
+      if (showLoading) setLoading(true)
       try {
-        const [statsData, pending, credentialCount, photoCount, openReports] = await Promise.all([
-          getAdminStats(),
-          getPendingApplications(),
-          countPendingCredentials(),
-          countPendingProfilePhotos(),
-          countOpenReports(),
-        ])
+        const [statsData, pendingTutors, pendingParents, credentialCount, photoCount, openReports] =
+          await Promise.all([
+            getAdminStats(),
+            getPendingApplications(),
+            countPendingParentVerifications(),
+            countPendingCredentials(),
+            countPendingProfilePhotos(),
+            countOpenReports(),
+          ])
         if (!cancelled) {
           setStats(statsData)
-          setPendingVerifications(pending.length)
+          setPendingVerifications(pendingTutors.length + pendingParents)
           setPendingCredentials(credentialCount + photoCount)
           setPendingReports(openReports)
+          hasLoadedRef.current = true
         }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled && showLoading) setLoading(false)
       }
     }
 
-    load()
+    void load({ silent: false })
+    const intervalId = window.setInterval(() => {
+      void load({ silent: true })
+    }, ADMIN_STATS_POLL_MS)
+
     return () => {
       cancelled = true
+      window.clearInterval(intervalId)
     }
   }, [refreshKey])
 

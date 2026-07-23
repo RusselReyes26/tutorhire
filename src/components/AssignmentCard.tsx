@@ -5,12 +5,14 @@ import { isElevatedVariant } from '@/types/ui'
 
 const STATUS_STYLES: Record<Assignment['status'], string> = {
   assigned: 'bg-amber-100 text-amber-800',
+  returned: 'bg-orange-100 text-orange-800',
   submitted: 'bg-blue-100 text-blue-800',
   graded: 'bg-green-100 text-green-800',
 }
 
 const STATUS_LABELS: Record<Assignment['status'], string> = {
   assigned: 'Assigned',
+  returned: 'Returned',
   submitted: 'Submitted',
   graded: 'Graded',
 }

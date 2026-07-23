@@ -1,0 +1,287 @@
+.admin-shell .admin-settings-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.admin-shell .admin-settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 88px;
+}
+
+.admin-shell .admin-settings-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: all 0.15s ease;
+}
+
+.admin-shell .admin-settings-tab .iconify {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-settings-tab:hover {
+  color: var(--text-tertiary);
+  background: var(--bg-hover);
+}
+
+.admin-shell .admin-settings-tab.active {
+  color: var(--text-primary);
+  background: var(--bg-active);
+  border-color: rgba(6, 182, 212, 0.12);
+}
+
+.admin-shell .admin-settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.admin-shell .admin-settings-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--card-shadow);
+}
+
+.admin-shell .admin-settings-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.admin-shell .admin-settings-card-desc {
+  margin: 0 0 18px;
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+
+.admin-shell .admin-settings-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.admin-shell .admin-settings-field-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+
+.admin-shell .admin-settings-field-value {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+}
+
+.admin-shell .admin-settings-field-value--multiline {
+  line-height: 1.5;
+}
+
+.admin-shell .admin-settings-row-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.admin-shell .admin-settings-row-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.admin-shell .admin-settings-row-hint {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.admin-shell .admin-settings-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-settings-setting-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.admin-shell .admin-settings-setting-row:first-of-type {
+  padding-top: 0;
+}
+
+.admin-shell .admin-settings-setting-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-shell .admin-settings-setting-info h4 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.admin-shell .admin-settings-setting-info p {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.5;
+}
+
+.admin-shell .admin-settings-theme-btns {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-settings-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.admin-shell .admin-settings-theme-btn:hover {
+  border-color: var(--border-hover);
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-settings-theme-btn.active {
+  border-color: rgba(6, 182, 212, 0.35);
+  background: rgba(6, 182, 212, 0.08);
+  color: var(--info-text, #06b6d4);
+}
+
+.admin-shell .admin-settings-toggle {
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  padding: 0;
+  transition: all 0.25s ease;
+}
+
+.admin-shell .admin-settings-toggle.on {
+  background: rgba(6, 182, 212, 0.2);
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+.admin-shell .admin-settings-toggle-knob {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.admin-shell .admin-settings-toggle.on .admin-settings-toggle-knob {
+  left: 20px;
+  background: #06b6d4;
+}
+
+.admin-shell .admin-settings-policy-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-shell .admin-settings-policy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.admin-shell .admin-settings-policy-link:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.admin-shell .admin-settings-card .admin-suspension-policy-note {
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .admin-shell .admin-settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-shell .admin-settings-tabs {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .admin-shell .admin-settings-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .admin-shell .admin-settings-field-grid {
+    grid-template-columns: 1fr;
+  }
+}

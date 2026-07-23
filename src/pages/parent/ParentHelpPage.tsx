@@ -8,8 +8,12 @@ import {
   type ParentHelpFaq,
 } from '@/data/parentHelpContent'
 import { HelpSupportTicketSection } from '@/components/help/HelpSupportTicketSection'
-import type { SupportTicketCategory } from '@/constants/supportTickets'
+import { HelpPolicyResources } from '@/components/help/HelpPolicyResources'
+import { HelpCategoryBar } from '@/components/help/HelpCategoryBar'
+import { SUPPORT_TICKET_SUCCESS_MESSAGE, type SupportTicketCategory } from '@/constants/supportTickets'
+import { useParentShell } from '@/context/ParentShellContext'
 import '@/styles/parent-help.css'
+import '@/styles/help-support.css'
 
 function faqMatchesSearch(faq: ParentHelpFaq, query: string): boolean {
   if (!query) return true
@@ -25,12 +29,14 @@ function FaqBadge({ badge }: { badge: ParentHelpFaq['badge'] }) {
 
 const POPULAR_LABELS: Record<(typeof PARENT_HELP_POPULAR_SEARCHES)[number], string> = {
   'link child': 'Link Child',
+  'age requirements': 'Age Requirements',
+  'tutor refund': 'Tutor Refund',
   'book a tutor': 'Book a Tutor',
   'cancel booking': 'Cancel Booking',
-  payment: 'Payment',
 }
 
 export function ParentHelpPage() {
+  const { showToast } = useParentShell()
   const [searchParams, setSearchParams] = useSearchParams()
   const [openFaqId, setOpenFaqId] = useState<string | null>(null)
   const heroSearchRef = useRef<HTMLInputElement>(null)
@@ -120,30 +126,12 @@ export function ParentHelpPage() {
         initialCategory={ticketCategory}
         autoOpen={autoOpenTicket}
         onAutoOpenHandled={clearTicketParam}
+        onSubmitted={() => showToast(SUPPORT_TICKET_SUCCESS_MESSAGE, 'ph:ticket-fill')}
       />
 
       <div className="help-page-body">
         <div className="help-page-main">
-      <section style={{ marginBottom: 28 }}>
-        <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Icon icon="ph:squares-four" style={{ color: '#06b6d4', fontSize: 16 }} />
-          Browse by Category
-        </h2>
-        <div className="parent-help-cat-grid">
-          {PARENT_HELP_CATEGORIES.map((category) => (
-            <button key={category.id} type="button" className="parent-help-cat" onClick={() => setSearch(category.searchTerms.split(' ')[0] ?? category.id)}>
-              <div className="parent-help-cat-icon" style={{ background: category.iconBg }}>
-                <Icon icon={category.icon} style={{ color: category.iconColor, fontSize: 20 }} />
-              </div>
-              <div>
-                <div className="parent-help-cat-title">{category.title}</div>
-                <div className="parent-help-cat-desc">{category.description}</div>
-              </div>
-              <span className="parent-help-cat-count">{category.articleCount} articles</span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <HelpCategoryBar categories={PARENT_HELP_CATEGORIES} onSelect={setSearch} />
 
         <section>
           <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -229,34 +217,7 @@ export function ParentHelpPage() {
             </div>
           </div>
 
-          <div className="glass-card" style={{ padding: 22 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Icon icon="ph:book-open-text-fill" style={{ color: '#8b5cf6', fontSize: 16 }} />
-              Resources
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <Link to="/booking-payment-terms" className="parent-help-resource-link">
-                <Icon icon="ph:receipt" style={{ fontSize: 16, color: '#f59e0b' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Payment & Cancellation Terms</span>
-              </Link>
-              <Link to="/parent/children" className="parent-help-resource-link">
-                <Icon icon="ph:users-three" style={{ fontSize: 16, color: '#8b5cf6' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>My Children</span>
-              </Link>
-              <Link to="/parent/appointments" className="parent-help-resource-link">
-                <Icon icon="ph:calendar-dots" style={{ fontSize: 16, color: '#06b6d4' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Appointments</span>
-              </Link>
-              <Link to="/parent/assignments" className="parent-help-resource-link">
-                <Icon icon="ph:notebook" style={{ fontSize: 16, color: '#f43f5e' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Assignments</span>
-              </Link>
-              <Link to="/parent/settings" className="parent-help-resource-link">
-                <Icon icon="ph:shield-warning" style={{ fontSize: 16, color: 'var(--success-text, #059669)' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>My Reports (Settings)</span>
-              </Link>
-            </div>
-          </div>
+          <HelpPolicyResources variant="parent" linkClassName="parent-help-resource-link" />
         </aside>
       </div>
     </div>

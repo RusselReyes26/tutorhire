@@ -12,6 +12,7 @@ import {
   WEEK_DAYS,
   gradeColor,
   gradeLetter,
+  gradeBandLabel,
   type SubjectProgress,
 } from '@/utils/progressData'
 import '@/styles/progress.css'
@@ -27,8 +28,11 @@ function SubjectProgressCard({ subject, animate }: { subject: SubjectProgress; a
     return () => clearTimeout(t)
   }, [animate, subject.pct])
 
+  const highScoreCount = subject.mastered.filter((t) => !t.endsWith('sessions completed')).length
+  const assignmentCount = subject.topics.filter((t) => !t.endsWith('sessions completed')).length
+
   return (
-    <div className="progress-subject-item">
+    <div className="progress-subject-item" style={{ ['--subject-accent' as string]: subject.color }}>
       <div className="progress-subject-head">
         <ProgressRing
           percent={subject.pct}
@@ -45,7 +49,7 @@ function SubjectProgressCard({ subject, animate }: { subject: SubjectProgress; a
         <div style={{ minWidth: 0 }}>
           <div className="progress-subject-name">{subject.name}</div>
           <div className="progress-subject-meta">
-            {subject.sessions} sessions · {subject.hrs}hrs
+            {subject.metricLabel} · {subject.sessions} sessions · {subject.hrs}hrs
           </div>
         </div>
       </div>
@@ -57,10 +61,12 @@ function SubjectProgressCard({ subject, animate }: { subject: SubjectProgress; a
       </div>
       <div className="progress-subject-foot">
         <span className="progress-subject-topics">
-          {subject.mastered.length}/{subject.topics.length} topics mastered
+          {assignmentCount > 0
+            ? `${highScoreCount}/${assignmentCount} scored ≥75%`
+            : 'No assignments yet'}
         </span>
         <span className="progress-subject-grade" style={{ color: subject.color }}>
-          {subject.grade !== null ? `${subject.grade}%` : '—'}
+          {subject.grade !== null ? `Avg ${subject.grade}%` : '—'}
         </span>
       </div>
     </div>
@@ -123,7 +129,7 @@ function GradeBarChart({
   grades: ReturnType<typeof buildStudentProgress>['gradeHistory']
   animate: boolean
 }) {
-  const maxH = 116
+  const maxH = 112
   const [barHeights, setBarHeights] = useState<number[]>(grades.map(() => 0))
 
   useEffect(() => {
@@ -132,12 +138,18 @@ function GradeBarChart({
       setBarHeights(
         grades.map((g) => {
           const pct = Math.round((g.score / g.total) * 100)
-          return Math.max(4, (pct / 100) * maxH)
+          return Math.max(6, (pct / 100) * maxH)
         }),
       )
     }, 300)
     return () => clearTimeout(t)
   }, [animate, grades])
+
+  if (grades.length === 0) {
+    return (
+      <p className="progress-grade-chart-empty">No graded assignments yet.</p>
+    )
+  }
 
   return (
     <div className="progress-grade-chart">
@@ -151,7 +163,8 @@ function GradeBarChart({
             </span>
             <div
               className="progress-grade-bar"
-              style={{ height: `${barHeights[i]}px`, background: color }}
+              style={{ height: `${barHeights[i] ?? 0}px`, background: color }}
+              title={`${g.title}: ${pct}%`}
             />
             <span className="progress-grade-bar-date">{g.date}</span>
           </div>
@@ -186,7 +199,12 @@ export function StudentProgressPage() {
 
   const weeklyHours = useMemo(() => buildWeeklyStudyHours(appointments), [appointments])
 
-  const overallPctDisplay = useAnimatedCounter(data.overallPct, mounted, { suffix: '%' })
+  const assignmentPctDisplay = useAnimatedCounter(data.assignmentCompletionPct, mounted, {
+    suffix: '%',
+  })
+  const sessionActivityDisplay = useAnimatedCounter(data.sessionActivityPct, mounted, {
+    suffix: '%',
+  })
   const sessionsDisplay = useAnimatedCounter(data.sessionsCompleted, mounted)
   const hoursDisplay = useAnimatedCounter(data.totalHrs, mounted, { decimals: 1 })
   const avgGradeDisplay = useAnimatedCounter(data.avgGrade ?? 0, mounted, {
@@ -226,8 +244,8 @@ export function StudentProgressPage() {
   const heatmapLabels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
   return (
-    <>
-      <div className="progress-page-header">
+    <div className={`progress-page${mounted ? ' is-mounted' : ''}`}>
+      <div className="progress-page-header progress-reveal" style={{ ['--reveal-delay' as string]: '0ms' }}>
         <div className="progress-page-breadcrumb">
           <Link to="/student" className="progress-page-breadcrumb-muted">
             Dashboard
@@ -239,147 +257,208 @@ export function StudentProgressPage() {
           <div>
             <h1 className="progress-page-title">My Progress</h1>
             <p className="progress-page-subtitle">
-              Track your learning journey across all subjects
+              Sessions, assignment completion, and grades
             </p>
           </div>
         </div>
       </div>
 
       {loading ? (
-        <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Loading progress...</p>
+        <div className="progress-loading" aria-busy="true" aria-label="Loading progress">
+          <div className="progress-loading-bar" />
+          <div className="progress-loading-grid">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="progress-loading-card" />
+            ))}
+          </div>
+          <div className="progress-loading-panel" />
+        </div>
       ) : (
         <>
-          <div className="progress-stats-top">
-            <div className="glass-card progress-stat-card">
-              <div className="progress-stat-icon" style={{ background: 'rgba(6,182,212,.1)' }}>
-                <Icon icon="ph:video-camera-fill" style={{ color: '#06b6d4', fontSize: 22 }} />
+          <div
+            className="progress-stats-top progress-reveal"
+            style={{ ['--reveal-delay' as string]: '60ms' }}
+          >
+            <div className="glass-card progress-stat-card progress-stat-card--sessions">
+              <div className="progress-stat-icon">
+                <Icon icon="ph:video-camera-fill" className="progress-stat-icon-glyph" />
               </div>
               <div className="progress-stat-value progress-count-anim">{sessionsDisplay}</div>
               <div className="progress-stat-label">Sessions Completed</div>
             </div>
-            <div className="glass-card progress-stat-card">
-              <div className="progress-stat-icon" style={{ background: 'rgba(139,92,246,.1)' }}>
-                <Icon icon="ph:clock-fill" style={{ color: '#8b5cf6', fontSize: 22 }} />
+            <div className="glass-card progress-stat-card progress-stat-card--hours">
+              <div className="progress-stat-icon">
+                <Icon icon="ph:clock-fill" className="progress-stat-icon-glyph" />
               </div>
               <div className="progress-stat-value progress-count-anim">
                 {hoursDisplay}
                 <span className="progress-stat-value-suffix">hrs</span>
               </div>
-              <div className="progress-stat-label">Total Learning Time</div>
+              <div className="progress-stat-label">Total session time</div>
             </div>
-            <div className="glass-card progress-stat-card">
-              <div className="progress-stat-icon" style={{ background: 'rgba(16,185,129,.1)' }}>
-                <Icon icon="ph:trophy-fill" style={{ color: '#10b981', fontSize: 22 }} />
+            <div className="glass-card progress-stat-card progress-stat-card--grade">
+              <div className="progress-stat-icon">
+                <Icon icon="ph:trophy-fill" className="progress-stat-icon-glyph" />
               </div>
               <div className="progress-stat-value progress-count-anim">
                 {data.avgGrade !== null ? avgGradeDisplay : '—'}
               </div>
-              <div className="progress-stat-label">Average Grade</div>
+              <div className="progress-stat-label">Avg. assignment grade</div>
             </div>
-            <div className="glass-card progress-stat-card">
-              <div className="progress-stat-icon" style={{ background: 'rgba(245,158,11,.1)' }}>
-                <Icon icon="ph:fire-fill" style={{ color: '#f59e0b', fontSize: 22 }} />
+            <div className="glass-card progress-stat-card progress-stat-card--streak">
+              <div className="progress-stat-icon">
+                <Icon icon="ph:fire-fill" className="progress-stat-icon-glyph" />
               </div>
               <div className="progress-stat-value progress-count-anim">{streakDisplay}</div>
-              <div className="progress-stat-label">Day Streak 🔥</div>
+              <div className="progress-stat-label">Session-day streak</div>
             </div>
-            <div className="glass-card progress-stat-card">
-              <div className="progress-stat-icon" style={{ background: 'rgba(244,63,94,.1)' }}>
-                <Icon icon="ph:star-fill" style={{ color: '#f43f5e', fontSize: 22 }} />
+            <div className="glass-card progress-stat-card progress-stat-card--rating">
+              <div className="progress-stat-icon">
+                <Icon icon="ph:star-fill" className="progress-stat-icon-glyph" />
               </div>
               <div className="progress-stat-value progress-count-anim">
                 {data.avgRatingGiven !== null ? ratingDisplay : '—'}
               </div>
-              <div className="progress-stat-label">Avg. Rating Given</div>
+              <div className="progress-stat-label">Avg. rating you gave</div>
             </div>
           </div>
 
-          <div className="progress-main-grid">
-            <div className="progress-left-col">
-              <div className="glass-card progress-overall-card">
-                <div className="progress-card-title" style={{ justifyContent: 'center' }}>
-                  Overall Progress
+          <div
+            className="glass-card progress-dual-card progress-reveal"
+            style={{ ['--reveal-delay' as string]: '120ms' }}
+          >
+            <div className="progress-card-title">
+              <span className="progress-card-icon progress-card-icon--cyan">
+                <Icon icon="ph:chart-pie-slice" />
+              </span>
+              Progress overview
+            </div>
+            <p className="progress-dual-intro">
+              Assignment completion and session activity.
+            </p>
+            <div className="progress-dual-grid">
+              <div className="progress-dual-metric progress-dual-metric--assign">
+                <div className="progress-dual-metric-head">
+                  <span className="progress-card-icon progress-card-icon--violet progress-card-icon--sm">
+                    <Icon icon="ph:notebook" />
+                  </span>
+                  Assignment completion
                 </div>
-                <div className="progress-overall-ring-wrap">
+                <div className="progress-overall-ring-wrap progress-dual-ring">
                   <ProgressRing
-                    percent={data.overallPct}
-                    size={160}
+                    percent={data.hasAssignments ? data.assignmentCompletionPct : 0}
+                    size={132}
                     strokeWidth={10}
-                    gradient
+                    color="#8b5cf6"
                     delay={500}
                     label={
                       <>
-                        <div className="progress-overall-pct">{overallPctDisplay}</div>
-                        <div className="progress-overall-pct-label">Complete</div>
+                        <div className="progress-overall-pct progress-dual-pct">
+                          {data.hasAssignments ? assignmentPctDisplay : '—'}
+                        </div>
+                        <div className="progress-overall-pct-label">Done</div>
                       </>
                     }
                   />
                 </div>
-                <div className="progress-mini-stats">
-                  <div className="progress-mini-stat">
-                    <div className="progress-mini-stat-label">Assignments</div>
-                    <div className="progress-mini-stat-value">
-                      {data.assignmentsLabel.split('/')[0]}
-                      <span className="progress-mini-stat-denom">
-                        /{data.assignmentsLabel.split('/')[1]}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="progress-mini-stat">
-                    <div className="progress-mini-stat-label">This Month</div>
-                    <div className="progress-mini-stat-value">
-                      {data.sessionsThisMonth}
-                      <span className="progress-mini-stat-denom"> sessions</span>
-                    </div>
-                  </div>
-                </div>
+                <p className="progress-dual-detail">
+                  {data.hasAssignments
+                    ? `${data.assignmentsLabel} submitted or graded`
+                    : 'No assignments yet'}
+                </p>
+                <p className="progress-overall-hint">
+                  Share of assigned work that is submitted or graded
+                </p>
               </div>
 
-              <div className="glass-card progress-heatmap-wrap">
-                <div className="progress-card-title progress-card-title-tight">
-                  <Icon icon="ph:calendar-heat-map" style={{ color: '#06b6d4', fontSize: 16 }} />
-                  Activity (Last 12 Weeks)
+              <div className="progress-dual-divider" aria-hidden />
+
+              <div className="progress-dual-metric progress-dual-metric--session">
+                <div className="progress-dual-metric-head">
+                  <span className="progress-card-icon progress-card-icon--cyan progress-card-icon--sm">
+                    <Icon icon="ph:video-camera" />
+                  </span>
+                  Session activity
                 </div>
-                <div className="progress-heatmap-grid">
-                  {data.heatmap.map((level, i) => {
-                    const weekStart = i % 7 === 0
-                    return (
-                      <div
-                        key={i}
-                        className={`progress-heat-cell progress-heat-${level}`}
-                        style={weekStart ? { marginLeft: 4 } : undefined}
-                        title={`Week ${Math.floor(i / 7) + 1}, ${heatmapLabels[i % 7]}: ${
-                          level === 0
-                            ? 'No activity'
-                            : level === 1
-                              ? 'Light'
-                              : level === 2
-                                ? 'Moderate'
-                                : level === 3
-                                  ? 'Active'
-                                  : 'Very active'
-                        }`}
-                      />
-                    )
-                  })}
+                <div className="progress-overall-ring-wrap progress-dual-ring">
+                  <ProgressRing
+                    percent={data.sessionActivityPct}
+                    size={132}
+                    strokeWidth={10}
+                    color="#06b6d4"
+                    delay={650}
+                    label={
+                      <>
+                        <div className="progress-overall-pct progress-dual-pct">
+                          {sessionActivityDisplay}
+                        </div>
+                        <div className="progress-overall-pct-label">Activity</div>
+                      </>
+                    }
+                  />
                 </div>
-                <div className="progress-heatmap-legend">
-                  <span className="progress-heatmap-legend-label">Less</span>
-                  {[0, 1, 2, 3, 4].map((l) => (
+                <p className="progress-dual-detail">
+                  {data.sessionsCompleted} completed · {data.sessionsThisMonth} this month
+                </p>
+                <p className="progress-overall-hint">
+                  Based on completed sessions (5% each, capped at 100%)
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="progress-main-grid progress-reveal"
+            style={{ ['--reveal-delay' as string]: '180ms' }}
+          >
+            <div className="glass-card progress-heatmap-wrap progress-panel">
+              <div className="progress-card-title progress-card-title-tight">
+                <span className="progress-card-icon progress-card-icon--cyan">
+                  <Icon icon="ph:grid-four" width={15} height={15} />
+                </span>
+                Activity (Last 12 Weeks)
+              </div>
+              <div className="progress-heatmap-grid">
+                {data.heatmap.map((level, i) => {
+                  const weekStart = i % 7 === 0
+                  return (
                     <div
-                      key={l}
-                      className={`progress-heat-cell progress-heat-${l} progress-heatmap-legend-cell`}
+                      key={i}
+                      className={`progress-heat-cell progress-heat-${level}`}
+                      style={weekStart ? { marginLeft: 4 } : undefined}
+                      title={`Week ${Math.floor(i / 7) + 1}, ${heatmapLabels[i % 7]}: ${
+                        level === 0
+                          ? 'No activity'
+                          : level === 1
+                            ? 'Light'
+                            : level === 2
+                              ? 'Moderate'
+                              : level === 3
+                                ? 'Active'
+                                : 'Very active'
+                      }`}
                     />
-                  ))}
-                  <span className="progress-heatmap-legend-label">More</span>
-                </div>
+                  )
+                })}
+              </div>
+              <div className="progress-heatmap-legend">
+                <span className="progress-heatmap-legend-label">Less</span>
+                {[0, 1, 2, 3, 4].map((l) => (
+                  <div
+                    key={l}
+                    className={`progress-heat-cell progress-heat-${l} progress-heatmap-legend-cell`}
+                  />
+                ))}
+                <span className="progress-heatmap-legend-label">More</span>
               </div>
             </div>
 
-            <div className="glass-card progress-subjects-card">
+            <div className="glass-card progress-subjects-card progress-panel">
               <div className="progress-card-title">
-                <Icon icon="ph:books" style={{ color: '#8b5cf6', fontSize: 16 }} />
-                Subject Progress
+                <span className="progress-card-icon progress-card-icon--violet">
+                  <Icon icon="ph:books" />
+                </span>
+                Subject breakdown
               </div>
               <div className="progress-subject-grid">
                 {data.subjects.map((subject) => (
@@ -389,12 +468,17 @@ export function StudentProgressPage() {
             </div>
           </div>
 
-          <div className="progress-sub-grid">
-            <div className="glass-card progress-section-card">
+          <div
+            className="progress-sub-grid progress-reveal"
+            style={{ ['--reveal-delay' as string]: '240ms' }}
+          >
+            <div className="glass-card progress-section-card progress-panel">
               <div className="progress-card-title progress-card-title-spread">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Icon icon="ph:exam" style={{ color: '#f59e0b', fontSize: 16 }} />
-                  Grade History
+                <span className="progress-card-title-group">
+                  <span className="progress-card-icon progress-card-icon--amber">
+                    <Icon icon="ph:exam" />
+                  </span>
+                  Assignment grades
                 </span>
                 <span className="progress-avg-badge">
                   Avg: {data.avgGrade !== null ? `${data.avgGrade}%` : '—'}
@@ -424,6 +508,7 @@ export function StudentProgressPage() {
                         <span
                           className="progress-grade-letter"
                           style={{ background: `${color}18`, color }}
+                          title={gradeBandLabel(pct)}
                         >
                           {letter}
                         </span>
@@ -434,10 +519,12 @@ export function StudentProgressPage() {
               </div>
             </div>
 
-            <div className="glass-card progress-section-card">
+            <div className="glass-card progress-section-card progress-panel">
               <div className="progress-card-title progress-card-title-spread">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Icon icon="ph:clock-countdown" style={{ color: '#06b6d4', fontSize: 16 }} />
+                <span className="progress-card-title-group">
+                  <span className="progress-card-icon progress-card-icon--cyan">
+                    <Icon icon="ph:clock-countdown" />
+                  </span>
                   Recent Sessions
                 </span>
                 <Link to="/student/appointments" className="progress-view-all">
@@ -451,9 +538,9 @@ export function StudentProgressPage() {
                     <div key={s.id} className="progress-session-item">
                       <div
                         className="progress-session-icon"
-                        style={{ background: `${color}15` }}
+                        style={{ background: `${color}15`, color }}
                       >
-                        <Icon icon="ph:video-camera-fill" style={{ color, fontSize: 16 }} />
+                        <Icon icon="ph:video-camera-fill" width={16} />
                       </div>
                       <div className="progress-session-info">
                         <div className="progress-session-subject">{s.subject}</div>
@@ -476,7 +563,7 @@ export function StudentProgressPage() {
                       </div>
                       <Icon
                         icon="ph:check-circle-fill"
-                        style={{ color: '#10b981', fontSize: 16, flexShrink: 0 }}
+                        className="progress-session-check"
                       />
                     </div>
                   )
@@ -485,18 +572,23 @@ export function StudentProgressPage() {
             </div>
           </div>
 
-          <div className="progress-main-grid">
-            <div className="glass-card progress-section-card">
+          <div
+            className="progress-main-grid progress-reveal"
+            style={{ ['--reveal-delay' as string]: '300ms' }}
+          >
+            <div className="glass-card progress-section-card progress-panel">
               <div className="progress-card-title">
-                <Icon icon="ph:check-square" style={{ color: '#10b981', fontSize: 16 }} />
-                Topics Covered
+                <span className="progress-card-icon progress-card-icon--emerald">
+                  <Icon icon="ph:check-square" />
+                </span>
+                Assignment results
               </div>
               <div className="progress-topic-tabs">
                 {(
                   [
                     ['all', 'All'],
-                    ['mastered', 'Mastered'],
-                    ['in-progress', 'In Progress'],
+                    ['mastered', 'Scored ≥75%'],
+                    ['in-progress', 'Below 75% / pending'],
                   ] as const
                 ).map(([tab, label]) => (
                   <button
@@ -511,7 +603,7 @@ export function StudentProgressPage() {
               </div>
               <div className="progress-topics-list">
                 {filteredTopics.length === 0 ? (
-                  <div className="progress-topics-empty">No topics in this category</div>
+                  <div className="progress-topics-empty">No assignments in this category</div>
                 ) : (
                   filteredTopics.map((t) => (
                     <div key={`${t.subject}-${t.name}`} className="progress-topic-item">
@@ -542,10 +634,12 @@ export function StudentProgressPage() {
               </div>
             </div>
 
-            <div className="glass-card progress-section-card">
+            <div className="glass-card progress-section-card progress-panel">
               <div className="progress-card-title progress-card-title-spread">
-                <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Icon icon="ph:medal" style={{ color: '#f59e0b', fontSize: 16 }} />
+                <span className="progress-card-title-group">
+                  <span className="progress-card-icon progress-card-icon--amber">
+                    <Icon icon="ph:medal" />
+                  </span>
                   Achievements
                 </span>
                 <span className="progress-unlock-count">
@@ -556,7 +650,7 @@ export function StudentProgressPage() {
                 {data.achievements.map((a) => (
                   <div
                     key={a.name}
-                    className={`progress-achievement-card${a.unlocked ? '' : ' locked'}`}
+                    className={`progress-achievement-card${a.unlocked ? ' unlocked' : ' locked'}`}
                     title={a.desc}
                   >
                     <div
@@ -592,11 +686,16 @@ export function StudentProgressPage() {
             </div>
           </div>
 
-          <div className="glass-card progress-section-card" style={{ marginBottom: 24 }}>
+          <div
+            className="glass-card progress-section-card progress-panel progress-reveal"
+            style={{ marginBottom: 24, ['--reveal-delay' as string]: '360ms' }}
+          >
             <div className="progress-card-title progress-card-title-spread">
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Icon icon="ph:chart-bar" style={{ color: '#06b6d4', fontSize: 16 }} />
-                Weekly Study Hours
+              <span className="progress-card-title-group">
+                <span className="progress-card-icon progress-card-icon--cyan">
+                  <Icon icon="ph:chart-bar" />
+                </span>
+                Weekly session hours
               </span>
               <div className="progress-weekly-legend">
                 <span className="progress-weekly-legend-item">
@@ -617,6 +716,6 @@ export function StudentProgressPage() {
           </div>
         </>
       )}
-    </>
+    </div>
   )
 }

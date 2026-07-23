@@ -117,9 +117,9 @@ export function ElevatedRateTutorSection({
       <form onSubmit={handleSubmit}>
         <div className="appt-rating-header">
           <Icon icon="ph:star-fill" width={16} style={{ color: '#f59e0b' }} />
-          <span className="appt-rating-title">Rate this session</span>
+          <span className="appt-rating-title">Private session feedback</span>
           <span className="appt-rating-subtitle">
-            — Private session feedback · {appointment.subject} with {appointment.tutorName}
+            — Helps the tutor improve · also counts toward their public rating · {appointment.subject}
           </span>
         </div>
 

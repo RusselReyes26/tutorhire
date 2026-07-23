@@ -3,7 +3,13 @@ import { getSessionLocationLabel } from '@/utils/appointmentDisplay'
 import { getInitials } from '@/utils/studentUi'
 import { isSessionJoinWindow, supportsVideoSession } from '@/utils/sessionVideo'
 
-export type SessionDisplayStatus = 'live' | 'upcoming' | 'completed' | 'missed' | 'cancelled'
+export type SessionDisplayStatus =
+  | 'live'
+  | 'upcoming'
+  | 'completed'
+  | 'missed'
+  | 'cancelled'
+  | 'declined'
 export type SessionTab = 'all' | 'live' | 'upcoming' | 'past'
 export type SessionModeLabel = 'Online' | 'Face-to-Face'
 
@@ -85,7 +91,8 @@ function sessionEndMs(appt: Appointment): number {
 }
 
 export function getSessionDisplayStatus(appt: Appointment): SessionDisplayStatus {
-  if (appt.status === 'cancelled' || appt.status === 'declined') return 'cancelled'
+  if (appt.status === 'declined') return 'declined'
+  if (appt.status === 'cancelled') return 'cancelled'
   if (appt.status === 'completed') return 'completed'
 
   const canBeLive =
@@ -106,7 +113,7 @@ export function getSessionDisplayStatus(appt: Appointment): SessionDisplayStatus
 export function appointmentToSession(appt: Appointment): SessionItem {
   const status = getSessionDisplayStatus(appt)
   const mode = toModeLabel(appt.mode)
-  const location = getSessionLocationLabel(appt) ?? (mode === 'Online' ? 'WebRTC' : 'In person')
+  const location = getSessionLocationLabel(appt) ?? (mode === 'Online' ? 'Online session' : 'In person')
 
   return {
     id: appt.id,
@@ -134,7 +141,9 @@ export function buildSessionStats(sessions: SessionItem[]): SessionStats {
   const totalMinutes = completed.reduce((sum, s) => sum + s.duration, 0)
 
   return {
-    totalSessions: sessions.filter((s) => s.status !== 'cancelled').length,
+    totalSessions: sessions.filter(
+      (s) => s.status !== 'cancelled' && s.status !== 'declined',
+    ).length,
     totalHrs: totalMinutes > 0 ? Math.round((totalMinutes / 60) * 10) / 10 : 0,
     avgDurationMin:
       completed.length > 0 ? Math.round(totalMinutes / completed.length) : 0,
@@ -149,6 +158,7 @@ const STATUS_ORDER: Record<SessionDisplayStatus, number> = {
   completed: 2,
   missed: 3,
   cancelled: 4,
+  declined: 5,
 }
 
 export function sortSessions(sessions: SessionItem[]): SessionItem[] {

@@ -1,6 +1,10 @@
+import type { VerificationStatus } from '@/types/verification'
+import type { NotificationPreferences } from '@/types/notificationPreferences'
+import type { AccountBanMeta, SuspensionMeta } from '@/types/suspension'
+
 export type UserRole = 'student' | 'parent' | 'tutor' | 'admin'
 
-export interface AppUser {
+export interface AppUser extends SuspensionMeta, AccountBanMeta {
   uid: string
   email: string
   displayName: string
@@ -10,4 +14,25 @@ export interface AppUser {
   linkedStudentIds?: string[]
   /** UIDs of parent accounts linked to this student. */
   linkedParentIds?: string[]
+  /** Optional profile photo (parents and other users without a role-specific profile doc). */
+  photoURL?: string | null
+  /** Parent ID verification — mirrors tutor verificationStatus. */
+  parentVerificationStatus?: VerificationStatus
+  /** Epoch ms — students cannot book until this time (no-show suspension). */
+  suspendedUntilMs?: number | null
+  noShowSuspensionCount?: number
+  /** ISO timestamp — updated on each authenticated session. */
+  lastLoginAt?: string
+  /** Platform Terms + Privacy version accepted at registration. */
+  platformTermsVersion?: string | null
+  platformTermsAcceptedAt?: string | null
+  /** Set when a parent completes their first booking acknowledgment. */
+  parentBookingPolicyAcknowledgedAt?: string | null
+
+  /** ISO timestamp — when the workplace tutorial was completed or skipped. */
+  workplaceTutorialCompletedAt?: string | null
+  /** Content version of the last completed workplace tutorial. */
+  workplaceTutorialVersion?: number | null
+  /** In-app / email notification toggles (used by parent workplace). */
+  notificationPreferences?: NotificationPreferences
 }

@@ -24,3 +24,6 @@ export const SUPPORT_TICKET_CATEGORY_LABELS: Record<SupportTicketCategory, strin
 export function isSupportTicketCategory(category: ReportCategory): category is SupportTicketCategory {
   return (SUPPORT_TICKET_CATEGORIES as readonly string[]).includes(category)
 }
+
+export const SUPPORT_TICKET_SUCCESS_MESSAGE =
+  'Support ticket sent. Track it under Settings → My reports.'

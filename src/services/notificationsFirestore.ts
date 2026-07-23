@@ -110,15 +110,19 @@ export async function createReportResolvedNotification(input: {
   status: 'resolved' | 'dismissed'
   reportedUserName: string
   isSupportTicket?: boolean
+  adminNote?: string
 }): Promise<void> {
   const title = input.status === 'resolved' ? 'Report resolved' : 'Report dismissed'
-  const body = input.isSupportTicket
+  const base = input.isSupportTicket
     ? input.status === 'resolved'
       ? `Your support request (${input.reportedUserName}) has been reviewed and resolved.`
       : `Your support request (${input.reportedUserName}) was reviewed and dismissed.`
     : input.status === 'resolved'
       ? `Your report about ${input.reportedUserName} has been reviewed and resolved.`
       : `Your report about ${input.reportedUserName} was reviewed and dismissed.`
+
+  const note = input.adminNote?.trim()
+  const body = note ? `${base} ${note}` : base
 
   await setDoc(
     doc(db, COLLECTION, reportResolvedNotificationId(input.reportId)),

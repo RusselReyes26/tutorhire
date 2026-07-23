@@ -1,3 +1,4 @@
+import type { MeetingPlace } from '@/constants/rosarioLocation'
 import type { TutoringMode } from './tutor'
 
 export type AppointmentStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'completed'
@@ -10,6 +11,12 @@ export type AppointmentPaymentStatus =
   | 'refunded'
 
 export type AppointmentPaymentMethod = 'gcash' | 'maya'
+
+export type AppointmentRefundStatus =
+  | 'requested'
+  | 'proof_submitted'
+  | 'disputed'
+  | 'overdue'
 
 export interface Appointment {
   id: string
@@ -38,11 +45,37 @@ export interface Appointment {
   paymentSubmittedAt: string | null
   termsAcceptedAt: string | null
   termsAcceptedBy: string | null
+  termsVersion: string | null
+  meetingPlace: MeetingPlace | null
+  sessionBarangay: string | null
+  sessionAddressLine: string | null
+  sessionAddress: string | null
+  /** @deprecated Use sessionAddress — kept for older bookings */
   sessionHomeAddress: string | null
   balancePaidAt: string | null
   cancellationReason: string | null
+  refundStatus: AppointmentRefundStatus | null
+  refundRequestedAt: string | null
+  refundRequestedBy: string | null
+  refundDeadlineAt: string | null
+  /** Deadline for student/parent to confirm or dispute after proof is uploaded. */
+  refundConfirmDeadlineAt: string | null
+  refundProofUrl: string | null
+  refundProofReference: string | null
+  refundProofMethod: AppointmentPaymentMethod | null
+  refundProofSubmittedAt: string | null
+  refundConfirmedAt: string | null
+  refundConfirmedBy: string | null
+  refundDisputedAt: string | null
+  refundDisputeNote: string | null
   refundMarkedAt: string | null
   refundMarkedBy: string | null
+  /** Admin closed escalation without marking payment refunded (tutor side upheld). */
+  refundDismissedAt: string | null
+  refundDismissedBy: string | null
+  /** Live video room closed for all participants (Leave keeps this null). */
+  videoSessionClosedAt: string | null
+  videoSessionClosedBy: string | null
 }
 
 export interface BookableSlot {

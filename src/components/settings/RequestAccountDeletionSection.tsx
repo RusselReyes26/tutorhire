@@ -18,6 +18,7 @@ interface RequestAccountDeletionSectionProps {
   layout?: 'settings' | 'inline'
   className?: string
   children?: ReactNode
+  onSubmitted?: () => void
 }
 
 export function RequestAccountDeletionSection({
@@ -25,6 +26,7 @@ export function RequestAccountDeletionSection({
   layout = 'settings',
   className,
   children,
+  onSubmitted,
 }: RequestAccountDeletionSectionProps) {
   const [open, setOpen] = useState(false)
 
@@ -56,6 +58,7 @@ export function RequestAccountDeletionSection({
           open={open}
           onClose={() => setOpen(false)}
           initialCategory="account_deletion"
+          onSubmitted={onSubmitted}
         />
       </>
     )
@@ -75,6 +78,7 @@ export function RequestAccountDeletionSection({
         open={open}
         onClose={() => setOpen(false)}
         initialCategory="account_deletion"
+        onSubmitted={onSubmitted}
       />
     </>
   )

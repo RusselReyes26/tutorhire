@@ -7,6 +7,7 @@ import {
   formatAssignmentDueDate,
   formatSubmittedAt,
   getAssignmentDisplayStatus,
+  getAssignmentGradePercent,
   getSubjectColor,
   gradeColor,
   gradeLetter,
@@ -32,9 +33,11 @@ export function ElevatedAssignmentCard({
   const subjectColor = getSubjectColor(assignment.subject)
   const days = daysUntilDue(assignment.dueDate)
   const parsedGrade = parseGradeDisplay(assignment.grade)
+  const percent = getAssignmentGradePercent(assignment) ?? parsedGrade.percent
   const showSubmit = canSubmitAssignment(assignment, role)
   const isGraded = displayStatus === 'graded'
   const isSubmitted = displayStatus === 'submitted'
+  const isReturned = displayStatus === 'returned'
   const isOverdue = displayStatus === 'overdue'
 
   const dueLabel = isOverdue
@@ -103,6 +106,17 @@ export function ElevatedAssignmentCard({
           </div>
         )}
 
+        {isReturned && (
+          <div className="assign-inset-panel">
+            <div style={{ fontSize: 12, fontWeight: 500, color: '#d97706' }}>
+              Returned for revision
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 2 }}>
+              Revise and resubmit when ready
+            </div>
+          </div>
+        )}
+
         {isSubmitted && (
           <div className="assign-inset-panel">
             <div className="assign-submitted-panel">
@@ -132,13 +146,13 @@ export function ElevatedAssignmentCard({
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div
                   className="assign-grade-score"
-                  style={{ background: `${gradeColor(parsedGrade.percent)}15` }}
+                  style={{ background: `${gradeColor(percent)}15` }}
                 >
                   {parsedGrade.score !== null ? (
                     <>
                       <span
                         className="assign-grade-letter"
-                        style={{ fontSize: 18, color: gradeColor(parsedGrade.percent) }}
+                        style={{ fontSize: 18, color: gradeColor(percent) }}
                       >
                         {parsedGrade.score}
                       </span>
@@ -146,7 +160,7 @@ export function ElevatedAssignmentCard({
                         <span
                           style={{
                             fontSize: 9,
-                            color: gradeColor(parsedGrade.percent),
+                            color: gradeColor(percent),
                             opacity: 0.7,
                           }}
                         >
@@ -157,7 +171,7 @@ export function ElevatedAssignmentCard({
                   ) : (
                     <span
                       className="assign-grade-letter"
-                      style={{ fontSize: 16, color: gradeColor(parsedGrade.percent) }}
+                      style={{ fontSize: 16, color: gradeColor(percent) }}
                     >
                       {parsedGrade.letter ?? assignment.grade}
                     </span>
@@ -166,7 +180,7 @@ export function ElevatedAssignmentCard({
                 <div>
                   <div
                     className="assign-grade-letter"
-                    style={{ color: gradeColor(parsedGrade.percent) }}
+                    style={{ color: gradeColor(percent) }}
                   >
                     {parsedGrade.percent !== null
                       ? gradeLetter(parsedGrade.percent)
@@ -185,7 +199,7 @@ export function ElevatedAssignmentCard({
                     className="assign-progress-fill"
                     style={{
                       width: `${parsedGrade.percent}%`,
-                      background: gradeColor(parsedGrade.percent),
+                      background: gradeColor(percent),
                     }}
                   />
                 </div>

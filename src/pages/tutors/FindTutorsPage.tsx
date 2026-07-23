@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { TutorCard } from '@/components/TutorCard'
 import { TutorFiltersBar } from '@/components/TutorFiltersBar'
+import { FindTutorsPolicyStrip } from '@/components/tutors/FindTutorsPolicyStrip'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { useAuth } from '@/context/AuthContext'
 import { useDashboardShellToast } from '@/hooks/useDashboardShellToast'
@@ -10,9 +11,13 @@ import { listTutors } from '@/services/tutors'
 import '@/styles/find-tutors.css'
 import type { UiVariant } from '@/types/ui'
 import { isElevatedVariant, shellPrefix } from '@/types/ui'
+import { SUBJECTS } from '@/constants/tutors'
+import type { MeetingPlace } from '@/constants/rosarioLocation'
 import type { TutorFilters, TutorProfile } from '@/types/tutor'
+import { tutorServesBarangay } from '@/utils/rosarioAddress'
 import {
   excludeRejectedTutors,
+  excludeSuspendedTutors,
   sortTutors,
   type TutorSortOption,
 } from '@/utils/findTutors'
@@ -23,6 +28,8 @@ const defaultFilters: TutorFilters = {
   search: '',
   subject: '',
   mode: 'all',
+  barangay: '',
+  meetingPlace: 'all',
   maxRate: null,
   verifiedOnly: false,
 }
@@ -40,11 +47,18 @@ function filterTutors(tutors: TutorProfile[], filters: TutorFilters): TutorProfi
   return tutors.filter((tutor) => {
     if (search) {
       const haystack =
-        `${tutor.displayName} ${tutor.bio} ${tutor.subjects.join(' ')} ${tutor.location}`.toLowerCase()
+        `${tutor.displayName} ${tutor.bio} ${tutor.subjects.join(' ')} ${tutor.location} ${(tutor.serviceBarangays ?? []).join(' ')}`.toLowerCase()
       if (!haystack.includes(search)) return false
     }
     if (filters.subject && !tutor.subjects.includes(filters.subject)) return false
     if (filters.mode !== 'all' && tutor.mode !== filters.mode && tutor.mode !== 'both') return false
+    if (filters.barangay && !tutorServesBarangay(tutor, filters.barangay)) return false
+    if (filters.meetingPlace !== 'all') {
+      const offersHome = tutor.mode === 'home' || tutor.mode === 'both'
+      if (!offersHome || !tutor.meetingPlaces.includes(filters.meetingPlace as MeetingPlace)) {
+        return false
+      }
+    }
     if (filters.maxRate !== null && tutor.hourlyRate > filters.maxRate) return false
     if (filters.verifiedOnly && !isTutorBookable(tutor)) return false
     return true
@@ -74,7 +88,12 @@ export function FindTutorsPage() {
 
   useEffect(() => {
     const q = searchParams.get('search')
-    if (q) setFilters((current) => ({ ...current, search: q }))
+    const barangay = searchParams.get('barangay')
+    setFilters((current) => ({
+      ...current,
+      ...(q ? { search: q } : {}),
+      ...(barangay ? { barangay } : {}),
+    }))
   }, [searchParams])
 
   useEffect(() => {
@@ -84,7 +103,27 @@ export function FindTutorsPage() {
       .finally(() => setLoading(false))
   }, [])
 
-  const displayableTutors = useMemo(() => excludeRejectedTutors(tutors), [tutors])
+  const displayableTutors = useMemo(
+    () => excludeSuspendedTutors(excludeRejectedTutors(tutors)),
+    [tutors],
+  )
+
+  const subjectOptions = useMemo(() => {
+    const curated = [...SUBJECTS]
+    const curatedNorm = new Set(curated.map((s) => s.trim().toLowerCase()))
+    const customByNorm = new Map<string, string>()
+
+    for (const tutor of displayableTutors) {
+      for (const s of tutor.subjects) {
+        const norm = s.trim().toLowerCase()
+        if (!norm) continue
+        if (curatedNorm.has(norm)) continue
+        if (!customByNorm.has(norm)) customByNorm.set(norm, s.trim())
+      }
+    }
+
+    return [...curated, ...Array.from(customByNorm.values()).sort((a, b) => a.localeCompare(b))]
+  }, [displayableTutors])
   const filteredTutors = useMemo(
     () => sortTutors(filterTutors(displayableTutors, filters), sort),
     [displayableTutors, filters, sort],
@@ -94,6 +133,8 @@ export function FindTutorsPage() {
     filters.search.trim() !== '' ||
     filters.subject !== '' ||
     filters.mode !== 'all' ||
+    filters.barangay !== '' ||
+    filters.meetingPlace !== 'all' ||
     filters.maxRate !== null ||
     filters.verifiedOnly
 
@@ -123,14 +164,18 @@ export function FindTutorsPage() {
                 Only verified tutors can accept bookings
               </p>
             </div>
-            <button type="button" className="find-tutors-reset-btn" onClick={resetFilters}>
-              <Icon icon="ph:funnel-simple" width={14} />
-              Reset
-            </button>
           </div>
         </div>
 
-        <TutorFiltersBar filters={filters} onChange={setFilters} variant={uiVariant} />
+        <FindTutorsPolicyStrip variant="elevated" />
+
+        <TutorFiltersBar
+          filters={filters}
+          onChange={setFilters}
+          variant={uiVariant}
+          subjectOptions={subjectOptions}
+          onReset={resetFilters}
+        />
 
         {!loading && !error && (
           <div className="find-tutors-toolbar">
@@ -207,7 +252,9 @@ export function FindTutorsPage() {
         </p>
       </div>
 
-      <TutorFiltersBar filters={filters} onChange={setFilters} variant={uiVariant} />
+      <FindTutorsPolicyStrip variant="default" />
+
+      <TutorFiltersBar filters={filters} onChange={setFilters} variant={uiVariant} subjectOptions={subjectOptions} />
 
       <div className="mt-8">
         {loading && <LoadingSpinner label="Loading tutors..." size="sm" variant={uiVariant} />}

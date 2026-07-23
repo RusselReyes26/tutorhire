@@ -1,6 +1,11 @@
 import type { Assignment } from '@/types/assignment'
 
-export type AssignmentDisplayStatus = 'overdue' | 'pending' | 'submitted' | 'graded'
+export type AssignmentDisplayStatus =
+  | 'overdue'
+  | 'pending'
+  | 'returned'
+  | 'submitted'
+  | 'graded'
 
 export type AssignmentTab = 'all' | 'active' | 'completed'
 
@@ -10,10 +15,30 @@ export const SUBJECT_COLORS: Record<string, { dot: string; gradient: string; col
     gradient: 'linear-gradient(135deg, rgba(244,63,94,0.12), rgba(251,146,60,0.06))',
     color: '#f43f5e',
   },
+  Math: {
+    dot: '#f43f5e',
+    gradient: 'linear-gradient(135deg, rgba(244,63,94,0.12), rgba(251,146,60,0.06))',
+    color: '#f43f5e',
+  },
   Science: {
     dot: '#10b981',
     gradient: 'linear-gradient(135deg, rgba(16,185,129,0.12), rgba(6,182,212,0.06))',
     color: '#10b981',
+  },
+  Biology: {
+    dot: '#10b981',
+    gradient: 'linear-gradient(135deg, rgba(16,185,129,0.12), rgba(6,182,212,0.06))',
+    color: '#10b981',
+  },
+  Chemistry: {
+    dot: '#06b6d4',
+    gradient: 'linear-gradient(135deg, rgba(6,182,212,0.12), rgba(59,130,246,0.06))',
+    color: '#06b6d4',
+  },
+  History: {
+    dot: '#f59e0b',
+    gradient: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(244,63,94,0.06))',
+    color: '#f59e0b',
   },
   English: {
     dot: '#8b5cf6',
@@ -25,6 +50,27 @@ export const SUBJECT_COLORS: Record<string, { dot: string; gradient: string; col
     gradient: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(244,63,94,0.06))',
     color: '#f59e0b',
   },
+  Art: {
+    dot: '#ec4899',
+    gradient: 'linear-gradient(135deg, rgba(236,72,153,0.12), rgba(139,92,246,0.06))',
+    color: '#ec4899',
+  },
+}
+
+const SUBJECT_ICONS: Record<string, string> = {
+  Mathematics: 'ph:calculator',
+  Math: 'ph:calculator',
+  Science: 'ph:atom',
+  Biology: 'ph:dna',
+  Chemistry: 'ph:flask',
+  History: 'ph:book-open',
+  English: 'ph:pen-nib',
+  Filipino: 'ph:book-bookmark',
+  Art: 'ph:palette',
+}
+
+export function getSubjectIcon(subject: string): string {
+  return SUBJECT_ICONS[subject] ?? 'ph:book-open'
 }
 
 const DEFAULT_SUBJECT_COLOR = SUBJECT_COLORS.Mathematics
@@ -36,10 +82,33 @@ export function getSubjectColor(subject: string) {
 export function getAssignmentDisplayStatus(assignment: Assignment): AssignmentDisplayStatus {
   if (assignment.status === 'graded') return 'graded'
   if (assignment.status === 'submitted') return 'submitted'
-  if (assignment.status === 'assigned' && new Date(assignment.dueDate) < new Date()) {
+  if (
+    (assignment.status === 'assigned' || assignment.status === 'returned') &&
+    new Date(assignment.dueDate) < new Date()
+  ) {
     return 'overdue'
   }
+  if (assignment.status === 'returned') return 'returned'
   return 'pending'
+}
+
+/** Prefer structured score/maxScore; fall back to legacy grade string. */
+export function getAssignmentGradePercent(assignment: Assignment): number | null {
+  if (
+    typeof assignment.score === 'number' &&
+    typeof assignment.maxScore === 'number' &&
+    assignment.maxScore > 0
+  ) {
+    return Math.round((assignment.score / assignment.maxScore) * 100)
+  }
+  return parseGradeDisplay(assignment.grade).percent
+}
+
+export function formatAssignmentScore(assignment: Assignment): string | null {
+  if (typeof assignment.score === 'number' && typeof assignment.maxScore === 'number') {
+    return `${assignment.score}/${assignment.maxScore}`
+  }
+  return assignment.grade
 }
 
 export function daysUntilDue(dueDate: string): number {
@@ -71,7 +140,7 @@ export function countAssignmentsByDisplayStatus(assignments: Assignment[]) {
       counts[status] += 1
       return counts
     },
-    { overdue: 0, pending: 0, submitted: 0, graded: 0 },
+    { overdue: 0, pending: 0, returned: 0, submitted: 0, graded: 0 },
   )
 }
 
@@ -175,5 +244,8 @@ export function canSubmitAssignment(
   assignment: Assignment,
   role: 'student' | 'parent',
 ): boolean {
-  return role === 'student' && assignment.status === 'assigned'
+  return (
+    role === 'student' &&
+    (assignment.status === 'assigned' || assignment.status === 'returned')
+  )
 }

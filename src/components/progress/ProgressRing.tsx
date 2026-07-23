@@ -6,6 +6,7 @@ interface ProgressRingProps {
   strokeWidth?: number
   color?: string
   gradient?: boolean
+  gradientColors?: [string, string]
   delay?: number
   label?: ReactNode
   className?: string
@@ -17,6 +18,7 @@ export function ProgressRing({
   strokeWidth = 10,
   color = '#06b6d4',
   gradient = false,
+  gradientColors = ['#06b6d4', '#8b5cf6'],
   delay = 500,
   label,
   className = '',
@@ -57,8 +59,8 @@ export function ProgressRing({
         {gradient && (
           <defs>
             <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#06b6d4" />
-              <stop offset="100%" stopColor="#8b5cf6" />
+              <stop offset="0%" stopColor={gradientColors[0]} />
+              <stop offset="100%" stopColor={gradientColors[1]} />
             </linearGradient>
           </defs>
         )}

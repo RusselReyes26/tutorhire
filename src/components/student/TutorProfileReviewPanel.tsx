@@ -116,7 +116,8 @@ export function TutorProfileReviewPanel({
           <span className="tutor-review-form-subtitle">— {tutorName}</span>
         </div>
         <p className="tutor-review-form-hint">
-          This review appears on the tutor&apos;s public profile. Session ratings are separate.
+          Public profile review (one per tutor). Session feedback on Appointments is separate and
+          also counts toward the tutor&apos;s star average.
         </p>
 
         <div className="tutor-review-form-stars">

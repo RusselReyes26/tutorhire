@@ -23,7 +23,7 @@ export function UnverifiedTutorBanner({ tutor, variant = 'default' }: Unverified
           <p style={{ marginTop: 6, fontSize: 13, color: 'var(--text-tertiary)' }}>
             Save your subjects, hourly rate, and bio on My Profile before you can apply for verification.
           </p>
-          <Link to="/tutor/profile" className={shell.link} style={{ display: 'inline-block', marginTop: 12 }}>
+          <Link to="/tutor/profile?mode=edit" className={shell.link} style={{ display: 'inline-block', marginTop: 12 }}>
             Go to My Profile →
           </Link>
         </div>
@@ -36,7 +36,7 @@ export function UnverifiedTutorBanner({ tutor, variant = 'default' }: Unverified
         <p className="mt-1 text-sm text-brand-800">
           Save your subjects, hourly rate, and bio on My Profile before you can apply for verification.
         </p>
-        <Link to="/tutor/profile" className="mt-3 inline-block text-sm font-medium text-brand-700 underline">
+        <Link to="/tutor/profile?mode=edit" className="mt-3 inline-block text-sm font-medium text-brand-700 underline">
           Go to My Profile →
         </Link>
       </div>

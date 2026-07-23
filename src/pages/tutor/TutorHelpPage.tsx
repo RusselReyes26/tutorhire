@@ -9,9 +9,13 @@ import {
 } from '@/data/tutorHelpContent'
 import { VERIFICATION_FEE } from '@/constants/verification'
 import { HelpSupportTicketSection } from '@/components/help/HelpSupportTicketSection'
+import { HelpPolicyResources } from '@/components/help/HelpPolicyResources'
+import { HelpCategoryBar } from '@/components/help/HelpCategoryBar'
 import type { SupportTicketCategory } from '@/constants/supportTickets'
+import { SUPPORT_TICKET_SUCCESS_MESSAGE } from '@/constants/supportTickets'
 import { useTutorShell } from '@/context/TutorShellContext'
 import '@/styles/tutor-help.css'
+import '@/styles/help-support.css'
 
 function faqMatchesSearch(faq: TutorHelpFaq, query: string): boolean {
   if (!query) return true
@@ -105,7 +109,13 @@ export function TutorHelpPage() {
             <span style={{ fontSize: 11, color: 'var(--text-ghost)' }}>Popular:</span>
             {TUTOR_HELP_POPULAR_SEARCHES.map((term) => (
               <button key={term} type="button" className="btn-ghost" style={{ fontSize: 10, padding: '4px 10px' }} onClick={() => setSearchTerm(term)}>
-                {term === 'verify' ? 'Verification' : term === 'withdraw' ? 'Withdrawal' : term === 'pricing' ? 'Pricing' : 'Cancel Session'}
+                {term === 'verify'
+                  ? 'Verification'
+                  : term === 'refund policy'
+                    ? 'Refund Policy'
+                    : term === 'student no-show'
+                      ? 'Student No-Show'
+                      : 'Cancel Session'}
               </button>
             ))}
           </div>
@@ -117,30 +127,12 @@ export function TutorHelpPage() {
         initialCategory={ticketCategory}
         autoOpen={autoOpenTicket}
         onAutoOpenHandled={clearTicketParam}
+        onSubmitted={() => showToast(SUPPORT_TICKET_SUCCESS_MESSAGE, 'ph:ticket-fill')}
       />
 
       <div className="help-page-body">
         <div className="help-page-main">
-      <section style={{ marginBottom: 28 }}>
-        <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Icon icon="ph:squares-four" style={{ color: '#06b6d4', fontSize: 16 }} />
-          Browse by Category
-        </h2>
-        <div className="tutor-help-cat-grid">
-          {TUTOR_HELP_CATEGORIES.map((category) => (
-            <button key={category.id} type="button" className="tutor-help-cat" onClick={() => setSearchTerm(category.searchTerms.split(' ')[0] ?? category.id)}>
-              <div className="tutor-help-cat-icon" style={{ background: category.iconBg }}>
-                <Icon icon={category.icon} style={{ color: category.iconColor, fontSize: 20 }} />
-              </div>
-              <div>
-                <div className="tutor-help-cat-title">{category.title}</div>
-                <div className="tutor-help-cat-desc">{category.description}</div>
-              </div>
-              <span className="tutor-help-cat-count">{category.articleCount} articles</span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <HelpCategoryBar categories={TUTOR_HELP_CATEGORIES} onSelect={setSearchTerm} />
 
         <section>
           <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -250,30 +242,7 @@ export function TutorHelpPage() {
             </div>
           </div>
 
-          <div className="glass-card" style={{ padding: 22 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Icon icon="ph:book-open-text-fill" style={{ color: '#8b5cf6', fontSize: 16 }} />
-              Resources
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <button type="button" className="tutor-help-resource-link" onClick={() => showToast('Tutor guidelines PDF — coming soon', 'ph:file-pdf')}>
-                <Icon icon="ph:file-pdf" style={{ fontSize: 16, color: '#f43f5e' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Tutor Guidelines PDF</span>
-              </button>
-              <Link to="/tutor/sessions" className="tutor-help-resource-link">
-                <Icon icon="ph:video-camera" style={{ fontSize: 16, color: '#06b6d4' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Session History</span>
-              </Link>
-              <button type="button" className="tutor-help-resource-link" onClick={() => showToast('Safety guidelines — coming soon', 'ph:shield-check')}>
-                <Icon icon="ph:shield-check" style={{ fontSize: 16, color: 'var(--verified-text, #059669)' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Safety & Community Guidelines</span>
-              </button>
-              <Link to="/tutor/verification/terms" className="tutor-help-resource-link">
-                <Icon icon="ph:legal" style={{ fontSize: 16, color: '#f59e0b' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Verification Terms</span>
-              </Link>
-            </div>
-          </div>
+          <HelpPolicyResources variant="tutor" linkClassName="tutor-help-resource-link" />
         </aside>
       </div>
     </div>

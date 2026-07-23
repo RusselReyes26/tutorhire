@@ -26,6 +26,7 @@ import type { UserRole } from '@/types'
 import type { Conversation, Message } from '@/types/message'
 
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
+import { linkifyMessageText } from '@/utils/linkifyMessageText'
 
 import {
 
@@ -44,6 +45,8 @@ import {
 import { useUserPresence } from '@/hooks/useUserPresence'
 
 import { ONLINE_STATUS_LABEL } from '@/utils/onlineStatus'
+import { workplacePeerProfilePath } from '@/utils/profilePaths'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
 
 
 
@@ -85,6 +88,10 @@ export function ElevatedChatPanel({ conversation, onBack }: ElevatedChatPanelPro
 
 
   const other = profile ? getOtherParticipant(conversation, profile.uid) : null
+  const otherProfilePath =
+    profile && other
+      ? workplacePeerProfilePath(profile.role, other.role, other.uid)
+      : null
 
   const onlineStatus = useUserPresence(other?.uid)
 
@@ -240,7 +247,13 @@ export function ElevatedChatPanel({ conversation, onBack }: ElevatedChatPanelPro
 
           <div style={{ minWidth: 0 }}>
 
-            <div className="msg-chat-header-name">{other?.name ?? 'Chat'}</div>
+            <div className="msg-chat-header-name">
+              {other && otherProfilePath ? (
+                <ProfileNameLink to={otherProfilePath}>{other.name}</ProfileNameLink>
+              ) : (
+                (other?.name ?? 'Chat')
+              )}
+            </div>
 
             <div className={`msg-chat-header-status${onlineStatus === 'online' ? ' online' : ''}`}>
 
@@ -389,87 +402,71 @@ export function ElevatedChatPanel({ conversation, onBack }: ElevatedChatPanelPro
         )}
 
         {messages.map((msg, index) => {
-
           const isMine = msg.senderId === profile?.uid
-
           const prev = messages[index - 1]
-
+          const next = messages[index + 1]
           const showDivider =
-
             index === 0 || messageDateKey(msg.createdAt) !== messageDateKey(prev.createdAt)
-
-
+          const prevSameSender = Boolean(prev && prev.senderId === msg.senderId && !showDivider)
+          const nextSameSender = Boolean(
+            next &&
+              next.senderId === msg.senderId &&
+              messageDateKey(next.createdAt) === messageDateKey(msg.createdAt),
+          )
+          const showAvatar = !isMine && Boolean(other) && !nextSameSender
+          const showTime = !nextSameSender
+          const clusterClass = [
+            prevSameSender ? 'cluster-follow' : '',
+            nextSameSender ? 'cluster-continue' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')
 
           return (
-
-            <div key={msg.id}>
-
+            <div key={msg.id} className="msg-chat-entry">
               {showDivider && (
-
                 <div className="msg-date-divider">
-
                   <span>{formatMessageDateDivider(msg.createdAt)}</span>
-
                 </div>
-
               )}
-
-              <div className={`msg-chat-row ${isMine ? 'sent' : 'received'} msg-appear`}>
-
+              <div
+                className={`msg-chat-row ${isMine ? 'sent' : 'received'}${clusterClass ? ` ${clusterClass}` : ''} msg-appear`}
+              >
                 {!isMine && other && (
-
-                  <ChatAvatar
-
-                    uid={other.uid}
-
-                    role={other.role}
-
-                    name={other.name}
-
-                    className="msg-bubble-avatar"
-
-                    size={28}
-
-                  />
-
+                  showAvatar ? (
+                    <ChatAvatar
+                      uid={other.uid}
+                      role={other.role}
+                      name={other.name}
+                      className="msg-bubble-avatar"
+                      size={28}
+                    />
+                  ) : (
+                    <span className="msg-bubble-avatar-spacer" aria-hidden />
+                  )
                 )}
-
-                <div>
-
-                  <div className="msg-bubble">{msg.text}</div>
-
-                  <div className="msg-time">
-
-                    {formatMessageBubbleTime(msg.createdAt)}
-
-                    {isMine && profile && isMessageReadByOther(msg, profile.uid) && (
-
-                      <>
-
-                        {' '}
-
-                        <Icon
-
-                          icon="ph:checks"
-
-                          width={11}
-
-                          style={{ color: '#06b6d4', verticalAlign: 'middle' }}
-
-                        />
-
-                      </>
-
-                    )}
-
-                  </div>
-
+                <div className="msg-bubble-col">
+                  <div className="msg-bubble">{linkifyMessageText(msg.text)}</div>
                 </div>
-
               </div>
-
+              {showTime && (
+                <div className={`msg-time-row ${isMine ? 'sent' : 'received'}`}>
+                  <div className="msg-time">
+                    {formatMessageBubbleTime(msg.createdAt)}
+                    {isMine && profile && isMessageReadByOther(msg, profile.uid) && (
+                      <>
+                        {' '}
+                        <Icon
+                          icon="ph:checks"
+                          width={11}
+                          style={{ color: '#06b6d4', verticalAlign: 'middle' }}
+                        />
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
-
           )
 
         })}

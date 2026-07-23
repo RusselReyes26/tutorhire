@@ -5,9 +5,9 @@ import { TutorAssignmentGroupCard } from '@/components/assignments/TutorAssignme
 import { TutorAssignmentSummaryStats } from '@/components/assignments/TutorAssignmentSummaryStats'
 import { UnverifiedTutorBanner } from '@/components/UnverifiedTutorBanner'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { SUBJECTS } from '@/constants/tutors'
 import { useTutorShell } from '@/context/TutorShellContext'
 import type { StudentOption } from '@/services/assignments'
+import { isUploadConfigured, uploadAssignmentMaterialFile } from '@/services/storage'
 import type { Assignment } from '@/types/assignment'
 import type { TutorProfile } from '@/types/tutor'
 import { isTutorVerified } from '@/utils/verification'
@@ -39,6 +39,8 @@ interface TutorAssignmentsViewProps {
     dueDate: string
     points: number
     studentIds: string[]
+    materialFileUrl?: string | null
+    materialFileName?: string | null
   }) => Promise<void>
 }
 
@@ -56,12 +58,26 @@ export function TutorAssignmentsView({
   const [createOpen, setCreateOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
-  const [subject, setSubject] = useState<string>(SUBJECTS[0])
+  const [subject, setSubject] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [points, setPoints] = useState('100')
   const [studentId, setStudentId] = useState('')
+  const [materialFile, setMaterialFile] = useState<File | null>(null)
 
   const verified = tutorProfile ? isTutorVerified(tutorProfile) : false
+  const teachableSubjects = useMemo(() => {
+    const seen = new Set<string>()
+    const list: string[] = []
+    for (const raw of tutorProfile?.subjects ?? []) {
+      const name = raw.trim()
+      const key = name.toLowerCase()
+      if (!name || seen.has(key)) continue
+      seen.add(key)
+      list.push(name)
+    }
+    return list
+  }, [tutorProfile?.subjects])
+
   const groups = useMemo(() => groupTutorAssignments(assignments), [assignments])
   const filteredGroups = useMemo(
     () => groups.filter((group) => matchesTutorTab(group, tab)),
@@ -83,15 +99,19 @@ export function TutorAssignmentsView({
   function resetForm() {
     setTitle('')
     setDescription('')
-    setSubject(SUBJECTS[0])
+    setSubject(teachableSubjects[0] ?? '')
     setDueDate('')
     setPoints('100')
     setStudentId(students[0]?.uid ?? '')
+    setMaterialFile(null)
   }
 
   function toggleCreate() {
     setCreateOpen((open) => {
-      if (!open && students[0] && !studentId) setStudentId(students[0].uid)
+      if (!open) {
+        if (students[0] && !studentId) setStudentId(students[0].uid)
+        if (!subject && teachableSubjects[0]) setSubject(teachableSubjects[0])
+      }
       return !open
     })
   }
@@ -100,6 +120,10 @@ export function TutorAssignmentsView({
     const trimmedTitle = title.trim()
     if (!trimmedTitle) {
       showToast('Please enter an assignment title', 'ph:warning-circle')
+      return
+    }
+    if (teachableSubjects.length === 0) {
+      showToast('Add subjects on your profile before creating assignments', 'ph:warning-circle')
       return
     }
     if (!subject) {
@@ -126,6 +150,18 @@ export function TutorAssignmentsView({
     }
 
     try {
+      let materialFileUrl: string | null = null
+      let materialFileName: string | null = null
+      if (materialFile) {
+        if (!isUploadConfigured) {
+          showToast('File uploads are not configured', 'ph:warning-circle')
+          return
+        }
+        const uploaded = await uploadAssignmentMaterialFile(materialFile)
+        materialFileUrl = uploaded.url
+        materialFileName = uploaded.fileName
+      }
+
       await onCreate({
         title: trimmedTitle,
         description: description.trim(),
@@ -133,6 +169,8 @@ export function TutorAssignmentsView({
         dueDate: new Date(dueDate).toISOString(),
         points: parsedPoints,
         studentIds: targetIds,
+        materialFileUrl,
+        materialFileName,
       })
       showToast(
         targetIds.length > 1
@@ -218,12 +256,17 @@ export function TutorAssignmentsView({
                 className="tutor-create-input"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
+                disabled={teachableSubjects.length === 0}
               >
-                {SUBJECTS.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
+                {teachableSubjects.length === 0 ? (
+                  <option value="">Add subjects on your profile first</option>
+                ) : (
+                  teachableSubjects.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
           </div>
@@ -289,6 +332,23 @@ export function TutorAssignmentsView({
                 onChange={(e) => setPoints(e.target.value)}
               />
             </div>
+          </div>
+
+          <div className="tutor-create-field">
+            <label className="tutor-create-label" htmlFor="tutor-asgn-material">
+              Attachment (optional)
+            </label>
+            <input
+              id="tutor-asgn-material"
+              type="file"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.txt"
+              className="tutor-create-input"
+              onChange={(e) => setMaterialFile(e.target.files?.[0] ?? null)}
+            />
+            <p className="tutor-create-hint" style={{ marginTop: 6, fontSize: 11, color: 'var(--text-faint)' }}>
+              Optional handout for students (PDF, Word, image — max 10MB)
+              {materialFile ? ` · Selected: ${materialFile.name}` : ''}
+            </p>
           </div>
 
           <div className="tutor-create-actions">

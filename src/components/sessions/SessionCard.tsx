@@ -1,27 +1,45 @@
 import { Icon } from '@iconify/react'
+import { AppointmentPolicyLinks } from '@/components/appointments/AppointmentPolicyLinks'
+import { AppointmentRefundPanel } from '@/components/booking/AppointmentRefundPanel'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
+import type { UserRole } from '@/types'
 import type { SessionItem } from '@/utils/sessionDisplay'
 import { getElapsedLabel, getSessionSubjectMeta } from '@/utils/sessionDisplay'
+import { tutorPublicProfilePath } from '@/utils/profilePaths'
+import { shouldShowRefundPanel } from '@/utils/refundFlow'
 import { SessionJoinLink, SessionModeTag, SessionStatusBadge } from './SessionParts'
 
 interface SessionCardProps {
   session: SessionItem
   elapsed?: string
+  actorId: string
+  role: UserRole
   onViewDetail: (session: SessionItem) => void
   onCancel: (session: SessionItem) => void
   onReschedule: (session: SessionItem) => void
+  onRefundUpdated: () => void
 }
 
 export function SessionCard({
   session,
   elapsed,
+  actorId,
+  role,
   onViewDetail,
   onCancel,
   onReschedule,
+  onRefundUpdated,
 }: SessionCardProps) {
   const meta = getSessionSubjectMeta(session.subject)
   const isLive = session.status === 'live'
   const isUpcoming = session.status === 'upcoming'
-  const dimmed = session.status === 'missed' || session.status === 'cancelled'
+  const showRefund = shouldShowRefundPanel(session.appointment)
+  const tutorProfilePath = tutorPublicProfilePath(session.appointment.tutorId)
+  const dimmed =
+    (session.status === 'missed' ||
+      session.status === 'cancelled' ||
+      session.status === 'declined') &&
+    !showRefund
   const liveElapsed =
     elapsed ?? (session.startedAt ? getElapsedLabel(session.startedAt) : '')
 
@@ -56,7 +74,7 @@ export function SessionCard({
                   >
                     {session.tutorInit}
                   </span>
-                  {session.tutor}
+                  <ProfileNameLink to={tutorProfilePath}>{session.tutor}</ProfileNameLink>
                 </span>
                 <span style={{ color: 'var(--text-ghost)' }}>·</span>
                 <span>
@@ -97,6 +115,32 @@ export function SessionCard({
             {session.notes || 'This session was cancelled'}
           </div>
         )}
+
+        {session.status === 'declined' && (
+          <div className="sess-alert sess-alert-declined">
+            <Icon icon="ph:x-circle" width={14} />
+            Declined by the tutor
+            {showRefund ? ' — deposit refund in progress' : ''}
+          </div>
+        )}
+
+        {showRefund && (
+          <AppointmentRefundPanel
+            appointment={session.appointment}
+            role={role}
+            actorId={actorId}
+            onUpdated={onRefundUpdated}
+            variant="elevated"
+            hidePolicySummary
+          />
+        )}
+
+        <AppointmentPolicyLinks
+          role={role}
+          appointment={session.appointment}
+          showSessionRules={isUpcoming || isLive}
+          showDepositRefund={showRefund}
+        />
       </div>
 
       <div className="sess-card-footer">

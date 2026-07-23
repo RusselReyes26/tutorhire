@@ -16,8 +16,59 @@ import {
   isSameCalendarDay,
   isUpcomingStatus,
 } from '@/utils/appointmentDisplay'
+import { canTutorConfirmPayment } from '@/utils/bookingPayment'
+import { canSubmitRefundProof, shouldShowRefundPanel } from '@/utils/refundFlow'
 
 type TutorAppointmentTab = 'upcoming' | 'today' | 'completed'
+type TutorListFilter = 'all' | 'needs_action' | 'refunds' | 'online' | 'home'
+type TutorListSort = 'date_asc' | 'date_desc'
+
+const FILTER_OPTIONS: { value: TutorListFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'needs_action', label: 'Needs action' },
+  { value: 'refunds', label: 'Refunds' },
+  { value: 'online', label: 'Online' },
+  { value: 'home', label: 'Home-based' },
+]
+
+function hasActiveRefund(appointment: Appointment): boolean {
+  if (appointment.paymentStatus === 'refunded') return true
+  return Boolean(appointment.refundStatus)
+}
+
+function needsTutorAction(appointment: Appointment): boolean {
+  if (canTutorConfirmPayment(appointment)) return true
+  if (canSubmitRefundProof(appointment)) return true
+  if (
+    (appointment.status === 'confirmed' || appointment.status === 'completed') &&
+    appointment.mode === 'home' &&
+    appointment.paymentStatus === 'balance_due' &&
+    appointment.balanceDue > 0
+  ) {
+    return true
+  }
+  if (shouldShowRefundPanel(appointment) && appointment.refundStatus === 'overdue') return true
+  return false
+}
+
+function matchesListFilter(appointment: Appointment, filter: TutorListFilter): boolean {
+  if (filter === 'all') return true
+  if (filter === 'needs_action') return needsTutorAction(appointment)
+  if (filter === 'refunds') return hasActiveRefund(appointment)
+  if (filter === 'online') return appointment.mode === 'online'
+  return appointment.mode === 'home'
+}
+
+function sortByScheduledAt(
+  appointments: Appointment[],
+  sort: TutorListSort,
+): Appointment[] {
+  const factor = sort === 'date_asc' ? 1 : -1
+  return [...appointments].sort(
+    (a, b) =>
+      factor * (new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()),
+  )
+}
 
 interface TutorAppointmentsViewProps {
   appointments: Appointment[]
@@ -30,7 +81,10 @@ interface TutorAppointmentsViewProps {
   onConfirm: (id: string) => void
   onDecline: (id: string) => void
   onComplete: (id: string) => void
+  onStudentNoShow?: (id: string) => void
+  onCancelWithRefund?: (id: string) => void
   onMarkBalanceReceived?: (id: string) => void
+  onRefundUpdated?: () => void
 }
 
 function isPastTutorStatus(status: Appointment['status']): boolean {
@@ -48,10 +102,15 @@ export function TutorAppointmentsView({
   onConfirm,
   onDecline,
   onComplete,
+  onStudentNoShow,
+  onCancelWithRefund,
   onMarkBalanceReceived,
+  onRefundUpdated,
 }: TutorAppointmentsViewProps) {
   const { showToast } = useTutorShell()
   const [tab, setTab] = useState<TutorAppointmentTab>('upcoming')
+  const [listFilter, setListFilter] = useState<TutorListFilter>('all')
+  const [listSort, setListSort] = useState<TutorListSort>('date_asc')
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [detailsAppointment, setDetailsAppointment] = useState<Appointment | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
@@ -68,6 +127,11 @@ export function TutorAppointmentsView({
     setReportOpen(true)
   }
 
+  function handleTabChange(next: TutorAppointmentTab) {
+    setTab(next)
+    setListSort(next === 'completed' ? 'date_desc' : 'date_asc')
+  }
+
   const bookableAppointments = useMemo(
     () =>
       appointments.filter(
@@ -77,40 +141,58 @@ export function TutorAppointmentsView({
     [appointments],
   )
 
-  const upcoming = useMemo(
-    () =>
-      appointments
-        .filter((appointment) => isUpcomingStatus(appointment.status))
-        .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime()),
+  const upcomingBase = useMemo(
+    () => appointments.filter((appointment) => isUpcomingStatus(appointment.status)),
     [appointments],
   )
 
-  const today = useMemo(() => {
+  const todayBase = useMemo(() => {
     const now = new Date()
-    return appointments
-      .filter(
-        (appointment) =>
-          isUpcomingStatus(appointment.status) &&
-          isSameCalendarDay(appointment.scheduledAt, now),
-      )
-      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+    return appointments.filter(
+      (appointment) =>
+        isUpcomingStatus(appointment.status) && isSameCalendarDay(appointment.scheduledAt, now),
+    )
   }, [appointments])
+
+  const completedBase = useMemo(
+    () => appointments.filter((appointment) => isPastTutorStatus(appointment.status)),
+    [appointments],
+  )
+
+  const upcoming = useMemo(
+    () =>
+      sortByScheduledAt(
+        upcomingBase.filter((appointment) => matchesListFilter(appointment, listFilter)),
+        listSort,
+      ),
+    [upcomingBase, listFilter, listSort],
+  )
+
+  const today = useMemo(
+    () =>
+      sortByScheduledAt(
+        todayBase.filter((appointment) => matchesListFilter(appointment, listFilter)),
+        listSort,
+      ),
+    [todayBase, listFilter, listSort],
+  )
 
   const completed = useMemo(
     () =>
-      appointments
-        .filter((appointment) => isPastTutorStatus(appointment.status))
-        .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime()),
-    [appointments],
+      sortByScheduledAt(
+        completedBase.filter((appointment) => matchesListFilter(appointment, listFilter)),
+        listSort,
+      ),
+    [completedBase, listFilter, listSort],
   )
 
   const visible = tab === 'upcoming' ? upcoming : tab === 'today' ? today : completed
   const groupedUpcoming = useMemo(() => groupAppointmentsByDate(upcoming), [upcoming])
 
   const tabCounts = {
-    upcoming: upcoming.length,
-    today: today.length,
-    completed: completed.length,
+    upcoming: upcomingBase.length,
+    today: todayBase.length,
+    completed: completedBase.length,
   }
 
   return (
@@ -164,40 +246,77 @@ export function TutorAppointmentsView({
 
       {!calendarOpen && (
         <>
-          <div className="tutor-appt-tab-bar" role="tablist" aria-label="Appointment views">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'upcoming'}
-              className={`tutor-appt-tab-btn${tab === 'upcoming' ? ' active' : ''}`}
-              onClick={() => setTab('upcoming')}
-            >
-              <Icon icon="ph:calendar-dots" width={14} />
-              <span className="tutor-appt-tab-label">Upcoming</span>
-              <span className="tutor-appt-tab-count">{tabCounts.upcoming}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'today'}
-              className={`tutor-appt-tab-btn${tab === 'today' ? ' active' : ''}`}
-              onClick={() => setTab('today')}
-            >
-              <Icon icon="ph:sun" width={14} />
-              <span className="tutor-appt-tab-label">Today</span>
-              <span className="tutor-appt-tab-count">{tabCounts.today}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'completed'}
-              className={`tutor-appt-tab-btn${tab === 'completed' ? ' active' : ''}`}
-              onClick={() => setTab('completed')}
-            >
-              <Icon icon="ph:check-circle" width={14} />
-              <span className="tutor-appt-tab-label">Completed</span>
-              <span className="tutor-appt-tab-count">{tabCounts.completed}</span>
-            </button>
+          <div className="tutor-appt-tabs-row">
+            <div className="tutor-appt-tab-bar" role="tablist" aria-label="Appointment views">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'upcoming'}
+                className={`tutor-appt-tab-btn${tab === 'upcoming' ? ' active' : ''}`}
+                onClick={() => handleTabChange('upcoming')}
+              >
+                <Icon icon="ph:calendar-dots" width={14} />
+                <span className="tutor-appt-tab-label">Upcoming</span>
+                <span className="tutor-appt-tab-count">{tabCounts.upcoming}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'today'}
+                className={`tutor-appt-tab-btn${tab === 'today' ? ' active' : ''}`}
+                onClick={() => handleTabChange('today')}
+              >
+                <Icon icon="ph:sun" width={14} />
+                <span className="tutor-appt-tab-label">Today</span>
+                <span className="tutor-appt-tab-count">{tabCounts.today}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === 'completed'}
+                className={`tutor-appt-tab-btn${tab === 'completed' ? ' active' : ''}`}
+                onClick={() => handleTabChange('completed')}
+              >
+                <Icon icon="ph:check-circle" width={14} />
+                <span className="tutor-appt-tab-label">Completed</span>
+                <span className="tutor-appt-tab-count">{tabCounts.completed}</span>
+              </button>
+            </div>
+
+            <div className="tutor-appt-tabs-controls">
+              <select
+                aria-label="Filter appointments"
+                className="tutor-appt-inline-select"
+                value={listFilter}
+                onChange={(e) => setListFilter(e.target.value as TutorListFilter)}
+              >
+                {FILTER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="tutor-appt-sort-btn"
+                title={
+                  listSort === 'date_asc'
+                    ? 'Soonest first — tap for newest'
+                    : 'Newest first — tap for soonest'
+                }
+                aria-label={
+                  listSort === 'date_asc' ? 'Sort soonest first' : 'Sort newest first'
+                }
+                onClick={() =>
+                  setListSort((current) => (current === 'date_asc' ? 'date_desc' : 'date_asc'))
+                }
+              >
+                <Icon
+                  icon={listSort === 'date_asc' ? 'ph:sort-ascending' : 'ph:sort-descending'}
+                  width={16}
+                />
+              </button>
+            </div>
           </div>
 
           {loading && (
@@ -220,12 +339,24 @@ export function TutorAppointmentsView({
               />
               <p className="tutor-appt-empty-title">No {tab} appointments</p>
               <p className="tutor-appt-empty-desc">
-                {tab === 'upcoming'
-                  ? 'New booking requests from students will appear here.'
-                  : tab === 'today'
-                    ? 'You have no sessions scheduled for today.'
-                    : 'Your completed and cancelled sessions will appear here.'}
+                {listFilter !== 'all'
+                  ? 'No sessions match this filter. Try All or another view.'
+                  : tab === 'upcoming'
+                    ? 'New booking requests from students will appear here.'
+                    : tab === 'today'
+                      ? 'You have no sessions scheduled for today.'
+                      : 'Your completed and cancelled sessions will appear here.'}
               </p>
+              {listFilter !== 'all' && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ marginTop: 16 }}
+                  onClick={() => setListFilter('all')}
+                >
+                  Clear filter
+                </button>
+              )}
             </div>
           )}
 
@@ -258,9 +389,12 @@ export function TutorAppointmentsView({
                           onConfirm={onConfirm}
                           onDecline={onDecline}
                           onComplete={onComplete}
+                          onStudentNoShow={onStudentNoShow}
+                          onCancelWithRefund={onCancelWithRefund}
                           onDetails={setDetailsAppointment}
                           onMarkBalanceReceived={onMarkBalanceReceived}
                           onReport={() => openReportForAppointment(appointment)}
+                          onRefundUpdated={onRefundUpdated}
                         />
                       ))}
                     </div>
@@ -277,7 +411,8 @@ export function TutorAppointmentsView({
                 <div className="tutor-appt-date-text">
                   <span className="tutor-appt-today-marker pulse-glow">
                     <Icon icon="ph:sun-horizon-fill" width={11} />
-                    Today — {new Date().toLocaleDateString('en-US', {
+                    Today —{' '}
+                    {new Date().toLocaleDateString('en-US', {
                       month: 'long',
                       day: 'numeric',
                       year: 'numeric',
@@ -296,9 +431,12 @@ export function TutorAppointmentsView({
                   onConfirm={onConfirm}
                   onDecline={onDecline}
                   onComplete={onComplete}
+                  onStudentNoShow={onStudentNoShow}
+                  onCancelWithRefund={onCancelWithRefund}
                   onDetails={setDetailsAppointment}
                   onMarkBalanceReceived={onMarkBalanceReceived}
                   onReport={() => openReportForAppointment(appointment)}
+                  onRefundUpdated={onRefundUpdated}
                 />
               ))}
             </div>
@@ -314,6 +452,7 @@ export function TutorAppointmentsView({
                   rating={ratingsByAppointment[appointment.id]}
                   onDetails={setDetailsAppointment}
                   onReport={() => openReportForAppointment(appointment)}
+                  onRefundUpdated={onRefundUpdated}
                 />
               ))}
             </div>
@@ -328,6 +467,8 @@ export function TutorAppointmentsView({
         actionsEnabled={actionsEnabled}
         onClose={() => setDetailsAppointment(null)}
         onComplete={onComplete}
+        onStudentNoShow={onStudentNoShow}
+        onCancelWithRefund={onCancelWithRefund}
       />
 
       <ReportUserModal

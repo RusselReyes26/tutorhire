@@ -145,39 +145,15 @@ export function StudentTopbar() {
 
         <div style={{ width: 1, height: 24, background: 'var(--border-subtle)', margin: '0 4px' }} />
 
-        <Link
-          to="/student"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '4px 8px',
-            borderRadius: 10,
-            textDecoration: 'none',
-            color: 'inherit',
-          }}
-        >
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 9,
-              background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 12,
-              fontWeight: 600,
-              color: '#fff',
-            }}
-          >
-            {initials}
-          </div>
-          <div style={{ lineHeight: 1.3, display: 'none' }} className="sm:block">
-            <div style={{ fontSize: 13, fontWeight: 500 }}>{profile.displayName}</div>
-            <div style={{ fontSize: 10, color: 'var(--text-faint)' }}>Student · Rosario</div>
-          </div>
-        </Link>
+        <div className="student-topbar-user">
+          <Link to="/student/profile" className="student-topbar-user-link">
+            <div className="student-topbar-user-avatar">{initials}</div>
+            <div className="student-topbar-user-info">
+              <div className="student-topbar-user-name">{profile.displayName}</div>
+              <div className="student-topbar-user-role">Student</div>
+            </div>
+          </Link>
+        </div>
       </div>
     </header>
   )

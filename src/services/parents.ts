@@ -1,17 +1,21 @@
 import {
-  arrayRemove,
-  arrayUnion,
   collection,
-  doc,
-  getDoc,
   getDocs,
   query,
-  updateDoc,
   where,
 } from 'firebase/firestore'
+import type { AppUser } from '@/types'
 import { db } from './firebase'
 import { getUserProfile } from './users'
-import type { AppUser } from '@/types'
+import {
+  hasConfirmedParentLink,
+  isConfirmedParentOfStudent,
+  linkedStudentsFromConfirmedLinks,
+  requestParentStudentLink,
+  unlinkParentStudent,
+  getPendingLinksForParent,
+} from './parentStudentLinks'
+import type { ParentStudentLink } from '@/types/parentStudentLink'
 
 export interface LinkedStudent {
   uid: string
@@ -25,28 +29,7 @@ export interface LinkedParent {
   email: string
 }
 
-export async function getLinkedStudentIds(parentId: string): Promise<string[]> {
-  const parent = await getUserProfile(parentId)
-  return parent?.linkedStudentIds ?? []
-}
-
-export async function getLinkedStudents(parentId: string): Promise<LinkedStudent[]> {
-  const ids = await getLinkedStudentIds(parentId)
-  const students: LinkedStudent[] = []
-
-  for (const uid of ids) {
-    const profile = await getUserProfile(uid)
-    if (profile && profile.role === 'student') {
-      students.push({
-        uid: profile.uid,
-        displayName: profile.displayName,
-        email: profile.email,
-      })
-    }
-  }
-
-  return students.sort((a, b) => a.displayName.localeCompare(b.displayName))
-}
+export type { ParentStudentLink }
 
 export async function findStudentByEmail(email: string): Promise<AppUser | null> {
   const normalized = email.trim().toLowerCase()
@@ -61,47 +44,27 @@ export async function findStudentByEmail(email: string): Promise<AppUser | null>
   return student ?? null
 }
 
-export async function linkStudentByEmail(parentId: string, email: string): Promise<LinkedStudent> {
-  const parent = await getUserProfile(parentId)
-  if (!parent || parent.role !== 'parent') {
-    throw new Error('Only parent accounts can link students.')
-  }
+export async function getLinkedStudentIds(parentId: string): Promise<string[]> {
+  const students = await getLinkedStudents(parentId)
+  return students.map((student) => student.uid)
+}
 
-  const student = await findStudentByEmail(email)
-  if (!student) {
-    throw new Error('No student account found with that email.')
-  }
+export async function getLinkedStudents(parentId: string): Promise<LinkedStudent[]> {
+  return linkedStudentsFromConfirmedLinks(parentId)
+}
 
-  if (student.uid === parentId) {
-    throw new Error('You cannot link your own account as a student.')
-  }
+export { requestParentStudentLink, getPendingLinksForParent }
 
-  const existing = parent.linkedStudentIds ?? []
-  if (existing.includes(student.uid)) {
-    throw new Error('This student is already linked to your account.')
-  }
-
-  await updateDoc(doc(db, 'users', parentId), {
-    linkedStudentIds: arrayUnion(student.uid),
-  })
-  await updateDoc(doc(db, 'users', student.uid), {
-    linkedParentIds: arrayUnion(parentId),
-  })
-
-  return {
-    uid: student.uid,
-    displayName: student.displayName,
-    email: student.email,
-  }
+export async function linkStudentByEmail(
+  parentId: string,
+  email: string,
+  studentBirthdate: string,
+): Promise<ParentStudentLink> {
+  return requestParentStudentLink(parentId, email, studentBirthdate)
 }
 
 export async function unlinkStudent(parentId: string, studentId: string): Promise<void> {
-  await updateDoc(doc(db, 'users', parentId), {
-    linkedStudentIds: arrayRemove(studentId),
-  })
-  await updateDoc(doc(db, 'users', studentId), {
-    linkedParentIds: arrayRemove(parentId),
-  })
+  await unlinkParentStudent(parentId, studentId)
 }
 
 export async function getLinkedParentIds(studentId: string): Promise<string[]> {
@@ -128,13 +91,9 @@ export async function getLinkedParents(studentId: string): Promise<LinkedParent[
 }
 
 export async function hasLinkedParent(studentId: string): Promise<boolean> {
-  const ids = await getLinkedParentIds(studentId)
-  return ids.length > 0
+  return hasConfirmedParentLink(studentId)
 }
 
 export async function isStudentLinked(parentId: string, studentId: string): Promise<boolean> {
-  const parentDoc = await getDoc(doc(db, 'users', parentId))
-  if (!parentDoc.exists()) return false
-  const ids = (parentDoc.data().linkedStudentIds as string[] | undefined) ?? []
-  return ids.includes(studentId)
+  return isConfirmedParentOfStudent(parentId, studentId)
 }

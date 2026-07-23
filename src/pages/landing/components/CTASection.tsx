@@ -13,9 +13,17 @@ export function CTASection() {
             Unlock personalized education and connect with expert tutors in just a few clicks.
           </p>
           <div className="landing-cta__actions">
-            <EnterPlatformButton label="🚀 ENTER TUTORHIRE" size="lg" pulse />
+            <EnterPlatformButton
+              label={
+                <>
+                  <i className="fa-solid fa-rocket" aria-hidden="true" /> ENTER TUTORHIRE
+                </>
+              }
+              size="lg"
+              pulse
+            />
             <GlowButton to="/register" variant="ghost" size="lg">
-              📚 START LEARNING
+              <i className="fa-solid fa-book-open" aria-hidden="true" /> START LEARNING
             </GlowButton>
           </div>
         </div>

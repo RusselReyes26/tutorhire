@@ -1,4 +1,5 @@
 import type { Appointment, AppointmentStatus } from '@/types/appointment'
+import { formatMeetingPlaceLabel } from '@/utils/rosarioAddress'
 
 export function formatApptTime(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-US', {
@@ -16,8 +17,16 @@ export function formatApptDateBlock(iso: string): { month: string; day: number }
 }
 
 export function getSessionLocationLabel(appointment: Appointment): string | null {
-  if (appointment.mode === 'online') return 'Online (WebRTC)'
-  if (appointment.mode === 'home') return 'Home-based session'
+  if (appointment.mode === 'online') return 'Online session'
+  if (appointment.mode === 'home') {
+    if (appointment.meetingPlace === 'tutor_home') {
+      return `Face-to-face · ${formatMeetingPlaceLabel('tutor_home')}`
+    }
+    if (appointment.meetingPlace === 'student_home') {
+      return `Face-to-face · ${formatMeetingPlaceLabel('student_home')}`
+    }
+    return 'Home-based session'
+  }
   return 'Online or home-based'
 }
 
@@ -64,20 +73,6 @@ export function isSameCalendarDay(iso: string, reference = new Date()): boolean 
 export function isSessionEnded(scheduledAt: string, durationMinutes: number): boolean {
   const end = new Date(scheduledAt).getTime() + durationMinutes * 60 * 1000
   return Date.now() > end
-}
-
-export function formatTutorApptTimeBlock(iso: string): {
-  time: string
-  ampm: string
-} {
-  const date = new Date(iso)
-  const parts = date
-    .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-    .split(' ')
-  return {
-    time: parts[0] ?? '',
-    ampm: (parts[1] ?? '').toUpperCase(),
-  }
 }
 
 export function formatDateDivider(iso: string): string {

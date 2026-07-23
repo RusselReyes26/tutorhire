@@ -24,10 +24,10 @@ export function ElevatedConversationItem({
   to,
   previewPrefix,
 }: ElevatedConversationItemProps) {
+  const otherUid = conversation.participants.find((uid) => uid !== currentUid) ?? ''
+  const onlineStatus = useUserPresence(otherUid)
   const other = getOtherParticipant(conversation, currentUid)
   if (!other) return null
-
-  const onlineStatus = useUserPresence(other.uid)
   const isOnline = onlineStatus === 'online'
   const preview = conversation.lastMessage
     ? `${previewPrefix ?? ''}${conversation.lastMessage}`

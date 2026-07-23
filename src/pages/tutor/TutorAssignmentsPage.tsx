@@ -54,6 +54,8 @@ export function TutorAssignmentsPage() {
     dueDate: string
     points: number
     studentIds: string[]
+    materialFileUrl?: string | null
+    materialFileName?: string | null
   }) {
     if (!profile) return
 
@@ -73,6 +75,8 @@ export function TutorAssignmentsPage() {
           subject: input.subject,
           dueDate: input.dueDate,
           points: input.points,
+          materialFileUrl: input.materialFileUrl ?? null,
+          materialFileName: input.materialFileName ?? null,
         },
         selectedStudents,
       )

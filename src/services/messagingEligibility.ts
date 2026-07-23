@@ -38,6 +38,10 @@ export async function grantMessagingEligibility(
 }
 
 export async function hasMessagingEligibility(uidA: string, uidB: string): Promise<boolean> {
-  const snapshot = await getDoc(doc(db, COLLECTION, getConversationId(uidA, uidB)))
-  return snapshot.exists()
+  try {
+    const snapshot = await getDoc(doc(db, COLLECTION, getConversationId(uidA, uidB)))
+    return snapshot.exists()
+  } catch {
+    return false
+  }
 }

@@ -10,6 +10,7 @@ import {
 } from '@/services/messages'
 import type { Conversation, Message } from '@/types/message'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
+import { linkifyMessageText } from '@/utils/linkifyMessageText'
 import { getDemoOnlineStatus } from '@/utils/onlineStatus'
 
 interface ChatPanelProps {
@@ -104,7 +105,7 @@ export function ChatPanel({ conversation, onBack }: ChatPanelProps) {
                     : 'bg-slate-100 text-slate-800'
                 }`}
               >
-                <p>{msg.text}</p>
+                <p>{linkifyMessageText(msg.text)}</p>
                 <p
                   className={`mt-1 text-[10px] ${
                     isMine ? 'text-brand-100' : 'text-slate-400'

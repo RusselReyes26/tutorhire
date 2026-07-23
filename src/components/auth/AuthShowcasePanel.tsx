@@ -171,8 +171,8 @@ export function AuthShowcasePanel() {
             Verified tutors
           </span>
           <span className="auth-tag-pill auth-tag-pill--highlight">
-            <Icon icon="ph:video-camera" width={12} />
-            Live sessions
+            <Icon icon="ph:calendar-check" width={12} />
+            Easy booking
           </span>
           <span className="auth-tag-pill auth-tag-pill--muted">
             <Icon icon="ph:map-pin" width={12} />

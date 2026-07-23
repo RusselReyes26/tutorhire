@@ -1,9 +1,13 @@
 import { Icon } from '@iconify/react'
-import type { CSSProperties, ReactNode } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { AdminInfoPopoverButton } from '@/components/admin/AdminInfoPopoverButton'
 import { AdminPageHeader } from '@/components/admin/AdminPageHeader'
-import { AdminBookingRefundsPanel } from '@/components/admin/AdminBookingRefundsPanel'
-import { VERIFICATION_FEE } from '@/constants/verification'
+import {
+  PLATFORM_LOCATION,
+  PLATFORM_VERIFICATION_FEE,
+  PLATFORM_VERSION,
+} from '@/constants/platform'
 import { useAdminShell } from '@/context/AdminShellContext'
 import type { AdminStats } from '@/services/admin'
 import type { AppUser } from '@/types'
@@ -17,6 +21,12 @@ import {
   userStatusLabel,
   usersJoinedThisWeek,
 } from '@/utils/adminUi'
+import {
+  ADMIN_USER_ROLE_FILTERS,
+  excludeAdminAccounts,
+  filterAdminUsers,
+  type AdminUserRoleFilter,
+} from '@/utils/adminUsersDisplay'
 
 interface AdminOverviewViewProps {
   stats: AdminStats
@@ -101,52 +111,87 @@ function buildActivityItems(users: AppUser[], tutors: TutorProfile[]) {
   return items.sort((a, b) => b.sortAt - a.sortAt).slice(0, 8)
 }
 
+type OverviewUserStatusFilter = 'all' | 'active' | 'verified' | 'unverified'
+
+const OVERVIEW_STATUS_FILTERS: { value: OverviewUserStatusFilter; label: string }[] = [
+  { value: 'all', label: 'All status' },
+  { value: 'active', label: 'Active' },
+  { value: 'verified', label: 'Verified' },
+  { value: 'unverified', label: 'Unverified' },
+]
+
+function matchesOverviewStatusFilter(
+  user: AppUser,
+  tutor: TutorProfile | undefined,
+  filter: OverviewUserStatusFilter,
+): boolean {
+  if (filter === 'all') return true
+  const status = userStatusLabel(user, tutor)
+  if (filter === 'active') return status.tone === 'active'
+  if (filter === 'verified') return status.tone === 'verified'
+  return status.tone === 'pending'
+}
+
 export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: AdminOverviewViewProps) {
   const { showToast } = useAdminShell()
+  const [userFiltersOpen, setUserFiltersOpen] = useState(false)
+  const [roleFilter, setRoleFilter] = useState<AdminUserRoleFilter>('all')
+  const [statusFilter, setStatusFilter] = useState<OverviewUserStatusFilter>('all')
   const weekUsers = usersJoinedThisWeek(users)
   const verifiedTutors = tutors.filter((t) => t.verified)
   const unverifiedTutors = tutors.length - verifiedTutors.length
   const verifyPercent = tutors.length > 0 ? Math.round((verifiedTutors.length / tutors.length) * 100) : 0
   const satisfaction = stats.totalRatings > 0 ? Math.round((stats.averagePlatformRating / 5) * 100) : 0
-  const previewUsers = [...users]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 6)
-  const tutorById = new Map(tutors.map((t) => [t.uid, t]))
+  const platformUserCount = stats.students + stats.parents + stats.tutors
+  const tutorById = useMemo(() => new Map(tutors.map((t) => [t.uid, t])), [tutors])
+
+  const filteredPlatformUsers = useMemo(() => {
+    const filtered = filterAdminUsers(excludeAdminAccounts(users), {
+      role: roleFilter,
+      tutorById,
+    })
+    return filtered.filter((user) =>
+      matchesOverviewStatusFilter(user, tutorById.get(user.uid), statusFilter),
+    )
+  }, [users, roleFilter, statusFilter, tutorById])
+
+  const previewUsers = useMemo(
+    () =>
+      [...filteredPlatformUsers]
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 6),
+    [filteredPlatformUsers],
+  )
+
+  const hasUserFilters = roleFilter !== 'all' || statusFilter !== 'all'
+
   const activity = buildActivityItems(users, tutors)
-  const feePerTutor =
-    verifiedTutors.length > 0
-      ? Math.round(stats.totalVerificationRevenue / verifiedTutors.length)
-      : VERIFICATION_FEE
+  const paidVerificationLabel =
+    stats.approvedVerificationCount === 0
+      ? 'no paid verifications yet'
+      : stats.approvedVerificationCount === 1
+        ? '1 paid verification'
+        : `${stats.approvedVerificationCount} paid verifications`
 
   return (
     <>
       <AdminPageHeader
         badge="Admin Control Panel"
         title="Dashboard Overview"
-        subtitle="Platform operations snapshot — Rosario, Batangas"
+        subtitle={`Platform operations snapshot — ${PLATFORM_LOCATION}`}
         actions={
-          <>
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={loading}
-              onClick={() => {
-                onRefresh()
-                showToast('Refreshing data...', 'ph:arrows-clockwise')
-              }}
-            >
-              <Icon icon="ph:arrows-clockwise" style={{ fontSize: 14 }} />
-              Refresh
-            </button>
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => showToast('Opening export dialog...', 'ph:download-simple')}
-            >
-              <Icon icon="ph:download-simple" style={{ fontSize: 14 }} />
-              Export Report
-            </button>
-          </>
+          <button
+            type="button"
+            className="btn-ghost"
+            disabled={loading}
+            onClick={() => {
+              onRefresh()
+              showToast('Refreshing data...', 'ph:arrows-clockwise')
+            }}
+          >
+            <Icon icon="ph:arrows-clockwise" style={{ fontSize: 14 }} />
+            Refresh
+          </button>
         }
       />
 
@@ -243,9 +288,17 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
           changeTone={stats.totalVerificationRevenue > 0 ? 'up' : 'neutral'}
           value={`₱${stats.totalVerificationRevenue.toLocaleString('en-PH')}`}
           label="Verification Revenue"
+          info={{
+            title: 'Verification Revenue',
+            description:
+              'Total verification fees collected from tutors who passed review. Each approved payment is added to this sum.',
+          }}
           footer={
             <div style={{ marginTop: 10, fontSize: 10, color: 'var(--text-ghost)' }}>
-              ₱{feePerTutor} per verified tutor × {verifiedTutors.length} tutors
+              ₱{PLATFORM_VERIFICATION_FEE.toLocaleString('en-PH')}/tutor official fee ·{' '}
+              {stats.totalVerificationRevenue > 0
+                ? `₱${stats.totalVerificationRevenue.toLocaleString('en-PH')} from ${paidVerificationLabel}`
+                : paidVerificationLabel}
             </div>
           }
         />
@@ -259,6 +312,11 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
           iconBg="rgba(245,158,11,.1)"
           value={stats.totalRatings}
           label="Total Session Ratings"
+          info={{
+            title: 'Total Session Ratings',
+            description:
+              'How many star ratings students and parents have submitted after completed tutoring sessions across all tutors.',
+          }}
           footer={stats.totalRatings > 0 ? <StarRow rating={stats.averagePlatformRating} /> : null}
         />
         <MetricCard
@@ -277,6 +335,11 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
             )
           }
           label="Average Tutor Rating"
+          info={{
+            title: 'Average Tutor Rating',
+            description:
+              'The mean star score from all session ratings, out of 5. The satisfaction bar shows that average as a percentage.',
+          }}
           footer={
             stats.totalRatings > 0 ? (
               <>
@@ -344,30 +407,64 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
               <Icon icon="ph:users-fill" style={{ color: '#06b6d4', fontSize: 16 }} />
               All Users
               <span style={{ fontSize: 11, color: 'var(--text-faint)', fontWeight: 400, marginLeft: 4 }}>
-                ({stats.totalUsers})
+                ({platformUserCount})
               </span>
             </span>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 type="button"
-                className="btn-ghost"
+                className={`btn-ghost${userFiltersOpen || hasUserFilters ? ' admin-overview-filter-active' : ''}`}
                 style={{ fontSize: 11, padding: '5px 10px' }}
-                onClick={() => showToast('Filter options coming soon', 'ph:funnel')}
+                onClick={() => setUserFiltersOpen((open) => !open)}
+                aria-expanded={userFiltersOpen}
               >
                 <Icon icon="ph:funnel" style={{ fontSize: 12 }} />
                 Filter
               </button>
-              <button
-                type="button"
-                className="btn-ghost"
-                style={{ fontSize: 11, padding: '5px 10px' }}
-                onClick={() => showToast('Opening user creation form...', 'ph:user-plus')}
-              >
-                <Icon icon="ph:user-plus" style={{ fontSize: 12 }} />
-                Add
-              </button>
             </div>
           </div>
+          {userFiltersOpen && (
+            <div className="admin-overview-user-filters">
+              <select
+                className="admin-users-select"
+                aria-label="Filter by role"
+                value={roleFilter}
+                onChange={(event) => setRoleFilter(event.target.value as AdminUserRoleFilter)}
+              >
+                {ADMIN_USER_ROLE_FILTERS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                className="admin-users-select"
+                aria-label="Filter by status"
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(event.target.value as OverviewUserStatusFilter)
+                }
+              >
+                {OVERVIEW_STATUS_FILTERS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {hasUserFilters && (
+                <button
+                  type="button"
+                  className="admin-users-reset"
+                  onClick={() => {
+                    setRoleFilter('all')
+                    setStatusFilter('all')
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          )}
           <div style={{ overflowX: 'auto' }}>
             <table className="admin-data-table">
               <thead>
@@ -380,7 +477,14 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
                 </tr>
               </thead>
               <tbody>
-                {previewUsers.map((user) => {
+                {previewUsers.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+                      No users match the current filters.
+                    </td>
+                  </tr>
+                ) : (
+                previewUsers.map((user) => {
                   const avatar = adminAvatarStyle(user)
                   const status = userStatusLabel(user, tutorById.get(user.uid))
                   return (
@@ -439,7 +543,8 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
                       </td>
                     </tr>
                   )
-                })}
+                })
+                )}
               </tbody>
             </table>
           </div>
@@ -453,9 +558,14 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
             }}
           >
             <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-              Showing {previewUsers.length} of {stats.totalUsers} users
+              Showing {previewUsers.length} of {filteredPlatformUsers.length} users
+              {hasUserFilters ? ` (${platformUserCount} total)` : ''}
             </span>
-            <Link to="/admin?tab=users" className="btn-ghost" style={{ fontSize: 11, padding: '5px 12px' }}>
+            <Link
+              to={roleFilter !== 'all' ? `/admin?tab=users&userRole=${roleFilter}` : '/admin?tab=users'}
+              className="btn-ghost"
+              style={{ fontSize: 11, padding: '5px 12px' }}
+            >
               View All <Icon icon="ph:arrow-right" style={{ fontSize: 12 }} />
             </Link>
           </div>
@@ -625,25 +735,17 @@ export function AdminOverviewView({ stats, users, tutors, onRefresh, loading }: 
               <Icon icon="ph:info-fill" style={{ color: '#06b6d4', fontSize: 16 }} />
               Platform Info
             </div>
-            <PlatformInfoRow label="Platform Version" value="v1.2.0" mono />
-            <PlatformInfoRow label="Location" value="Rosario, Batangas" />
-            <PlatformInfoRow label="Verification Fee" value={`₱${feePerTutor}/tutor`} mono />
-            <PlatformInfoRow label="Last Backup" value="Today, 3:00 AM" />
+            <PlatformInfoRow label="Platform Version" value={PLATFORM_VERSION} mono />
+            <PlatformInfoRow label="Location" value={PLATFORM_LOCATION} />
             <PlatformInfoRow
-              label="System Status"
-              value={
-                <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: 'var(--success-text)', fontWeight: 600 }}>
-                  <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--success-text)' }} />
-                  Operational
-                </span>
-              }
+              label="Verification Fee"
+              value={`₱${PLATFORM_VERIFICATION_FEE.toLocaleString('en-PH')}/tutor`}
+              mono
               last
             />
           </div>
         </div>
       </div>
-
-      <AdminBookingRefundsPanel />
     </>
   )
 }
@@ -658,6 +760,7 @@ function MetricCard({
   value,
   label,
   footer,
+  info,
 }: {
   glow: string
   icon: string
@@ -668,22 +771,30 @@ function MetricCard({
   value: ReactNode
   label: string
   footer?: ReactNode
+  info?: { title: string; description: string }
 }) {
   return (
     <div className="admin-metric-card">
       <div className="admin-metric-glow" style={{ background: glow }} />
-      {(icon || change) && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-          <div className="admin-metric-icon" style={{ background: iconBg }}>
-            <Icon icon={icon} style={{ color: iconColor, fontSize: 20 }} />
-          </div>
+      {(info || change) && (
+        <div className="admin-metric-card-actions">
           {change && (
-            <span className={`admin-stat-change ${changeTone ?? 'neutral'}`}>
+            <span className={`admin-stat-change ${changeTone ?? 'neutral'}`} style={{ marginTop: 0 }}>
               {changeTone === 'up' && <Icon icon="ph:arrow-up-right" style={{ fontSize: 10 }} />}
               {changeTone === 'neutral' && <Icon icon="ph:minus" style={{ fontSize: 10 }} />}
               {change}
             </span>
           )}
+          {info && (
+            <AdminInfoPopoverButton title={info.title} description={info.description} align="right" />
+          )}
+        </div>
+      )}
+      {icon && (
+        <div style={{ marginBottom: 16 }}>
+          <div className="admin-metric-icon" style={{ background: iconBg }}>
+            <Icon icon={icon} style={{ color: iconColor, fontSize: 20 }} />
+          </div>
         </div>
       )}
       <div className="admin-metric-value">{value}</div>

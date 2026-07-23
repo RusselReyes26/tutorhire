@@ -2,15 +2,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { TutorAppointmentsView } from '@/components/appointments/TutorAppointmentsView'
 import { TutorBookingTermsModal } from '@/components/booking/TutorBookingTermsModal'
+import { DoorBalanceNudgeBanner } from '@/components/booking/DoorBalanceNudgeBanner'
 import { UnverifiedTutorBanner } from '@/components/UnverifiedTutorBanner'
+import { TutorSuspendedBanner } from '@/components/TutorSuspendedBanner'
 import { useAuth } from '@/context/AuthContext'
 import { useDashboardShellToast } from '@/hooks/useDashboardShellToast'
+import { useDoorBalanceNudge } from '@/hooks/useDoorBalanceNudge'
 import {
   expireUnpaidAppointmentsForTutor,
   markAppointmentBalanceReceived,
 } from '@/services/appointmentPayments'
 import {
+  cancelAppointmentWithStudentRefund,
+  completeDeliveredAppointment,
   getTutorAppointments,
+  markAppointmentStudentNoShow,
   updateAppointmentStatus,
 } from '@/services/appointments'
 import { getRatingsForAppointments } from '@/services/ratings'
@@ -42,6 +48,7 @@ export function MyAppointmentsPage() {
   const [acceptingTerms, setAcceptingTerms] = useState(false)
 
   const tutorVerified = tutorProfile ? isTutorVerified(tutorProfile) : true
+  const { nudgeAppointment } = useDoorBalanceNudge(appointments)
 
   const loadAppointments = useCallback(async () => {
     if (!profile) return
@@ -134,10 +141,61 @@ export function MyAppointmentsPage() {
       await loadAppointments()
       if (status === 'declined') {
         const appt = appointments.find((item) => item.id === id)
-        showToast(`Appointment with ${appt?.studentName ?? 'student'} declined`, 'ph:x-circle-fill')
+        const paid =
+          appt &&
+          (appt.paymentStatus === 'proof_submitted' ||
+            appt.paymentStatus === 'paid' ||
+            appt.paymentStatus === 'balance_due')
+        showToast(
+          paid
+            ? `Declined — refund started. Upload GCash/Maya proof within 48 hours.`
+            : `Appointment with ${appt?.studentName ?? 'student'} declined`,
+          'ph:x-circle-fill',
+        )
       } else if (status === 'completed') {
         showToast('Session marked as completed.', 'ph:check-circle-fill')
       }
+    } catch (err) {
+      setError(getFirebaseErrorMessage(err))
+    }
+  }
+
+  async function handleComplete(id: string) {
+    try {
+      await completeDeliveredAppointment(id)
+      await loadAppointments()
+      showToast('Session marked as completed.', 'ph:check-circle-fill')
+    } catch (err) {
+      setError(getFirebaseErrorMessage(err))
+    }
+  }
+
+  async function handleStudentNoShow(id: string) {
+    try {
+      await markAppointmentStudentNoShow(id)
+      await loadAppointments()
+      showToast('Marked as student no-show. Deposit kept.', 'ph:user-minus')
+    } catch (err) {
+      setError(getFirebaseErrorMessage(err))
+    }
+  }
+
+  async function handleCancelWithRefund(id: string) {
+    try {
+      await cancelAppointmentWithStudentRefund(id)
+      await loadAppointments()
+      const appt = appointments.find((item) => item.id === id)
+      const paid =
+        appt &&
+        (appt.paymentStatus === 'proof_submitted' ||
+          appt.paymentStatus === 'paid' ||
+          appt.paymentStatus === 'balance_due')
+      showToast(
+        paid
+          ? 'Cancelled — refund started. Upload GCash/Maya proof within 48 hours.'
+          : 'Session cancelled.',
+        'ph:arrow-counter-clockwise',
+      )
     } catch (err) {
       setError(getFirebaseErrorMessage(err))
     }
@@ -159,6 +217,16 @@ export function MyAppointmentsPage() {
   return (
     <>
       <UnverifiedTutorBanner tutor={tutorProfile} variant="tutor" />
+      <TutorSuspendedBanner tutor={tutorProfile} variant="tutor" />
+
+      {nudgeAppointment && (
+        <div style={{ marginBottom: 16 }}>
+          <DoorBalanceNudgeBanner
+            appointment={nudgeAppointment}
+            onMarkReceived={(id) => void handleMarkBalanceReceived(id)}
+          />
+        </div>
+      )}
 
       <TutorAppointmentsView
         appointments={filteredAppointments}
@@ -170,8 +238,11 @@ export function MyAppointmentsPage() {
         ratingsByAppointment={ratingsByAppointment}
         onConfirm={handleConfirmRequest}
         onDecline={(id) => handleAction(id, 'declined')}
-        onComplete={(id) => handleAction(id, 'completed')}
+        onComplete={handleComplete}
+        onStudentNoShow={handleStudentNoShow}
+        onCancelWithRefund={handleCancelWithRefund}
         onMarkBalanceReceived={handleMarkBalanceReceived}
+        onRefundUpdated={loadAppointments}
       />
 
       <TutorBookingTermsModal

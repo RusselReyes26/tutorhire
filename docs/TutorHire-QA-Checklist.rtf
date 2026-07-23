@@ -1,0 +1,318 @@
+{\rtf1\ansi\deff0{\fonttbl{\f0 Calibri;}}\f0\fs22\pard\sa160\b\fs36 TutorHire - Complete QA Checklist (Start to Finish)\b0\fs22\par
+\pard\sa80\fs22 Project: TutorHire (BSIT Capstone)\par
+\pard\sa80\fs22 Live site: https://tutorhire-98057.web.app\par
+\pard\sa80\fs22 How to use: Mark each item Pass / Fail / N/A. Use separate Student, Parent, Tutor, and Admin accounts.\par
+\pard\sa120\sb240\b\fs28 0. Environment prep\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  App runs (live URL or local)\par
+\pard\li360\sa40\fs22 \u9744?  Firebase Auth (email/password) works\par
+\pard\li360\sa40\fs22 \u9744?  Firestore read/write works for logged-in users\par
+\pard\li360\sa40\fs22 \u9744?  Cloudinary uploads succeed\par
+\pard\li360\sa40\fs22 \u9744?  Cloud Functions / automation available if testing reminders/expiry\par
+\pard\li360\sa40\fs22 \u9744?  Email (Resend) configured if testing emails\par
+\pard\li360\sa40\fs22 \u9744?  Clean or known test data (do not wipe production by accident)\par
+\pard\li360\sa40\fs22 \u9744?  Test on desktop Chrome first; later mobile + second browser\par
+\pard\sa120\sb240\b\fs28 PART A - Public and auth\b0\fs22\par
+\pard\sa80\sb160\b\fs24 A1. Landing and public\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Landing loads; nav links work\par
+\pard\li360\sa40\fs22 \u9744?  CTA to Register / Login\par
+\pard\li360\sa40\fs22 \u9744?  Footer / legal links open correct pages\par
+\pard\li360\sa40\fs22 \u9744?  No fake/broken stats or dead buttons\par
+\pard\sa80\sb160\b\fs24 A2. Legal / policy pages\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Terms of Service\par
+\pard\li360\sa40\fs22 \u9744?  Privacy Policy\par
+\pard\li360\sa40\fs22 \u9744?  Booking and Payment Terms\par
+\pard\li360\sa40\fs22 \u9744?  Account Suspension Policy\par
+\pard\li360\sa40\fs22 \u9744?  Student Eligibility Policy\par
+\pard\li360\sa40\fs22 \u9744?  Session Safety Policy\par
+\pard\li360\sa40\fs22 \u9744?  Reviews and Ratings Policy\par
+\pard\li360\sa40\fs22 \u9744?  Parent Verification Terms\par
+\pard\li360\sa40\fs22 \u9744?  Tutor verification terms (if separate)\par
+\pard\li360\sa40\fs22 \u9744?  Back navigation / layout OK on each\par
+\pard\li360\sa40\fs22 \u9744?  Mobile readable\par
+\pard\sa80\sb160\b\fs24 A3. Register\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Register as student (Terms + Privacy required)\par
+\pard\li360\sa40\fs22 \u9744?  Register as parent\par
+\pard\li360\sa40\fs22 \u9744?  Register as tutor\par
+\pard\li360\sa40\fs22 \u9744?  Reject empty/invalid email/password\par
+\pard\li360\sa40\fs22 \u9744?  Existing email shows clear error\par
+\pard\li360\sa40\fs22 \u9744?  After register goes to correct role home or eligibility\par
+\pard\sa80\sb160\b\fs24 A4. Login / logout / password\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Login each role\par
+\pard\li360\sa40\fs22 \u9744?  Wrong password error\par
+\pard\li360\sa40\fs22 \u9744?  Password reset email / flow works\par
+\pard\li360\sa40\fs22 \u9744?  Logout clears session; protected routes redirect\par
+\pard\li360\sa40\fs22 \u9744?  Wrong-role URL redirects to own dashboard\par
+\pard\sa80\sb160\b\fs24 A5. Platform Terms re-accept\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Outdated legal version shows gate until accept\par
+\pard\li360\sa40\fs22 \u9744?  After accept dashboard usable\par
+\pard\li360\sa40\fs22 \u9744?  Current version shows no gate\par
+\pard\sa120\sb240\b\fs28 PART B - Student\b0\fs22\par
+\pard\sa80\sb160\b\fs24 B1. Eligibility setup\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Incomplete profile forced to eligibility setup\par
+\pard\li360\sa40\fs22 \u9744?  Age 6-14 parent-link rules clear\par
+\pard\li360\sa40\fs22 \u9744?  Age 15-17 teen consent path\par
+\pard\li360\sa40\fs22 \u9744?  Age 18+ self-book allowed\par
+\pard\li360\sa40\fs22 \u9744?  Invalid DOB / under-6 blocked\par
+\pard\li360\sa40\fs22 \u9744?  After complete dashboard unlocks\par
+\pard\sa80\sb160\b\fs24 B2. Workplace tutorial\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  First login tutorial auto-opens on dashboard home only\par
+\pard\li360\sa40\fs22 \u9744?  Dismiss does not reopen on refresh\par
+\pard\li360\sa40\fs22 \u9744?  /tutors then back /student still closed\par
+\pard\li360\sa40\fs22 \u9744?  Settings Replay opens once\par
+\pard\li360\sa40\fs22 \u9744?  After Replay dismiss never auto again until Replay\par
+\pard\li360\sa40\fs22 \u9744?  Two tabs: complete in one does not wrongly reopen in other\par
+\pard\sa80\sb160\b\fs24 B3. Dashboard / shell\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Sidebar links all work\par
+\pard\li360\sa40\fs22 \u9744?  Topbar search / theme / notifications / profile\par
+\pard\li360\sa40\fs22 \u9744?  Theme persists if supported\par
+\pard\li360\sa40\fs22 \u9744?  Badges update\par
+\pard\li360\sa40\fs22 \u9744?  Suspended / banned banners when applicable\par
+\pard\sa80\sb160\b\fs24 B4. Profile and settings\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Edit profile / photo upload\par
+\pard\li360\sa40\fs22 \u9744?  Settings sections load\par
+\pard\li360\sa40\fs22 \u9744?  Notification preferences save\par
+\pard\li360\sa40\fs22 \u9744?  Legal policies section links work\par
+\pard\li360\sa40\fs22 \u9744?  Password reset from settings\par
+\pard\li360\sa40\fs22 \u9744?  Account deletion / support ticket path\par
+\pard\li360\sa40\fs22 \u9744?  My Reports shows past reports\par
+\pard\sa80\sb160\b\fs24 B5. Find tutors\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  List loads\par
+\pard\li360\sa40\fs22 \u9744?  Search by name/subject/keyword\par
+\pard\li360\sa40\fs22 \u9744?  Filters (subject, rate, mode, barangay, etc.)\par
+\pard\li360\sa40\fs22 \u9744?  Empty filter results OK\par
+\pard\li360\sa40\fs22 \u9744?  Open tutor public profile\par
+\pard\li360\sa40\fs22 \u9744?  Unverified/unavailable not bookable or clearly blocked\par
+\pard\sa80\sb160\b\fs24 B6. Book online\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Select date/time/subject/mode online\par
+\pard\li360\sa40\fs22 \u9744?  Accept booking payment terms\par
+\pard\li360\sa40\fs22 \u9744?  Create appointment pending\par
+\pard\li360\sa40\fs22 \u9744?  Messaging eligibility after book\par
+\pard\li360\sa40\fs22 \u9744?  Blocked when suspended / ineligible / parent required\par
+\pard\sa80\sb160\b\fs24 B7. Book home\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Home mode only if tutor offers home\par
+\pard\li360\sa40\fs22 \u9744?  Address / barangay fields required\par
+\pard\li360\sa40\fs22 \u9744?  Deposit percent / deadline messaging correct\par
+\pard\li360\sa40\fs22 \u9744?  Address privacy until paid/confirmed\par
+\pard\sa80\sb160\b\fs24 B8. Payments\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Unpaid state shown\par
+\pard\li360\sa40\fs22 \u9744?  Upload GCash proof + reference\par
+\pard\li360\sa40\fs22 \u9744?  Upload Maya proof\par
+\pard\li360\sa40\fs22 \u9744?  Double-submit handled safely\par
+\pard\li360\sa40\fs22 \u9744?  Failed upload shows error; retry works\par
+\pard\li360\sa40\fs22 \u9744?  Status proof_submitted then paid\par
+\pard\li360\sa40\fs22 \u9744?  Home deposit then balance_due\par
+\pard\li360\sa40\fs22 \u9744?  Unpaid expiry clean if automation on\par
+\pard\sa80\sb160\b\fs24 B9. Appointments\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Tabs/filters work\par
+\pard\li360\sa40\fs22 \u9744?  Reschedule request if allowed\par
+\pard\li360\sa40\fs22 \u9744?  Cancel + refund messaging\par
+\pard\li360\sa40\fs22 \u9744?  Reminder banner near session\par
+\pard\li360\sa40\fs22 \u9744?  Detail actions correct\par
+\pard\sa80\sb160\b\fs24 B10. Video session\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Join only when valid\par
+\pard\li360\sa40\fs22 \u9744?  Meeting loads\par
+\pard\li360\sa40\fs22 \u9744?  In-session chat works\par
+\pard\li360\sa40\fs22 \u9744?  Refresh mid-session recovers reasonably\par
+\pard\li360\sa40\fs22 \u9744?  Cannot join cancelled/completed\par
+\pard\li360\sa40\fs22 \u9744?  Leave/close handled\par
+\pard\sa80\sb160\b\fs24 B11. Session ratings\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  After complete rate once\par
+\pard\li360\sa40\fs22 \u9744?  Cannot rate twice\par
+\pard\li360\sa40\fs22 \u9744?  Optional comment saves\par
+\pard\li360\sa40\fs22 \u9744?  Reflects on tutor stats\par
+\pard\sa80\sb160\b\fs24 B12. Profile reviews\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Eligible student can leave profile review\par
+\pard\li360\sa40\fs22 \u9744?  Ineligible blocked\par
+\pard\li360\sa40\fs22 \u9744?  Privacy settings respected\par
+\pard\li360\sa40\fs22 \u9744?  Distinct from session rating\par
+\pard\sa80\sb160\b\fs24 B13. Assignments\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  List / filters / tabs\par
+\pard\li360\sa40\fs22 \u9744?  Open detail\par
+\pard\li360\sa40\fs22 \u9744?  Submit before due\par
+\pard\li360\sa40\fs22 \u9744?  Overdue state shown\par
+\pard\li360\sa40\fs22 \u9744?  Cannot submit after closed if enforced\par
+\pard\li360\sa40\fs22 \u9744?  See graded score / feedback\par
+\pard\li360\sa40\fs22 \u9744?  Returned assignment flow if used\par
+\pard\sa80\sb160\b\fs24 B14. Progress\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Stats load\par
+\pard\li360\sa40\fs22 \u9744?  Assignment completion vs session activity side-by-side\par
+\pard\li360\sa40\fs22 \u9744?  Subject breakdown\par
+\pard\li360\sa40\fs22 \u9744?  Heatmap / grades / sessions / achievements\par
+\pard\li360\sa40\fs22 \u9744?  Empty states OK\par
+\pard\sa80\sb160\b\fs24 B15. Sessions history\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Past sessions list/search\par
+\pard\li360\sa40\fs22 \u9744?  Links to details where expected\par
+\pard\sa80\sb160\b\fs24 B16. Messages\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Conversation list\par
+\pard\li360\sa40\fs22 \u9744?  Send/receive\par
+\pard\li360\sa40\fs22 \u9744?  Unread clears\par
+\pard\li360\sa40\fs22 \u9744?  Blocked without eligibility\par
+\pard\li360\sa40\fs22 \u9744?  Slow network failure handled\par
+\pard\sa80\sb160\b\fs24 B17. Reports / help\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Report user with categories\par
+\pard\li360\sa40\fs22 \u9744?  Support ticket submit\par
+\pard\li360\sa40\fs22 \u9744?  Help search / articles\par
+\pard\li360\sa40\fs22 \u9744?  Policy resource links\par
+\pard\sa80\sb160\b\fs24 B18. Parent link (student side)\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  See pending parent link\par
+\pard\li360\sa40\fs22 \u9744?  Confirm / reject\par
+\pard\li360\sa40\fs22 \u9744?  After confirm parent can book\par
+\pard\sa80\sb160\b\fs24 B19. Student bad states\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Suspended: banner + booking blocked\par
+\pard\li360\sa40\fs22 \u9744?  Banned blocked appropriately\par
+\pard\li360\sa40\fs22 \u9744?  Deletion request path does not crash\par
+\pard\sa120\sb240\b\fs28 PART C - Parent\b0\fs22\par
+\pard\sa80\sb160\b\fs24 C1. Tutorial\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Same once-only + Settings replay rules\par
+\pard\sa80\sb160\b\fs24 C2. Parent verification\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Apply form + ID upload\par
+\pard\li360\sa40\fs22 \u9744?  Pending / approved / declined states\par
+\pard\li360\sa40\fs22 \u9744?  Cannot book until approved\par
+\pard\li360\sa40\fs22 \u9744?  Declined re-apply if allowed\par
+\pard\sa80\sb160\b\fs24 C3. Children linking\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Invite by student email\par
+\pard\li360\sa40\fs22 \u9744?  Pending then student confirms then confirmed\par
+\pard\li360\sa40\fs22 \u9744?  Reject / unlink\par
+\pard\li360\sa40\fs22 \u9744?  Unlink while pending appointment sensible\par
+\pard\li360\sa40\fs22 \u9744?  Progress/billing scoped to linked children\par
+\pard\sa80\sb160\b\fs24 C4. Book for child\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Only confirmed children selectable\par
+\pard\li360\sa40\fs22 \u9744?  Online + home book flows\par
+\pard\li360\sa40\fs22 \u9744?  Payment as parent\par
+\pard\li360\sa40\fs22 \u9744?  Appointments show in parent view\par
+\pard\sa80\sb160\b\fs24 C5. Billing and refunds\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Billing lists payments\par
+\pard\li360\sa40\fs22 \u9744?  Request refund when eligible\par
+\pard\li360\sa40\fs22 \u9744?  Tutor proof waiting\par
+\pard\li360\sa40\fs22 \u9744?  Confirm refund\par
+\pard\li360\sa40\fs22 \u9744?  Dispute refund\par
+\pard\li360\sa40\fs22 \u9744?  After window closed blocked or escalated\par
+\pard\li360\sa40\fs22 \u9744?  Admin overdue outcome\par
+\pard\sa80\sb160\b\fs24 C6-C7. Other parent\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  View child assignments\par
+\pard\li360\sa40\fs22 \u9744?  Progress per child\par
+\pard\li360\sa40\fs22 \u9744?  Messages where eligible\par
+\pard\li360\sa40\fs22 \u9744?  Settings, theme, password, reports, tutorial replay\par
+\pard\li360\sa40\fs22 \u9744?  Help center\par
+\pard\li360\sa40\fs22 \u9744?  Suspended/banned banners\par
+\pard\sa120\sb240\b\fs28 PART D - Tutor\b0\fs22\par
+\pard\sa80\sb160\b\fs24 D1-D4. Onboarding and profile\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Tutorial once-only + Settings replay\par
+\pard\li360\sa40\fs22 \u9744?  Edit bio, subjects, rates, modes\par
+\pard\li360\sa40\fs22 \u9744?  Rosario barangays / service area\par
+\pard\li360\sa40\fs22 \u9744?  GCash/Maya numbers\par
+\pard\li360\sa40\fs22 \u9744?  Availability fields\par
+\pard\li360\sa40\fs22 \u9744?  Public profile matches edit\par
+\pard\li360\sa40\fs22 \u9744?  Unverified blocked from live booking accept\par
+\pard\li360\sa40\fs22 \u9744?  Verification apply pending approve\par
+\pard\li360\sa40\fs22 \u9744?  Credential upload approve/reject\par
+\pard\sa80\sb160\b\fs24 D5. Appointments\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Accept / decline pending\par
+\pard\li360\sa40\fs22 \u9744?  Confirm / reject payment proof\par
+\pard\li360\sa40\fs22 \u9744?  Reschedule respond\par
+\pard\li360\sa40\fs22 \u9744?  Complete delivered session\par
+\pard\li360\sa40\fs22 \u9744?  Mark student no-show once with counter\par
+\pard\li360\sa40\fs22 \u9744?  No-show threshold suspension behavior\par
+\pard\li360\sa40\fs22 \u9744?  Cancel + refund obligations\par
+\pard\li360\sa40\fs22 \u9744?  Suspended tutor cannot take new bookings\par
+\pard\sa80\sb160\b\fs24 D6-D11. Tutor rest\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Refund proof in window / miss window overdue\par
+\pard\li360\sa40\fs22 \u9744?  Earnings reflect paid completed\par
+\pard\li360\sa40\fs22 \u9744?  Session history accurate\par
+\pard\li360\sa40\fs22 \u9744?  Students list / detail\par
+\pard\li360\sa40\fs22 \u9744?  Create assignment single\par
+\pard\li360\sa40\fs22 \u9744?  Bulk create if supported\par
+\pard\li360\sa40\fs22 \u9744?  Grade / return / overdue visible\par
+\pard\li360\sa40\fs22 \u9744?  Messages with eligible students\par
+\pard\li360\sa40\fs22 \u9744?  Session ratings / profile reviews on public profile\par
+\pard\li360\sa40\fs22 \u9744?  Settings + help + account deletion / support\par
+\pard\sa120\sb240\b\fs28 PART E - Admin\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Overview / analytics / revenue load\par
+\pard\li360\sa40\fs22 \u9744?  Users search/filter by role\par
+\pard\li360\sa40\fs22 \u9744?  Suspend / lift suspension\par
+\pard\li360\sa40\fs22 \u9744?  Permanent ban\par
+\pard\li360\sa40\fs22 \u9744?  Delete user test account only\par
+\pard\li360\sa40\fs22 \u9744?  Tutor verification approve/decline\par
+\pard\li360\sa40\fs22 \u9744?  Parent verification approve/decline\par
+\pard\li360\sa40\fs22 \u9744?  Credentials approve/reject\par
+\pard\li360\sa40\fs22 \u9744?  Reports resolve / dismiss + outcome\par
+\pard\li360\sa40\fs22 \u9744?  Refund escalation resolve\par
+\pard\li360\sa40\fs22 \u9744?  Assignments oversight\par
+\pard\li360\sa40\fs22 \u9744?  Announcements create + audience sees them\par
+\pard\li360\sa40\fs22 \u9744?  Announcement read/dismiss\par
+\pard\li360\sa40\fs22 \u9744?  Audit log shows actions\par
+\pard\li360\sa40\fs22 \u9744?  Admin settings load\par
+\pard\li360\sa40\fs22 \u9744?  Platform reset only on disposable project\par
+\pard\li360\sa40\fs22 \u9744?  Non-admin cannot open /admin\par
+\pard\sa120\sb240\b\fs28 PART F - Cross-cutting\b0\fs22\par
+\pard\sa80\sb160\b\fs24 F1. Notifications and reminders\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Booking event notifications\par
+\pard\li360\sa40\fs22 \u9744?  Message / unread notifications\par
+\pard\li360\sa40\fs22 \u9744?  Assignment notifications\par
+\pard\li360\sa40\fs22 \u9744?  Report resolved notifications\par
+\pard\li360\sa40\fs22 \u9744?  Session reminder if automation on\par
+\pard\li360\sa40\fs22 \u9744?  Payment reminders if automation on\par
+\pard\li360\sa40\fs22 \u9744?  Student notification prefs respected\par
+\pard\li360\sa40\fs22 \u9744?  Email when Resend configured optional\par
+\pard\sa80\sb160\b\fs24 F2-F3. Presence and announcements\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Presence updates online; clears on logout\par
+\pard\li360\sa40\fs22 \u9744?  User announcement appears for audience\par
+\pard\li360\sa40\fs22 \u9744?  Mark read / does not wrongly reappear\par
+\pard\sa80\sb160\b\fs24 F4. Security rules\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Student cannot read another student private data\par
+\pard\li360\sa40\fs22 \u9744?  Parent cannot access unlinked child data\par
+\pard\li360\sa40\fs22 \u9744?  Tutor cannot grade others assignments\par
+\pard\li360\sa40\fs22 \u9744?  Non-admin cannot write admin collections\par
+\pard\li360\sa40\fs22 \u9744?  Messaging blocked without eligibility\par
+\pard\li360\sa40\fs22 \u9744?  Home address hidden until rules allow\par
+\pard\li360\sa40\fs22 \u9744?  Suspended user blocked from creating bookings\par
+\pard\sa80\sb160\b\fs24 F5. Uploads / network\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Failed upload error + retry\par
+\pard\li360\sa40\fs22 \u9744?  Slow network no double-post bookings\par
+\pard\li360\sa40\fs22 \u9744?  Offline graceful error\par
+\pard\li360\sa40\fs22 \u9744?  Large / wrong file type handled\par
+\pard\sa80\sb160\b\fs24 F6. Accessibility / mobile / browsers\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Mobile student dashboard book pay messages tutorial\par
+\pard\li360\sa40\fs22 \u9744?  Mobile parent children + billing\par
+\pard\li360\sa40\fs22 \u9744?  Mobile tutor appointments\par
+\pard\li360\sa40\fs22 \u9744?  Admin usable on tablet at least\par
+\pard\li360\sa40\fs22 \u9744?  Chrome + Edge or Firefox smoke\par
+\pard\li360\sa40\fs22 \u9744?  Keyboard can tab primary forms\par
+\pard\li360\sa40\fs22 \u9744?  Critical buttons labeled\par
+\pard\li360\sa40\fs22 \u9744?  prefers-reduced-motion does not break pages\par
+\pard\sa80\sb160\b\fs24 F7. Data integrity edge matrix\b0\fs22\par
+\pard\sa80\fs22 1. Unpaid expires while proof uploading\par
+\pard\sa80\fs22 2. Parent unlinks child with pending booking\par
+\pard\sa80\fs22 3. Tutor suspended with confirmed future session\par
+\pard\sa80\fs22 4. Student no-show then tutor also completes\par
+\pard\sa80\fs22 5. Double payment proof\par
+\pard\sa80\fs22 6. Refund dispute after deadline\par
+\pard\sa80\fs22 7. Tutorial Replay + navigate away mid-modal\par
+\pard\sa80\fs22 8. Join session after cancel\par
+\pard\sa80\fs22 9. Terms version bump mid-login\par
+\pard\sa80\fs22 10. Admin deletes user mid-chat\par
+\pard\sa80\fs22 11. Assignment due date passes during submit\par
+\pard\sa80\fs22 12. Two browsers same account conflicting actions\par
+\pard\sa120\sb240\b\fs28 PART G - Defense smoke (15-20 min)\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  1. Register student eligibility tutorial once dismiss\par
+\pard\li360\sa40\fs22 \u9744?  2. Parent verify link student book pay proof\par
+\pard\li360\sa40\fs22 \u9744?  3. Tutor verify accept confirm pay complete session rate\par
+\pard\li360\sa40\fs22 \u9744?  4. Tutor assigns student submits tutor grades progress updates\par
+\pard\li360\sa40\fs22 \u9744?  5. Messages both ways\par
+\pard\li360\sa40\fs22 \u9744?  6. Refund request OR no-show once\par
+\pard\li360\sa40\fs22 \u9744?  7. Admin approve something resolve report show analytics\par
+\pard\li360\sa40\fs22 \u9744?  8. Settings tutorial replay once\par
+\pard\li360\sa40\fs22 \u9744?  9. Mobile pass on book + messages\par
+\pard\sa120\sb240\b\fs28 PART H - Sign-off\b0\fs22\par
+\pard\li360\sa40\fs22 \u9744?  Student path demo-ready\par
+\pard\li360\sa40\fs22 \u9744?  Parent path demo-ready\par
+\pard\li360\sa40\fs22 \u9744?  Tutor path demo-ready\par
+\pard\li360\sa40\fs22 \u9744?  Admin path demo-ready\par
+\pard\li360\sa40\fs22 \u9744?  Legal pages reviewed\par
+\pard\li360\sa40\fs22 \u9744?  No P0 bugs on defense flows\par
+\pard\sa80\sb160\b\fs24 Known issues log\b0\fs22\par
+\pard\sa80\fs22 ID | Area | Severity (P0/P1/P2) | Notes\par
+\pard\sa80\fs22 ___ | ________ | ________ | ________\par
+\pard\sa80\fs22 ___ | ________ | ________ | ________\par
+\pard\sa80\fs22 End of checklist - TutorHire Capstone QA\par
+}

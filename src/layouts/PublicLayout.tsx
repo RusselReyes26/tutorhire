@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { PlatformPoliciesFooter } from '@/components/layout/PlatformPoliciesFooter'
 import { ButtonLink } from '@/components/ui/Button'
 import { Logo } from '@/components/ui/Logo'
 
@@ -30,7 +31,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
       <main className="flex-1">{children}</main>
 
       <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-left">
+        <PlatformPoliciesFooter variant="public" />
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-slate-200 px-4 py-8 text-center sm:flex-row sm:px-6 sm:text-left">
           <Logo to="/" size="sm" />
           <p className="text-sm text-slate-500">
             TutorHire — Online tutoring with scheduling, messaging & assignments

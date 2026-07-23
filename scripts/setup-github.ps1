@@ -6,7 +6,8 @@
 param(
   [string]$RepoName = "tutorhire",
   [string]$FirebaseKeyPath = "",
-  [switch]$SkipPush
+  [switch]$SkipPush,
+  [switch]$SkipAuth
 )
 
 $ErrorActionPreference = "Stop"
@@ -23,9 +24,26 @@ function Ensure-Gh {
 
 Ensure-Gh
 
-Write-Host ""
-Write-Host "Step 1: Log in to GitHub (browser will open)..." -ForegroundColor Cyan
-gh auth login -h github.com -p https -w
+if (-not $SkipAuth) {
+  $loggedIn = $false
+  try {
+    gh auth status *> $null
+    if ($LASTEXITCODE -eq 0) { $loggedIn = $true }
+  } catch {
+    $loggedIn = $false
+  }
+
+  if (-not $loggedIn) {
+    Write-Host ""
+    Write-Host "Step 1: Log in to GitHub (browser will open)..." -ForegroundColor Cyan
+    gh auth login -h github.com -p https -w
+  }
+} else {
+  gh auth status *> $null
+  if ($LASTEXITCODE -ne 0) {
+    throw "Not logged in to GitHub. Run: gh auth login -h github.com -p https -w"
+  }
+}
 
 $whoami = gh api user --jq .login
 Write-Host "Logged in as: $whoami" -ForegroundColor Green
@@ -47,8 +65,8 @@ if (-not (git rev-parse HEAD 2>$null)) {
 if (-not $SkipPush) {
   Write-Host ""
   Write-Host "Step 2: Create GitHub repo and push..." -ForegroundColor Cyan
-  $remote = git remote get-url origin 2>$null
-  if (-not $remote) {
+  $hasOrigin = (git remote) -contains "origin"
+  if (-not $hasOrigin) {
     gh repo create $RepoName --public --source=. --remote=origin --push
   } else {
     git push -u origin main
@@ -62,7 +80,8 @@ if ($FirebaseKeyPath) {
   }
   Write-Host ""
   Write-Host "Step 3: Adding FIREBASE_SERVICE_ACCOUNT secret..." -ForegroundColor Cyan
-  gh secret set FIREBASE_SERVICE_ACCOUNT --repo "$whoami/$RepoName" < $FirebaseKeyPath
+  $json = Get-Content -Raw -Path $FirebaseKeyPath
+  $json | gh secret set FIREBASE_SERVICE_ACCOUNT --repo "$whoami/$RepoName"
   Write-Host "Secret saved." -ForegroundColor Green
 } else {
   Write-Host ""

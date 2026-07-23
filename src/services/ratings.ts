@@ -55,14 +55,20 @@ export async function listRatingsByRater(raterId: string): Promise<TutorRating[]
   return snapshot.docs.map((docSnap) => mapRating(docSnap.id, docSnap.data()))
 }
 
-export async function getRatingForAppointmentSession(
-  appointmentId: string,
-): Promise<TutorRating | null> {
+export async function listRatingsForAppointment(appointmentId: string): Promise<TutorRating[]> {
   const snapshot = await getDocs(
     query(collection(db, 'ratings'), where('appointmentId', '==', appointmentId)),
   )
-  if (snapshot.empty) return null
-  return mapRating(snapshot.docs[0].id, snapshot.docs[0].data())
+  return snapshot.docs.map((docSnap) => mapRating(docSnap.id, docSnap.data()))
+}
+
+export async function getRatingForAppointmentSession(
+  appointmentId: string,
+): Promise<TutorRating | null> {
+  const ratings = await listRatingsForAppointment(appointmentId)
+  if (ratings.length === 0) return null
+  const studentRating = ratings.find((rating) => rating.raterRole === 'student')
+  return studentRating ?? ratings[0]
 }
 
 export async function getRatingsForAppointments(
@@ -81,6 +87,10 @@ export async function getRatingsForAppointments(
   return Object.fromEntries(entries.filter((entry): entry is [string, TutorRating] => entry !== null))
 }
 
+/**
+ * Session ratings contribute to the tutor's public averageRating / ratingCount
+ * alongside profile reviews (equal weight per rating document).
+ */
 export async function submitTutorRating(input: SubmitRatingInput): Promise<void> {
   if (input.rating < 1 || input.rating > 5) {
     throw new Error('Rating must be between 1 and 5 stars.')
@@ -88,12 +98,19 @@ export async function submitTutorRating(input: SubmitRatingInput): Promise<void>
 
   const ratingId = ratingDocId(input.appointmentId, input.raterId)
   const ratingRef = doc(db, 'ratings', ratingId)
+  const tutorRef = doc(db, 'tutors', input.tutorId)
 
   await runTransaction(db, async (transaction) => {
     const existing = await transaction.get(ratingRef)
     if (existing.exists()) {
       throw new Error('You have already rated this session.')
     }
+
+    const tutorSnap = await transaction.get(tutorRef)
+    const currentCount = Number(tutorSnap.data()?.ratingCount) || 0
+    const currentAvg = Number(tutorSnap.data()?.averageRating) || 0
+    const newCount = currentCount + 1
+    const newAvg = (currentAvg * currentCount + input.rating) / newCount
 
     transaction.set(ratingRef, {
       appointmentId: input.appointmentId,
@@ -106,5 +123,14 @@ export async function submitTutorRating(input: SubmitRatingInput): Promise<void>
       comment: input.comment?.trim() ?? '',
       createdAt: serverTimestamp(),
     })
+
+    if (tutorSnap.exists()) {
+      transaction.update(tutorRef, {
+        averageRating: Math.round(newAvg * 10) / 10,
+        ratingCount: newCount,
+        updatedAt: serverTimestamp(),
+        _lastSessionRatingId: ratingId,
+      })
+    }
   })
 }

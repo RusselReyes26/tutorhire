@@ -1,18 +1,32 @@
 import { Icon } from '@iconify/react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  TutorSessionOutcomeModal,
+  type TutorSessionOutcomeKind,
+} from '@/components/appointments/TutorSessionOutcomeModal'
+import { AppointmentRefundPanel } from '@/components/booking/AppointmentRefundPanel'
+import { AppointmentPaymentStatusBar } from '@/components/booking/AppointmentPaymentStatusBar'
+import { AppointmentPolicyLinks } from '@/components/appointments/AppointmentPolicyLinks'
+import { BookingPaySteps } from '@/components/booking/BookingPaySteps'
+import { BookingRefundSteps } from '@/components/booking/BookingRefundSteps'
+import { sessionCancelReasonLabel } from '@/constants/sessionOutcome'
 import { formatTutoringMode } from '@/constants/tutors'
 import type { Appointment } from '@/types/appointment'
 import type { TutorRating } from '@/types/rating'
 import {
-  formatTutorApptTimeBlock,
+  formatApptDateBlock,
+  formatApptTime,
   isSessionEnded,
 } from '@/utils/appointmentDisplay'
 import {
-  canRevealHomeAddress,
+  canRevealSessionAddress,
   canTutorConfirmPayment,
-  paymentStatusLabel,
   requiredPaymentLabel,
 } from '@/utils/bookingPayment'
+import { formatMeetingPlaceLabel, getAppointmentSessionAddress } from '@/utils/rosarioAddress'
+import { tutorStudentWorkspacePath } from '@/utils/profilePaths'
+import { shouldShowRefundPanel } from '@/utils/refundFlow'
 import { getAvatarStyle, getInitials } from '@/utils/studentUi'
 import {
   isSessionJoinWindow,
@@ -29,9 +43,12 @@ interface ElevatedTutorAppointmentCardProps {
   onConfirm?: (id: string) => void
   onDecline?: (id: string) => void
   onComplete?: (id: string) => void
+  onStudentNoShow?: (id: string) => void
+  onCancelWithRefund?: (id: string) => void
   onDetails?: (appointment: Appointment) => void
   onMarkBalanceReceived?: (id: string) => void
   onReport?: () => void
+  onRefundUpdated?: () => void
 }
 
 function statusClass(status: Appointment['status']): string {
@@ -41,9 +58,12 @@ function statusClass(status: Appointment['status']): string {
   return 'tutor-appt-status--cancelled'
 }
 
-function statusLabel(status: Appointment['status']): string {
-  if (status === 'declined') return 'Declined'
-  return status.charAt(0).toUpperCase() + status.slice(1)
+function statusLabel(appointment: Appointment): string {
+  if (appointment.status === 'declined') return 'Declined'
+  if (appointment.status === 'cancelled') {
+    return sessionCancelReasonLabel(appointment.cancellationReason) ?? 'Cancelled'
+  }
+  return appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)
 }
 
 function statusIcon(status: Appointment['status']): string {
@@ -78,11 +98,15 @@ export function ElevatedTutorAppointmentCard({
   onConfirm,
   onDecline,
   onComplete,
+  onStudentNoShow,
+  onCancelWithRefund,
   onDetails,
   onMarkBalanceReceived,
   onReport,
+  onRefundUpdated,
 }: ElevatedTutorAppointmentCardProps) {
-  const timeBlock = formatTutorApptTimeBlock(appointment.scheduledAt)
+  const [outcomeKind, setOutcomeKind] = useState<TutorSessionOutcomeKind | null>(null)
+  const dateBlock = formatApptDateBlock(appointment.scheduledAt)
   const avatarStyle = getAvatarStyle(appointment.studentName)
   const isPending = appointment.status === 'pending'
   const isConfirmed = appointment.status === 'confirmed'
@@ -93,236 +117,365 @@ export function ElevatedTutorAppointmentCard({
     supportsVideoSession(appointment) &&
     isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes)
   const sessionEnded = isSessionEnded(appointment.scheduledAt, appointment.durationMinutes)
-  const showMarkComplete = isConfirmed && sessionEnded && actionsEnabled
-  const showJoin = isConfirmed && canJoin
+  const awaitingPayment = isPending && appointment.paymentStatus === 'unpaid'
+  const hasActiveRefundFlow =
+    Boolean(appointment.refundStatus) && appointment.paymentStatus !== 'refunded'
+  const showSessionOutcomes =
+    isConfirmed && sessionEnded && actionsEnabled && !hasActiveRefundFlow
+  const showJoin = isConfirmed && canJoin && !hasActiveRefundFlow
   const showSoonBanner =
     highlightToday &&
     isConfirmed &&
     supportsVideoSession(appointment) &&
     !canJoin &&
     isSessionStartingSoon(appointment.scheduledAt)
-  const awaitingPayment = isPending && appointment.paymentStatus === 'unpaid'
-  const canConfirm = isPending && canTutorConfirmPayment(appointment)
-  const showHomeAddress = canRevealHomeAddress(appointment) && appointment.sessionHomeAddress
+  /** Confirm/Decline belong to booking intake — not while a refund is already open. */
+  const showPendingDecision = isPending && actionsEnabled && !hasActiveRefundFlow
+  const canConfirm = showPendingDecision && canTutorConfirmPayment(appointment)
+  const sessionAddress = getAppointmentSessionAddress(appointment)
+  const showSessionAddress = canRevealSessionAddress(appointment) && sessionAddress
   const showBalanceAction =
-    isConfirmed &&
+    (isConfirmed || isCompleted) &&
     appointment.mode === 'home' &&
     appointment.paymentStatus === 'balance_due' &&
     appointment.balanceDue > 0 &&
-    actionsEnabled
+    actionsEnabled &&
+    !hasActiveRefundFlow
+  const showRefundPolicy = shouldShowRefundPanel(appointment)
+  const showRefundActions = Boolean(onRefundUpdated) && showRefundPolicy
+  const showRefundSteps = showRefundPolicy && Boolean(appointment.refundStatus)
+  const showBookingSteps =
+    !showRefundSteps && (appointment.status === 'pending' || appointment.status === 'confirmed')
+  /** Full payment strip — hide once refund is the main story (show under refund panel instead). */
+  const showFullPaymentBar =
+    awaitingPayment ||
+    (appointment.paymentStatus !== 'unpaid' && !hasActiveRefundFlow)
+  const showPaymentBarUnderRefund =
+    hasActiveRefundFlow && appointment.paymentStatus !== 'unpaid'
+  const showPolicyLinks =
+    (!isCompleted && !isCancelled) || showRefundPolicy
+  const showCornerActions =
+    Boolean(onDetails && (isPending || isConfirmed || hasActiveRefundFlow)) ||
+    Boolean(onReport && !isCompleted && (!isCancelled || hasActiveRefundFlow))
+  const showAside =
+    showRefundSteps ||
+    showBookingSteps ||
+    showCornerActions
+  const muteCancelledCard = isCancelled && !showRefundPolicy
+  const cancelReasonLabel = sessionCancelReasonLabel(appointment.cancellationReason)
+  const hasPrimaryActions =
+    showPendingDecision ||
+    showBalanceAction ||
+    showJoin ||
+    showSessionOutcomes
+  const showDetailsBlock =
+    showBalanceAction ||
+    Boolean(showSessionAddress) ||
+    showFullPaymentBar ||
+    showPaymentBarUnderRefund ||
+    (Boolean(onRefundUpdated) && showRefundActions) ||
+    showPolicyLinks
+
+  const paymentPolicyLinks = showPolicyLinks ? (
+    <AppointmentPolicyLinks
+      role="tutor"
+      appointment={appointment}
+      showSessionRules={!isCompleted && !isCancelled}
+      showDepositRefund={showRefundPolicy}
+    />
+  ) : null
+
+  function handleOutcomeConfirm() {
+    if (!outcomeKind) return
+    const id = appointment.id
+    setOutcomeKind(null)
+    if (outcomeKind === 'complete') onComplete?.(id)
+    else if (outcomeKind === 'student_no_show') onStudentNoShow?.(id)
+    else onCancelWithRefund?.(id)
+  }
 
   return (
+    <>
     <article
       className={`tutor-appt-card${highlightToday ? ' today-highlight' : ''}${
-        isCompleted || isCancelled ? ' completed' : ''
+        isCompleted || muteCancelledCard ? ' completed' : ''
       }`}
-      style={isCancelled ? { opacity: 0.5 } : undefined}
+      style={muteCancelledCard ? { opacity: 0.5 } : undefined}
     >
       <div className="tutor-appt-inner">
-        <div className={`tutor-appt-time-block${highlightToday ? ' is-today' : ''}`}>
-          <div className="tutor-appt-time">{timeBlock.time}</div>
-          <div className="tutor-appt-ampm">{timeBlock.ampm}</div>
-          <div className="tutor-appt-duration">
-            <Icon icon="ph:timer" width={11} />
-            {appointment.durationMinutes} min
+        <div className={`tutor-appt-main-row${showAside ? ' has-aside' : ''}`}>
+          <div className={`tutor-appt-date-block${highlightToday ? ' is-today' : ''}`}>
+            <div className="tutor-appt-date-month">{dateBlock.month}</div>
+            <div className="tutor-appt-date-day">{dateBlock.day}</div>
           </div>
-        </div>
 
-        <div className="tutor-appt-info">
-          <div className="tutor-appt-student-row">
-            <div
-              className="tutor-appt-avatar"
-              style={{
-                background: avatarStyle.background,
-                color: avatarStyle.color,
-                opacity: isCompleted || isCancelled ? 0.7 : 1,
-              }}
-            >
-              {getInitials(appointment.studentName)}
-            </div>
-            <div>
+          <div className="tutor-appt-info">
+            <div className="tutor-appt-student-row">
               <div
-                className="tutor-appt-student-name"
-                style={
-                  isCompleted || isCancelled ? { color: 'var(--text-tertiary)' } : undefined
-                }
+                className="tutor-appt-avatar"
+                style={{
+                  background: avatarStyle.background,
+                  color: avatarStyle.color,
+                  opacity: isCompleted || isCancelled ? 0.7 : 1,
+                }}
               >
-                {appointment.studentName}
+                {getInitials(appointment.studentName)}
+              </div>
+              <div className="tutor-appt-student-meta">
+                <div className="tutor-appt-name-line">
+                  <div
+                    className="tutor-appt-student-name"
+                    style={
+                      isCompleted || isCancelled ? { color: 'var(--text-tertiary)' } : undefined
+                    }
+                  >
+                    <Link
+                      to={tutorStudentWorkspacePath(appointment.studentId)}
+                      className="profile-name-link tutor-appt-student-name-link"
+                    >
+                      {appointment.studentName}
+                    </Link>
+                  </div>
+                  <span className={`tutor-appt-status ${statusClass(appointment.status)}`}>
+                    <Icon icon={statusIcon(appointment.status)} width={9} />
+                    {statusLabel(appointment)}
+                  </span>
+                </div>
+                <div className="tutor-appt-tags">
+                  <span className="tutor-appt-subject" style={{ opacity: isCompleted ? 0.7 : 1 }}>
+                    <Icon icon="ph:calculator" width={11} style={{ color: '#06b6d4' }} />
+                    {appointment.subject}
+                  </span>
+                  <span
+                    className={`tutor-appt-mode${appointment.mode === 'online' ? ' online' : appointment.mode === 'home' ? ' home' : ''}`}
+                    style={{ opacity: isCompleted ? 0.7 : 1 }}
+                  >
+                    <Icon
+                      icon={
+                        appointment.mode === 'online'
+                          ? 'ph:video-camera'
+                          : appointment.mode === 'home'
+                            ? 'ph:map-pin'
+                            : 'ph:arrows-left-right'
+                      }
+                      width={11}
+                    />
+                    {formatTutoringMode(appointment.mode)}
+                  </span>
+                </div>
+                <div className="tutor-appt-meta">
+                  <span className="tutor-appt-meta-item">
+                    <Icon icon="ph:clock" width={12} />
+                    {formatApptTime(appointment.scheduledAt)} · {appointment.durationMinutes} min
+                  </span>
+                </div>
+                {appointment.notes && (
+                  <div className="tutor-appt-notes">
+                    <Icon icon="ph:note-pencil" width={11} />
+                    <span>
+                      <span className="tutor-appt-notes-label">Notes:</span> {appointment.notes}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
-            <span className={`tutor-appt-status ${statusClass(appointment.status)}`}>
-              <Icon icon={statusIcon(appointment.status)} width={9} />
-              {statusLabel(appointment.status)}
-            </span>
+
+            {hasPrimaryActions && (
+              <div
+                className="tutor-appt-actions"
+                style={isCancelled ? { opacity: 0.4, pointerEvents: 'none' } : undefined}
+              >
+                {showPendingDecision && (
+                  <>
+                    <button
+                      type="button"
+                      className="tutor-appt-btn-confirm"
+                      disabled={!canConfirm}
+                      title={
+                        canConfirm
+                          ? 'Confirm booking'
+                          : 'Student must upload payment proof before you can confirm'
+                      }
+                      onClick={() => onConfirm?.(appointment.id)}
+                    >
+                      <Icon icon="ph:check-bold" width={14} />
+                      Confirm
+                    </button>
+                    <button
+                      type="button"
+                      className="tutor-appt-btn-decline"
+                      onClick={() => onDecline?.(appointment.id)}
+                    >
+                      <Icon icon="ph:x-bold" width={14} />
+                      Decline
+                    </button>
+                  </>
+                )}
+
+                {isPending && hasActiveRefundFlow && (
+                  <div className="tutor-appt-refund-conflict">
+                    <Icon icon="ph:info" width={13} />
+                    <span>
+                      A deposit refund is already open — Confirm/Decline are closed. See “Why this
+                      refund” below, then submit proof.
+                    </span>
+                  </div>
+                )}
+
+                {showBalanceAction && (
+                  <button
+                    type="button"
+                    className="tutor-appt-btn-confirm"
+                    onClick={() => onMarkBalanceReceived?.(appointment.id)}
+                  >
+                    <Icon icon="ph:hand-coins" width={13} />
+                    Balance received
+                  </button>
+                )}
+
+                {showJoin && (
+                  <Link
+                    to={`/session/${appointment.id}?from=${encodeURIComponent(appointmentsPath)}`}
+                    className="tutor-appt-btn-join pulse-glow"
+                  >
+                    <Icon icon="ph:video-camera-fill" width={13} />
+                    Join Session
+                  </Link>
+                )}
+
+                {showSessionOutcomes && (
+                  <>
+                    <button
+                      type="button"
+                      className="tutor-appt-btn-confirm"
+                      onClick={() => setOutcomeKind('complete')}
+                    >
+                      <Icon icon="ph:check-circle" width={13} />
+                      Mark Completed
+                    </button>
+                    <button
+                      type="button"
+                      className="tutor-appt-btn-outcome"
+                      onClick={() => setOutcomeKind('student_no_show')}
+                    >
+                      <Icon icon="ph:user-minus" width={13} />
+                      Student no-show
+                    </button>
+                    <button
+                      type="button"
+                      className="tutor-appt-btn-decline"
+                      onClick={() => setOutcomeKind('cancel_refund')}
+                    >
+                      <Icon icon="ph:arrow-counter-clockwise" width={13} />
+                      Cancel &amp; refund
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
 
-          <div className="tutor-appt-tags">
-            <span className="tutor-appt-subject" style={{ opacity: isCompleted ? 0.7 : 1 }}>
-              <Icon icon="ph:calculator" width={11} style={{ color: '#06b6d4' }} />
-              {appointment.subject}
-            </span>
-            <span
-              className={`tutor-appt-mode${appointment.mode === 'online' ? ' online' : appointment.mode === 'home' ? ' home' : ''}`}
-              style={{ opacity: isCompleted ? 0.7 : 1 }}
-            >
-              <Icon
-                icon={
-                  appointment.mode === 'online'
-                    ? 'ph:video-camera'
-                    : appointment.mode === 'home'
-                      ? 'ph:map-pin'
-                      : 'ph:arrows-left-right'
-                }
-                width={11}
-              />
-              {formatTutoringMode(appointment.mode)}
-            </span>
-          </div>
-
-          {appointment.notes && (
-            <div className="tutor-appt-notes">
-              <Icon icon="ph:note-pencil" width={11} />
-              {appointment.notes}
-            </div>
-          )}
-
-          {awaitingPayment && (
-            <div className="tutor-appt-payment-wait">
-              <Icon icon="ph:hourglass-medium" width={12} />
-              Waiting for student payment — {requiredPaymentLabel(appointment)}
-            </div>
-          )}
-
-          {isPending && appointment.paymentStatus !== 'unpaid' && (
-            <div className="tutor-appt-payment-proof">
-              <span>
-                <Icon icon="ph:receipt" width={12} />
-                {paymentStatusLabel(appointment.paymentStatus)}
-                {appointment.paymentReference ? ` · Ref ${appointment.paymentReference}` : ''}
-              </span>
-              {appointment.paymentProofUrl && (
-                <a
-                  href={appointment.paymentProofUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="tutor-appt-proof-link"
-                >
-                  View screenshot
-                </a>
+          {showAside && (
+            <div className="tutor-appt-card-aside">
+              {(showRefundSteps || showBookingSteps) && (
+                <div className="tutor-appt-card-steps">
+                  {showRefundSteps ? (
+                    <BookingRefundSteps appointment={appointment} compact />
+                  ) : (
+                    <BookingPaySteps appointment={appointment} compact />
+                  )}
+                </div>
+              )}
+              {showCornerActions && (
+                <div className="tutor-appt-actions-corner">
+                  {onDetails && (isPending || isConfirmed || hasActiveRefundFlow) && (
+                    <button
+                      type="button"
+                      className="btn-ghost tutor-appt-btn-ghost"
+                      onClick={() => onDetails(appointment)}
+                    >
+                      <Icon icon="ph:eye" width={12} />
+                      Details
+                    </button>
+                  )}
+                  {onReport && (!isCompleted && (!isCancelled || hasActiveRefundFlow)) && (
+                    <button
+                      type="button"
+                      className="btn-ghost tutor-appt-btn-ghost"
+                      onClick={onReport}
+                    >
+                      <Icon icon="ph:flag" width={12} />
+                      Report
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}
-
-          {showHomeAddress && (
-            <div className="tutor-appt-home-address">
-              <Icon icon="ph:map-pin-fill" width={12} />
-              <span>
-                <strong>Home address:</strong> {appointment.sessionHomeAddress}
-              </span>
-            </div>
-          )}
-
-          {showBalanceAction && (
-            <div className="tutor-appt-balance-due">
-              Balance due at door: ₱{appointment.balanceDue}
-            </div>
-          )}
         </div>
 
-        <div
-          className="tutor-appt-actions"
-          style={isCancelled ? { opacity: 0.4, pointerEvents: 'none' } : undefined}
-        >
-          {isPending && actionsEnabled && (
-            <>
-              <button
-                type="button"
-                className="tutor-appt-btn-confirm"
-                disabled={!canConfirm}
-                title={
-                  canConfirm
-                    ? 'Confirm booking'
-                    : 'Student must upload payment proof before you can confirm'
-                }
-                onClick={() => onConfirm?.(appointment.id)}
-              >
-                <Icon icon="ph:check" width={12} />
-                Confirm
-              </button>
-              <button
-                type="button"
-                className="tutor-appt-btn-decline"
-                onClick={() => onDecline?.(appointment.id)}
-              >
-                <Icon icon="ph:x" width={12} />
-                Decline
-              </button>
-            </>
-          )}
+        {showDetailsBlock && (
+          <div className="tutor-appt-body">
+            <div className="tutor-appt-details">
+              {showBalanceAction && (
+                <div className="tutor-appt-balance-due">
+                  Balance due at door: ₱{appointment.balanceDue}
+                </div>
+              )}
 
-          {showBalanceAction && (
-            <button
-              type="button"
-              className="tutor-appt-btn-confirm"
-              onClick={() => onMarkBalanceReceived?.(appointment.id)}
-            >
-              <Icon icon="ph:hand-coins" width={12} />
-              Balance received
-            </button>
-          )}
+              {showSessionAddress && (
+                <div className="tutor-appt-home-address">
+                  <Icon icon="ph:map-pin-fill" width={12} />
+                  <span>
+                    <strong>
+                      {appointment.meetingPlace === 'tutor_home'
+                        ? 'Tutor home address'
+                        : 'Student home address'}
+                      :
+                    </strong>{' '}
+                    {sessionAddress}
+                    {appointment.meetingPlace && (
+                      <> · {formatMeetingPlaceLabel(appointment.meetingPlace)}</>
+                    )}
+                  </span>
+                </div>
+              )}
 
-          {showJoin && (
-            <Link
-              to={`/session/${appointment.id}?from=${encodeURIComponent(appointmentsPath)}`}
-              className="tutor-appt-btn-join pulse-glow"
-            >
-              <Icon icon="ph:video-camera-fill" width={13} />
-              Join Session
-            </Link>
-          )}
+              {onRefundUpdated && showRefundActions && (
+                <div className="tutor-appt-card-refund">
+                  <AppointmentRefundPanel
+                    appointment={appointment}
+                    role="tutor"
+                    actorId={appointment.tutorId}
+                    onUpdated={onRefundUpdated}
+                    variant="tutor"
+                    hidePolicySummary
+                  />
+                </div>
+              )}
 
-          {showMarkComplete && (
-            <button
-              type="button"
-              className="tutor-appt-btn-confirm"
-              onClick={() => onComplete?.(appointment.id)}
-            >
-              <Icon icon="ph:check-circle" width={12} />
-              Mark Completed
-            </button>
-          )}
+              {showFullPaymentBar ? (
+                awaitingPayment ? (
+                  <AppointmentPaymentStatusBar
+                    appointment={appointment}
+                    title={`Waiting for student payment — ${requiredPaymentLabel(appointment)}`}
+                    showProofLink={false}
+                  />
+                ) : (
+                  <AppointmentPaymentStatusBar appointment={appointment} />
+                )
+              ) : null}
 
-          {isConfirmed && !showJoin && !showMarkComplete && (
-            <button
-              type="button"
-              className="btn-ghost"
-              style={{ fontSize: 11, padding: '8px 14px' }}
-              onClick={() => onDetails?.(appointment)}
-            >
-              <Icon icon="ph:eye" width={12} />
-              Details
-            </button>
-          )}
+              {showPaymentBarUnderRefund ? (
+                <AppointmentPaymentStatusBar appointment={appointment} />
+              ) : null}
 
-          {onReport && !isCompleted && !isCancelled && (
-            <button
-              type="button"
-              className="btn-ghost"
-              style={{ fontSize: 11, padding: '8px 14px' }}
-              onClick={onReport}
-            >
-              <Icon icon="ph:flag" width={12} />
-              Report
-            </button>
-          )}
-
-          {(isCompleted || isCancelled) && (
-            <span className={`tutor-appt-status ${statusClass(appointment.status)}`}>
-              <Icon icon={statusIcon(appointment.status)} width={9} />
-              {statusLabel(appointment.status)}
-            </span>
-          )}
-        </div>
+              {paymentPolicyLinks ? (
+                <div className="tutor-appt-policy-below">{paymentPolicyLinks}</div>
+              ) : null}
+            </div>
+          </div>
+        )}
       </div>
 
       {showSoonBanner && (
@@ -334,7 +487,14 @@ export function ElevatedTutorAppointmentCard({
         </div>
       )}
 
-          {isCompleted && (
+      {cancelReasonLabel && isCancelled && (
+        <div className="tutor-appt-outcome-banner">
+          <Icon icon="ph:info" width={13} />
+          <span>{cancelReasonLabel}</span>
+        </div>
+      )}
+
+      {isCompleted && (
         <div className="tutor-appt-footer">
           <div className="tutor-appt-rating-row">
             <span className="tutor-appt-rating-label">Student rating:</span>
@@ -374,5 +534,14 @@ export function ElevatedTutorAppointmentCard({
         </div>
       )}
     </article>
+
+    <TutorSessionOutcomeModal
+      open={Boolean(outcomeKind)}
+      kind={outcomeKind}
+      appointment={appointment}
+      onClose={() => setOutcomeKind(null)}
+      onConfirm={handleOutcomeConfirm}
+    />
+    </>
   )
 }

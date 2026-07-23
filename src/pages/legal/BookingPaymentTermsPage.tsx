@@ -1,66 +1,117 @@
-import { Link } from 'react-router-dom'
 import {
   BOOKING_CANCELLATION_POLICY,
-  BOOKING_DEPOSIT_AMOUNT,
+  BOOKING_HOME_DEPOSIT_PERCENT,
   BOOKING_PAYMENT_DUE_HOURS,
   BOOKING_PAYMENT_TERMS_SUMMARY,
 } from '@/constants/bookingPayment'
+import { ACCOUNT_SUSPENSION_POLICY_PATH } from '@/constants/accountSuspensionPolicy'
+import {
+  TUTOR_REFUND_POLICY_PARAGRAPHS,
+  TUTOR_REFUND_POLICY_TITLE,
+} from '@/constants/tutorRefundPolicy'
+import {
+  SUSPENSION_BAN_REFUND_EFFECT_PARAGRAPHS,
+  SUSPENSION_BAN_REFUND_EFFECT_TITLE,
+} from '@/constants/suspensionRefundObligations'
+import {
+  STUDENT_NO_SHOW_POLICY_PARAGRAPHS,
+  STUDENT_NO_SHOW_POLICY_TITLE,
+} from '@/constants/studentNoShowPolicy'
+import { BOOKING_PAYMENT_TERMS_TITLE } from '@/constants/platformPolicies'
+import { LegalDocumentLayout } from '@/components/legal/LegalDocumentLayout'
+import {
+  LegalDocumentCallout,
+  LegalDocumentListSection,
+  LegalDocumentSection,
+  LegalInlineLink,
+} from '@/components/legal/LegalDocumentParts'
 
 export function BookingPaymentTermsPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <p className="text-sm text-slate-500">
-        <Link to="/" className="text-brand-600 hover:underline">
-          Home
-        </Link>
-      </p>
-      <h1 className="mt-4 text-3xl font-semibold text-slate-900">Booking payment & cancellation terms</h1>
-      <p className="mt-2 text-sm text-slate-600">
-        These terms apply when students or parents book tutoring sessions on TutorHire (Rosario, Batangas).
-      </p>
+    <LegalDocumentLayout
+      title={BOOKING_PAYMENT_TERMS_TITLE}
+      subtitle="Payment rules, deposits, cancellations, no-shows, and refund obligations when booking tutors on TutorHire."
+      relatedLinks={[
+        { label: 'Account suspension policy', to: ACCOUNT_SUSPENSION_POLICY_PATH },
+      ]}
+    >
+      <LegalDocumentListSection title="Payment rules" items={BOOKING_PAYMENT_TERMS_SUMMARY} />
 
-      <section className="mt-8 space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Payment rules</h2>
-        <ul className="list-disc space-y-2 pl-5 text-sm text-slate-700">
-          {BOOKING_PAYMENT_TERMS_SUMMARY.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="mt-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Amounts</h2>
-        <p className="text-sm text-slate-700">
-          <strong>Online sessions:</strong> full session fee must be paid via GCash or Maya before the tutor can
-          confirm.
+      <LegalDocumentCallout title="Amounts" variant="info">
+        <p>
+          <strong>Online sessions:</strong> 100% of the session fee must be paid via GCash or Maya before the tutor
+          can confirm. Online bookings do not use a partial deposit.
         </p>
-        <p className="text-sm text-slate-700">
-          <strong>Home-based sessions:</strong> a ₱{BOOKING_DEPOSIT_AMOUNT} deposit is required within{' '}
-          {BOOKING_PAYMENT_DUE_HOURS} hours. The remaining balance is paid in person when the tutor arrives.
+        <p>
+          <strong>Home-based sessions only:</strong> a {BOOKING_HOME_DEPOSIT_PERCENT}% deposit of the session fee is
+          required within {BOOKING_PAYMENT_DUE_HOURS} hours. The session fee is the tutor&apos;s hourly rate × session
+          duration (for example, a 30-minute session is half the hourly rate). The remaining balance is paid in person
+          when the tutor arrives.
         </p>
-        <p className="text-sm text-slate-700">
+        <p>
           Payments are sent <strong>directly to the tutor&apos;s GCash or Maya number</strong> shown at booking time.
-          TutorHire does not hold session funds.
+          TutorHire does not hold session funds. Deposit refunds are based on the deposit or advance amount you paid
+          for that booking (not a fixed peso amount).
         </p>
-      </section>
+      </LegalDocumentCallout>
 
-      <section className="mt-6 space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-6">
-        <h2 className="text-lg font-semibold text-amber-950">Cancellation & trust</h2>
-        <ul className="list-disc space-y-2 pl-5 text-sm text-amber-950">
-          <li>{BOOKING_CANCELLATION_POLICY.paymentTimeoutLabel}</li>
-          <li>{BOOKING_CANCELLATION_POLICY.tutorNoShow}</li>
-          <li>{BOOKING_CANCELLATION_POLICY.studentNoShow}</li>
-          <li>{BOOKING_CANCELLATION_POLICY.homeAddress}</li>
-        </ul>
-      </section>
-
-      <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Tutor responsibilities</h2>
-        <p className="mt-2 text-sm text-slate-700">
-          Tutors must keep accurate GCash/Maya details on their profile, review payment screenshots before confirming
-          a booking, and only mark in-person balance as received after it is actually collected.
+      <LegalDocumentCallout
+        title="Cancellation & trust"
+        variant="warning"
+        items={[
+          BOOKING_CANCELLATION_POLICY.paymentTimeoutLabel,
+          BOOKING_CANCELLATION_POLICY.tutorNoShow,
+          BOOKING_CANCELLATION_POLICY.studentNoShow,
+          BOOKING_CANCELLATION_POLICY.studentCancellationNotice,
+          BOOKING_CANCELLATION_POLICY.homeAddress,
+        ]}
+      >
+        <p>
+          See the full{' '}
+          <a href="#student-no-show-policy" className="legal-doc__inline-link">
+            Student No-Show and Cancellation Policy
+          </a>{' '}
+          below.
         </p>
-      </section>
-    </div>
+      </LegalDocumentCallout>
+
+      <LegalDocumentSection
+        title="Tutor responsibilities"
+        paragraphs={[
+          'Tutors must keep accurate GCash/Maya details on their profile, review payment screenshots before confirming a booking, and only mark in-person balance as received after it is actually collected.',
+        ]}
+      />
+
+      <LegalDocumentCallout
+        id="student-no-show-policy"
+        title={STUDENT_NO_SHOW_POLICY_TITLE}
+        variant="violet"
+        paragraphs={STUDENT_NO_SHOW_POLICY_PARAGRAPHS}
+      />
+
+      <LegalDocumentCallout
+        id="tutor-refund-policy"
+        title={TUTOR_REFUND_POLICY_TITLE}
+        variant="rose"
+        paragraphs={TUTOR_REFUND_POLICY_PARAGRAPHS}
+      />
+
+      <LegalDocumentSection
+        id="suspension-ban-refund-effect"
+        title={SUSPENSION_BAN_REFUND_EFFECT_TITLE}
+        paragraphs={[...SUSPENSION_BAN_REFUND_EFFECT_PARAGRAPHS]}
+      />
+
+      <LegalDocumentSection title="Account suspension & bans">
+        <p>
+          TutorHire may temporarily suspend or permanently ban accounts that violate these terms or community
+          standards. See the{' '}
+          <LegalInlineLink to={ACCOUNT_SUSPENSION_POLICY_PATH}>
+            Account Suspension, Restrictions &amp; Permanent Ban Policy
+          </LegalInlineLink>{' '}
+          for escalation rules, role-specific effects, and appeals.
+        </p>
+      </LegalDocumentSection>
+    </LegalDocumentLayout>
   )
 }

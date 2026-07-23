@@ -1,7 +1,7 @@
 {
   "name": "tutorhire",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,11 +12,13 @@
     "firebase:deploy:rules": "firebase deploy --only firestore:rules",
     "firebase:deploy:storage-rules": "firebase deploy --only storage",
     "firebase:deploy:indexes": "firebase deploy --only firestore:indexes",
-    "firebase:deploy:firestore": "firebase deploy --only firestore"
+    "firebase:deploy:firestore": "firebase deploy --only firestore",
+    "firebase:deploy:hosting": "npm run build && firebase deploy --only hosting"
   },
   "dependencies": {
     "@iconify/react": "^6.0.2",
     "aos": "^2.3.4",
+    "chart.js": "^4.5.1",
     "firebase": "^12.15.0",
     "gsap": "^3.15.0",
     "react": "^19.2.6",

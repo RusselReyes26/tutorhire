@@ -1,7 +1,9 @@
 import { Icon } from '@iconify/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { TutorStudentCard } from '@/components/tutor/TutorStudentCard'
 import { TutorStudentDetailPanel } from '@/components/tutor/TutorStudentDetailPanel'
+import { TutorHireRobot } from '@/components/tutorial/TutorHireRobot'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import {
   countTutorStudentStats,
@@ -25,6 +27,7 @@ interface TutorStudentsViewProps {
   loading: boolean
   error: string
   searchQuery: string
+  initialStudentId?: string | null
 }
 
 export function TutorStudentsView({
@@ -33,11 +36,17 @@ export function TutorStudentsView({
   loading,
   error,
   searchQuery,
+  initialStudentId = null,
 }: TutorStudentsViewProps) {
+  const [searchParams, setSearchParams] = useSearchParams()
   const [filter, setFilter] = useState<TutorStudentFilter>('all')
   const [sortAsc, setSortAsc] = useState(true)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(initialStudentId)
   const [onlineIds, setOnlineIds] = useState<Set<string>>(() => new Set())
+
+  useEffect(() => {
+    setSelectedId(initialStudentId)
+  }, [initialStudentId])
 
   const handleOnlineChange = useCallback((studentId: string, isOnline: boolean) => {
     setOnlineIds((prev) => {
@@ -70,44 +79,72 @@ export function TutorStudentsView({
     [students, selectedId],
   )
 
+  function syncStudentParam(studentId: string | null) {
+    const next = new URLSearchParams(searchParams)
+    if (studentId) next.set('student', studentId)
+    else next.delete('student')
+    setSearchParams(next, { replace: true })
+  }
+
   function toggleSort() {
     setSortAsc((value) => !value)
   }
 
   function openDetail(studentId: string) {
-    setSelectedId((current) => (current === studentId ? null : studentId))
+    setSelectedId(studentId)
+    syncStudentParam(studentId)
+    window.requestAnimationFrame(() => {
+      document.getElementById('tutorStudentDetail')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      })
+    })
   }
 
   function closeDetail() {
     setSelectedId(null)
+    syncStudentParam(null)
   }
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') closeDetail()
+      if (event.key === 'Escape') {
+        setSelectedId(null)
+        const next = new URLSearchParams(searchParams)
+        next.delete('student')
+        setSearchParams(next, { replace: true })
+      }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [searchParams, setSearchParams])
 
   useEffect(() => {
-    if (selectedId && !students.some((student) => student.uid === selectedId)) {
+    if (selectedId && students.length > 0 && !students.some((student) => student.uid === selectedId)) {
       setSelectedId(null)
+      const next = new URLSearchParams(searchParams)
+      next.delete('student')
+      setSearchParams(next, { replace: true })
     }
-  }, [students, selectedId])
+  }, [students, selectedId, searchParams, setSearchParams])
 
   return (
     <>
       <div className="tutor-stu-page-header">
-        <div className="tutor-stu-breadcrumb">
-          <span className="tutor-stu-breadcrumb-muted">Workspace</span>
-          <Icon icon="ph:caret-right" width={10} style={{ color: 'var(--text-ghost)' }} />
-          <span className="tutor-stu-breadcrumb-active">My Students</span>
+        <div className="tutor-stu-page-header-copy">
+          <div className="tutor-stu-breadcrumb">
+            <span className="tutor-stu-breadcrumb-muted">Workspace</span>
+            <Icon icon="ph:caret-right" width={10} style={{ color: 'var(--text-ghost)' }} />
+            <span className="tutor-stu-breadcrumb-active">My Students</span>
+          </div>
+          <h1 className="tutor-page-title">My Students</h1>
+          <p className="tutor-stu-subtitle">
+            Manage your connected students, track progress, and request sessions
+          </p>
         </div>
-        <h1 className="tutor-page-title">My Students</h1>
-        <p className="tutor-stu-subtitle">
-          Manage your connected students, track progress, and schedule sessions
-        </p>
+        <div className="tutor-stu-page-header-robot" aria-hidden>
+          <TutorHireRobot className="tutorhire-robot--students" />
+        </div>
       </div>
 
       <div className="tutor-stu-summary-grid">

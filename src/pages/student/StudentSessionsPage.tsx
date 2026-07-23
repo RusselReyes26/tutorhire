@@ -87,6 +87,14 @@ export function StudentSessionsPage() {
     [showToast],
   )
 
+  // Keep detail modal in sync when Firestore snapshot refreshes refund fields.
+  useEffect(() => {
+    if (!detailSession) return
+    const refreshed = appointments.find((a) => a.id === detailSession.id)
+    if (!refreshed) return
+    setDetailSession(appointmentToSession(refreshed))
+  }, [appointments, detailSession?.id])
+
   if (!profile) return null
 
   const loading = shellLoading && appointments.length === 0
@@ -238,6 +246,7 @@ export function StudentSessionsPage() {
                   <option value="completed">Completed</option>
                   <option value="missed">Missed</option>
                   <option value="cancelled">Cancelled</option>
+                  <option value="declined">Declined</option>
                 </select>
               </div>
             </div>
@@ -277,9 +286,14 @@ export function StudentSessionsPage() {
                   key={session.id}
                   session={session}
                   elapsed={session.status === 'live' ? getElapsed(session) : undefined}
+                  actorId={profile.uid}
+                  role="student"
                   onViewDetail={setDetailSession}
                   onCancel={handleCancel}
                   onReschedule={() => navigate('/student/appointments')}
+                  onRefundUpdated={() => {
+                    /* shell appointments snapshot refreshes automatically */
+                  }}
                 />
               ))}
             </div>
@@ -291,7 +305,12 @@ export function StudentSessionsPage() {
         session={detailSession}
         open={detailSession !== null}
         elapsed={detailSession?.status === 'live' ? getElapsed(detailSession) : undefined}
+        actorId={profile.uid}
+        role="student"
         onClose={() => setDetailSession(null)}
+        onRefundUpdated={() => {
+          /* shell appointments snapshot refreshes automatically */
+        }}
       />
     </>
   )

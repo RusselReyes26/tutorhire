@@ -1,14 +1,16 @@
 import { Icon } from '@iconify/react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { TutorProfileAvatar } from '@/components/tutor/TutorProfileAvatar'
 import { TutorProfilePageChrome } from '@/components/tutor/TutorProfilePageChrome'
 import { TutorProfileStudentRow } from '@/components/tutor/TutorProfileStudentRow'
+import { TutorCredentialUploadModal } from '@/components/tutor/TutorCredentialUploadModal'
 import type { StudentOption } from '@/services/assignments'
 import type { Appointment } from '@/types/appointment'
 import type { TutorCredential } from '@/types/tutorCredential'
 import type { TutorProfile } from '@/types/tutor'
 import { getSubmissionDownloadUrl } from '@/services/storage'
-import { isCredentialImage } from '@/utils/tutorCredentials'
+import { canSubmitMoreCredentials, isCredentialImage } from '@/utils/tutorCredentials'
 import {
   credentialDocStatusClass,
   credentialDocStatusIcon,
@@ -30,6 +32,7 @@ interface TutorProfileWorkspaceViewProps {
   teachingHours: number
   students: StudentOption[]
   appointments: Appointment[]
+  onCredentialsChange?: (credentials: TutorCredential[]) => void
 }
 
 export function TutorProfileWorkspaceView({
@@ -38,9 +41,12 @@ export function TutorProfileWorkspaceView({
   teachingHours,
   students,
   appointments,
+  onCredentialsChange,
 }: TutorProfileWorkspaceViewProps) {
   const verified = isTutorVerified(tutor)
   const credentials = tutor.credentials ?? []
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const canUpload = verified && canSubmitMoreCredentials(credentials)
   const monthlyEstimate = estimateMonthlyIncome(tutor.hourlyRate)
   const ratingDisplay =
     tutor.ratingCount > 0 ? tutor.averageRating.toFixed(1) : '—'
@@ -116,6 +122,15 @@ export function TutorProfileWorkspaceView({
                   </span>
                 </>
               )}
+              {tutor.phone ? (
+                <>
+                  <span style={{ color: 'var(--text-ghost)' }}>·</span>
+                  <span className="tutor-prof-meta-line">
+                    <Icon icon="ph:phone" style={{ fontSize: 13, color: 'var(--text-ghost)' }} />
+                    {tutor.phone}
+                  </span>
+                </>
+              ) : null}
             </div>
 
             {tutor.subjects.length > 0 && (
@@ -198,10 +213,21 @@ export function TutorProfileWorkspaceView({
               <Icon icon="ph:scroll-bar-fill" style={{ color: '#06b6d4', fontSize: 16 }} />
               Qualifications & Documents
             </span>
-            <Link to="/tutor/profile?mode=edit#tutor-credentials" className="tutor-prof-btn-ghost-sm">
-              <Icon icon="ph:plus" width={13} />
-              Upload
-            </Link>
+            {canUpload ? (
+              <button
+                type="button"
+                className="tutor-prof-btn-ghost-sm"
+                onClick={() => setUploadOpen(true)}
+              >
+                <Icon icon="ph:plus" width={13} />
+                Upload
+              </button>
+            ) : verified ? null : (
+              <Link to="/tutor/verification" className="tutor-prof-btn-ghost-sm">
+                <Icon icon="ph:shield-check" width={13} />
+                Get Verified
+              </Link>
+            )}
           </div>
           <div className="tutor-prof-section-body" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {credentials.length === 0 ? (
@@ -357,6 +383,16 @@ export function TutorProfileWorkspaceView({
           </div>
         </div>
       </div>
+
+      <TutorCredentialUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        tutorId={tutor.uid}
+        credentials={credentials}
+        onSubmitted={(created) => {
+          onCredentialsChange?.([...credentials, created])
+        }}
+      />
 
       <div className="tutor-prof-section-card tutor-prof-fade-in tutor-prof-fd5" style={{ marginBottom: 18 }}>
         <div className="tutor-prof-section-header">

@@ -7,15 +7,25 @@ import { getSubjectColor } from '@/utils/assignmentDisplay'
 const SUBJECT_ICONS: Record<string, string> = {
   Mathematics: 'ph:calculator',
   English: 'ph:book-open',
-  Science: 'ph:flask',
   Filipino: 'ph:book-bookmark',
+  Science: 'ph:flask',
+  'Reading & Literacy': 'ph:book-open-text',
+  'Social Studies': 'ph:globe-hemisphere-west',
+  History: 'ph:hourglass',
+  'Values Education': 'ph:heart',
+  MAPEH: 'ph:music-notes',
+  'Technology and Livelihood Education (TLE)': 'ph:wrench',
   Physics: 'ph:atom',
   Chemistry: 'ph:flask',
   Biology: 'ph:leaf',
-  History: 'ph:hourglass',
   'Computer Science': 'ph:code',
+  'Information and Communications Technology (ICT)': 'ph:devices',
+  'Computer Programming': 'ph:code',
+  'Practical Research': 'ph:microscope',
+  Statistics: 'ph:chart-bar',
   Accounting: 'ph:currency-circle-dollar',
   Economics: 'ph:chart-line-up',
+  Entrepreneurship: 'ph:briefcase',
 }
 
 const DOC_ICON_STYLES = [
@@ -113,4 +123,10 @@ export function primarySubjectForStudent(
     )
     .sort((a, b) => new Date(b.scheduledAt).getTime() - new Date(a.scheduledAt).getTime())
   return relevant[0]?.subject
+}
+
+/** Trimmed public bio, or null when empty. */
+export function getDisplayableTutorBio(bio: string | null | undefined): string | null {
+  const trimmed = bio?.trim() ?? ''
+  return trimmed.length > 0 ? trimmed : null
 }

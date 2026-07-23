@@ -183,49 +183,44 @@
   opacity: 0.55;
 }
 
-.tutor-shell .tutor-sess-time-col {
-  width: 72px;
+.tutor-shell .tutor-sess-date-block {
+  width: 60px;
+  height: 64px;
   flex-shrink: 0;
+  border-radius: 14px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
 }
 
-.tutor-shell .tutor-sess-weekday {
-  font-size: 11px;
+.tutor-shell .tutor-sess-date-month {
+  font-size: 10px;
   font-weight: 600;
-  color: var(--text-muted);
+  color: #06b6d4;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  line-height: 1;
 }
 
-.tutor-shell .tutor-sess-day {
-  font-size: 28px;
+.tutor-shell .tutor-sess-date-day {
+  font-size: 22px;
   font-weight: 700;
   color: var(--text-primary);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  margin: 4px 0 2px;
+  line-height: 1.2;
 }
 
-.tutor-shell .tutor-sess-month {
-  font-size: 10px;
-  color: var(--text-faint);
-}
-
-.tutor-shell .tutor-sess-time {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-tertiary);
-  margin-top: 10px;
-}
-
-.tutor-shell .tutor-sess-duration {
-  font-size: 10px;
-  color: var(--text-ghost);
-  display: flex;
+.tutor-shell .tutor-sess-schedule {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
-  margin-top: 3px;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-faint);
+  line-height: 1.35;
+  margin-bottom: 8px;
 }
 
 .tutor-shell .tutor-sess-info {
@@ -471,12 +466,8 @@
     gap: 12px;
   }
 
-  .tutor-shell .tutor-sess-time-col {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    text-align: left;
+  .tutor-shell .tutor-sess-date-block {
+    align-self: flex-start;
   }
 
   .tutor-shell .tutor-sess-actions {

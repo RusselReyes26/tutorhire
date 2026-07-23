@@ -34,6 +34,7 @@ export const PAGE_TITLES: Record<string, string> = {
 export function getPageTitle(pathname: string): string {
   if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname]
   if (/\/assignments\/[^/]+$/.test(pathname)) return 'Assignment'
+  if (/\/tutor\/students\/[^/]+$/.test(pathname)) return 'Student Profile'
   if (pathname.startsWith('/tutors/')) return 'Tutor Profile'
   if (pathname.startsWith('/messages/')) return 'Messages'
   if (pathname.startsWith('/session/')) return 'Video Session'

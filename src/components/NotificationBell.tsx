@@ -29,6 +29,7 @@ const TYPE_ICONS: Record<AppNotification['type'], string> = {
   assignment_submitted: '📥',
   assignment_graded: '⭐',
   message_received: '💬',
+  session_request: '📅',
   report_resolved: '🚩',
   system: 'ℹ️',
 }

@@ -166,7 +166,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 20px 12px 8px;
-  min-height: 68px;
+  min-height: 76px;
 }
 
 .admin-shell .admin-sidebar.collapsed .admin-sidebar-header {
@@ -177,9 +177,8 @@
 .admin-shell .admin-sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  text-decoration: none;
   color: inherit;
   flex: 1;
 }
@@ -189,15 +188,44 @@
   justify-content: center;
 }
 
-.admin-shell .admin-sidebar-logo {
-  width: 34px;
-  height: 34px;
-  background: linear-gradient(135deg, #06b6d4, #8b5cf6);
-  border-radius: 10px;
+.admin-shell .admin-sidebar-brand-text {
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+}
+
+.admin-shell .admin-sidebar-logo-btn {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 3px 12px rgba(46, 135, 245, 0.18);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-shell .admin-sidebar-logo-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 16px rgba(46, 135, 245, 0.24);
+}
+
+.admin-shell .admin-sidebar-logo-btn:focus-visible {
+  outline: 2px solid rgba(46, 135, 245, 0.45);
+  outline-offset: 2px;
+}
+
+.admin-shell .admin-sidebar-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .admin-shell .admin-sidebar-brand-name {
@@ -901,17 +929,25 @@
 
 .admin-shell .admin-dash-footer {
   margin-top: auto;
-  padding: 20px 32px;
+  padding: 0;
   border-top: 1px solid var(--footer-border);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.admin-shell .admin-dash-footer-bottom {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+  padding: 16px 32px 20px;
 }
 
 .admin-shell .admin-dashboard-page {
-  padding: 28px 32px 24px;
+  padding: 28px 32px 40px;
 }
 
 .admin-shell .admin-subpage {

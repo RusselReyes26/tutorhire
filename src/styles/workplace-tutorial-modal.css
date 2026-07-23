@@ -1,0 +1,291 @@
+.workplace-tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.workplace-tutorial-modal {
+  position: relative;
+  width: min(720px, 100%);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+
+.workplace-tutorial-modal--welcome {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+  border-color: rgba(46, 135, 245, 0.14);
+}
+
+.workplace-tutorial-modal__header {
+  padding: 18px 20px 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.workplace-tutorial-modal__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.workplace-tutorial-modal__subtitle {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #475569;
+}
+
+.workplace-tutorial-modal__close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #64748b;
+  padding: 6px;
+  border-radius: 10px;
+}
+
+.workplace-tutorial-modal__close--floating {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.workplace-tutorial-modal__close:hover {
+  background: rgba(148, 163, 184, 0.25);
+  color: #0f172a;
+}
+
+.workplace-tutorial-modal__close--floating:hover {
+  background: #ffffff;
+  border-color: rgba(46, 135, 245, 0.25);
+  color: #2e87f5;
+}
+
+.workplace-tutorial-welcome-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 18px 18px 0;
+  padding: 1.25rem 1.35rem;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 88% 18%, rgba(46, 135, 245, 0.14), transparent 42%),
+    radial-gradient(circle at 12% 82%, rgba(6, 182, 212, 0.1), transparent 38%),
+    linear-gradient(135deg, rgba(239, 246, 255, 0.95) 0%, rgba(248, 250, 252, 0.98) 100%);
+  border: 1px solid rgba(46, 135, 245, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 28px rgba(46, 135, 245, 0.08);
+}
+
+.workplace-tutorial-welcome-box__copy {
+  flex: 1;
+  min-width: 0;
+  padding-right: 0.5rem;
+}
+
+.workplace-tutorial-welcome-box__eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2e87f5;
+}
+
+.workplace-tutorial-welcome-box__title {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: #0f172a;
+}
+
+.workplace-tutorial-welcome-box__subtitle {
+  margin: 0.65rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.workplace-tutorial-steps {
+  list-style: none;
+  margin: 1rem 18px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.workplace-tutorial-step {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+}
+
+.workplace-tutorial-step__index {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #2e87f5;
+  background: rgba(46, 135, 245, 0.1);
+}
+
+.workplace-tutorial-step__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #0891b2;
+  background: rgba(6, 182, 212, 0.12);
+}
+
+.workplace-tutorial-step__text {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: #334155;
+  font-weight: 500;
+}
+
+.workplace-tutorial-bullets {
+  margin: 0;
+  padding: 0 20px 10px 40px;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.7;
+}
+
+.workplace-tutorial-actions {
+  padding: 12px 20px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.workplace-tutorial-modal--welcome .workplace-tutorial-actions {
+  padding-top: 16px;
+}
+
+.workplace-tutorial-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.workplace-tutorial-btn--primary {
+  background: linear-gradient(135deg, #2e87f5, #0891b2);
+  color: white;
+}
+
+.workplace-tutorial-btn--primary:hover:not(:disabled) {
+  filter: brightness(0.98);
+}
+
+.workplace-tutorial-btn--secondary {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #0f172a;
+}
+
+.workplace-tutorial-btn--ghost {
+  background: transparent;
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #334155;
+}
+
+.workplace-tutorial-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.workplace-tutorial-skip-note {
+  padding: 0 20px 18px;
+  margin: 0;
+  font-size: 12px;
+  color: #94a3b8;
+  border-top: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+.workplace-tutorial-modal--welcome .workplace-tutorial-skip-note {
+  border-top-color: rgba(46, 135, 245, 0.1);
+}
+
+@media (max-width: 560px) {
+  .workplace-tutorial-welcome-box {
+    flex-direction: column-reverse;
+    align-items: center;
+    text-align: center;
+    padding: 1.1rem 1rem 0.85rem;
+  }
+
+  .workplace-tutorial-welcome-box__copy {
+    padding-right: 0;
+  }
+
+  .workplace-tutorial-step {
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto auto;
+  }
+
+  .workplace-tutorial-step__index {
+    grid-row: 1 / span 2;
+  }
+
+  .workplace-tutorial-step__icon {
+    grid-column: 2;
+  }
+
+  .workplace-tutorial-step__text {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .workplace-tutorial-actions {
+    justify-content: stretch;
+  }
+
+  .workplace-tutorial-btn {
+    flex: 1 1 auto;
+  }
+}

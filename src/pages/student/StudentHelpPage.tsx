@@ -8,8 +8,12 @@ import {
   type StudentHelpFaq,
 } from '@/data/studentHelpContent'
 import { HelpSupportTicketSection } from '@/components/help/HelpSupportTicketSection'
-import type { SupportTicketCategory } from '@/constants/supportTickets'
+import { HelpPolicyResources } from '@/components/help/HelpPolicyResources'
+import { HelpCategoryBar } from '@/components/help/HelpCategoryBar'
+import { SUPPORT_TICKET_SUCCESS_MESSAGE, type SupportTicketCategory } from '@/constants/supportTickets'
+import { useStudentShell } from '@/context/StudentShellContext'
 import '@/styles/student-help.css'
+import '@/styles/help-support.css'
 
 function faqMatchesSearch(faq: StudentHelpFaq, query: string): boolean {
   if (!query) return true
@@ -32,12 +36,14 @@ function FaqBadge({ badge }: { badge: StudentHelpFaq['badge'] }) {
 
 const POPULAR_LABELS: Record<(typeof STUDENT_HELP_POPULAR_SEARCHES)[number], string> = {
   'book a tutor': 'Book a Tutor',
+  'age requirements': 'Age Requirements',
+  'tutor refund': 'Tutor Refund',
   'cancel booking': 'Cancel Booking',
   'parent account': 'Parent Account',
-  'assignment help': 'Assignment Help',
 }
 
 export function StudentHelpPage() {
+  const { showToast } = useStudentShell()
   const [searchParams, setSearchParams] = useSearchParams()
   const [openFaqId, setOpenFaqId] = useState<string | null>(null)
   const heroSearchRef = useRef<HTMLInputElement>(null)
@@ -127,30 +133,12 @@ export function StudentHelpPage() {
         initialCategory={ticketCategory}
         autoOpen={autoOpenTicket}
         onAutoOpenHandled={clearTicketParam}
+        onSubmitted={() => showToast(SUPPORT_TICKET_SUCCESS_MESSAGE, 'ph:ticket-fill')}
       />
 
       <div className="help-page-body">
         <div className="help-page-main">
-      <section style={{ marginBottom: 28 }}>
-        <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Icon icon="ph:squares-four" style={{ color: '#06b6d4', fontSize: 16 }} />
-          Browse by Category
-        </h2>
-        <div className="student-help-cat-grid">
-          {STUDENT_HELP_CATEGORIES.map((category) => (
-            <button key={category.id} type="button" className="student-help-cat" onClick={() => setSearch(category.searchTerms.split(' ')[0] ?? category.id)}>
-              <div className="student-help-cat-icon" style={{ background: category.iconBg }}>
-                <Icon icon={category.icon} style={{ color: category.iconColor, fontSize: 20 }} />
-              </div>
-              <div>
-                <div className="student-help-cat-title">{category.title}</div>
-                <div className="student-help-cat-desc">{category.description}</div>
-              </div>
-              <span className="student-help-cat-count">{category.articleCount} articles</span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <HelpCategoryBar categories={STUDENT_HELP_CATEGORIES} onSelect={setSearch} />
 
         <section>
           <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -236,30 +224,7 @@ export function StudentHelpPage() {
             </div>
           </div>
 
-          <div className="glass-card" style={{ padding: 22 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Icon icon="ph:book-open-text-fill" style={{ color: '#8b5cf6', fontSize: 16 }} />
-              Resources
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <Link to="/booking-payment-terms" className="student-help-resource-link">
-                <Icon icon="ph:receipt" style={{ fontSize: 16, color: '#f59e0b' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Payment & Cancellation Terms</span>
-              </Link>
-              <Link to="/student/appointments" className="student-help-resource-link">
-                <Icon icon="ph:calendar-dots" style={{ fontSize: 16, color: '#06b6d4' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Appointments</span>
-              </Link>
-              <Link to="/student/assignments" className="student-help-resource-link">
-                <Icon icon="ph:notebook" style={{ fontSize: 16, color: '#f43f5e' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>Assignments</span>
-              </Link>
-              <Link to="/student/settings" className="student-help-resource-link">
-                <Icon icon="ph:shield-warning" style={{ fontSize: 16, color: 'var(--success-text, #059669)' }} />
-                <span style={{ fontSize: 12, color: 'var(--text-tertiary)', fontWeight: 500 }}>My Reports (Settings)</span>
-              </Link>
-            </div>
-          </div>
+          <HelpPolicyResources variant="student" linkClassName="student-help-resource-link" />
         </aside>
       </div>
     </div>

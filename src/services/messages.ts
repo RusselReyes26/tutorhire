@@ -16,7 +16,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { createMessageReceivedNotification, markMessageNotificationRead } from './notificationsFirestore'
-import { hasAppointmentBetween, getSharedAppointmentId } from './appointments'
+import { getSharedAppointmentId } from './appointments'
 import { grantMessagingEligibility, hasMessagingEligibility } from './messagingEligibility'
 import type { Conversation, Message } from '@/types/message'
 
@@ -77,28 +77,32 @@ export async function getOrCreateConversation(
 ): Promise<string> {
   const conversationId = getConversationId(currentUid, otherUid)
   const ref = doc(db, 'conversations', conversationId)
-  const snapshot = await getDoc(ref)
 
-  if (!snapshot.exists()) {
+  let exists = false
+  try {
+    const snapshot = await getDoc(ref)
+    exists = snapshot.exists()
+  } catch {
+    // Older rules denied get on missing docs; treat as not created yet.
+  }
+
+  if (!exists) {
     let eligible = await hasMessagingEligibility(currentUid, otherUid)
     if (!eligible) {
-      const hasBooking = await hasAppointmentBetween(currentUid, otherUid)
-      if (!hasBooking) {
+      const appointmentId = await getSharedAppointmentId(currentUid, otherUid)
+      if (!appointmentId) {
         throw new Error(
           'Send a booking request before messaging. Use Book a session on the tutor profile first.',
         )
       }
 
-      const appointments = await getSharedAppointmentId(currentUid, otherUid)
-      if (appointments) {
-        await grantMessagingEligibility(currentUid, otherUid, appointments)
-      }
-      eligible = true
+      await grantMessagingEligibility(currentUid, otherUid, appointmentId)
+      eligible = await hasMessagingEligibility(currentUid, otherUid)
     }
 
     if (!eligible) {
       throw new Error(
-        'Send a booking request before messaging. Use Book a session on the tutor profile first.',
+        'Messaging is not unlocked for this booking yet. Refresh the page, then try Message tutor again.',
       )
     }
 

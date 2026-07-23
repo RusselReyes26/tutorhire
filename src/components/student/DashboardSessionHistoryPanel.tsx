@@ -1,8 +1,10 @@
 import { Icon } from '@iconify/react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
 import { useStudentShell } from '@/context/StudentShellContext'
 import type { Appointment } from '@/types/appointment'
+import { tutorPublicProfilePath } from '@/utils/profilePaths'
 import { formatDuration, formatSessionWhen, getAvatarStyle, getInitials } from '@/utils/studentUi'
 
 function isPastSession(appointment: Appointment): boolean {
@@ -23,6 +25,7 @@ export function DashboardSessionHistoryPanel() {
       .map((appt) => ({
         id: appt.id,
         subject: appt.subject,
+        tutorId: appt.tutorId,
         tutorName: appt.tutorName,
         when: formatSessionWhen(appt.scheduledAt),
         duration: formatDuration(appt.durationMinutes),
@@ -79,7 +82,11 @@ export function DashboardSessionHistoryPanel() {
                     </span>
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-                    with {session.tutorName} · {session.when} · {session.duration}
+                    with{' '}
+                    <ProfileNameLink to={tutorPublicProfilePath(session.tutorId)}>
+                      {session.tutorName}
+                    </ProfileNameLink>{' '}
+                    · {session.when} · {session.duration}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
                     {session.outcome}

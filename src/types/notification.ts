@@ -9,6 +9,7 @@ export type NotificationType =
   | 'assignment_submitted'
   | 'assignment_graded'
   | 'message_received'
+  | 'session_request'
   | 'report_resolved'
   | 'system'
 

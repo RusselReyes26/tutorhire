@@ -22,6 +22,7 @@ export interface TutorStudentSummary {
   grade: string
   parentName: string | null
   location: string
+  phone: string
   joinedAt: string
   subjects: string[]
   canShowProgress: boolean
@@ -132,6 +133,7 @@ export function buildTutorStudentSummaries(input: {
       displayName: string
       grade: string
       location: string
+      phone: string
       canShowProfile: boolean
       canShowProgress: boolean
     }
@@ -199,6 +201,7 @@ export function buildTutorStudentSummaries(input: {
         grade: canShowProfile ? (profile?.grade ?? '') : '',
         parentName,
         location: canShowProfile ? (profile?.location ?? '') : '',
+        phone: canShowProfile ? (profile?.phone ?? '') : '',
         joinedAt,
         subjects: uniqueSubjects(studentAppointments),
         canShowProgress,

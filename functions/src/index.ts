@@ -4,6 +4,7 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { onCall, HttpsError } from 'firebase-functions/v2/https'
 import { logger } from 'firebase-functions'
 import { deleteUserFirestoreData } from './deleteUserData'
+import { resetPlatformData } from './resetPlatformData'
 import {
   runExpireUnpaidAppointments,
   runPaymentReminders,
@@ -92,4 +93,35 @@ export const adminDeleteUser = onCall({ region: 'asia-southeast1' }, async (requ
   }
 
   return { success: true }
+})
+
+export const adminResetPlatformData = onCall({ region: 'asia-southeast1' }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'You must be signed in.')
+  }
+
+  const confirm = request.data?.confirm === true
+  if (!confirm) {
+    throw new HttpsError('invalid-argument', 'Pass { confirm: true } to run a full platform reset.')
+  }
+
+  const db = getFirestore()
+  const callerSnap = await db.doc(`users/${request.auth.uid}`).get()
+  if (!callerSnap.exists || callerSnap.data()?.role !== 'admin') {
+    throw new HttpsError('permission-denied', 'Admin access required.')
+  }
+
+  const wipeCloudinary = request.data?.wipeCloudinary !== false
+
+  logger.warn('Admin platform reset started', { adminUid: request.auth.uid, wipeCloudinary })
+
+  const result = await resetPlatformData({
+    wipeCloudinary,
+    cloudinaryPrefix: 'tutorhire/',
+    wipeFirebaseStorage: true,
+  })
+
+  logger.warn('Admin platform reset completed', result)
+
+  return result
 })

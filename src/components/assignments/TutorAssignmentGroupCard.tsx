@@ -13,6 +13,8 @@ import {
 } from '@/utils/tutorAssignmentDisplay'
 import { formatAssignmentDueDate, getSubjectColor } from '@/utils/assignmentDisplay'
 import { getAvatarStyle, getInitials } from '@/utils/studentUi'
+import { tutorStudentWorkspacePath } from '@/utils/profilePaths'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
 
 interface TutorAssignmentGroupCardProps {
   group: AssignmentGroup
@@ -80,7 +82,9 @@ export function TutorAssignmentGroupCard({ group, detailPathFor }: TutorAssignme
                   >
                     {getInitials(item.studentName)}
                   </span>
-                  {item.studentName.split(' ')[0]}
+                  <ProfileNameLink to={tutorStudentWorkspacePath(item.studentId)}>
+                    {item.studentName.split(' ')[0]}
+                  </ProfileNameLink>
                 </span>
               )
             })}

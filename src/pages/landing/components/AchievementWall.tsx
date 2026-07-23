@@ -1,15 +1,14 @@
-import { ACHIEVEMENTS } from '../landingData'
-import { useCountUp } from '../hooks/useCountUp'
+import { VALUE_HIGHLIGHTS } from '../landingData'
 
-function AchievementCard({ value, suffix, label, icon }: (typeof ACHIEVEMENTS)[number]) {
-  const { ref, formatted } = useCountUp({ end: value, suffix, duration: 2200 })
-
+function HighlightCard({ title, desc, icon }: (typeof VALUE_HIGHLIGHTS)[number]) {
   return (
-    <div className="landing-achievement landing-glass landing-glass--hover" ref={ref}>
-      <span className="landing-achievement__badge" aria-hidden="true">🏅</span>
+    <div className="landing-achievement landing-glass landing-glass--hover">
+      <span className="landing-achievement__badge" aria-hidden="true">
+        <i className="fa-solid fa-medal" />
+      </span>
       <i className={`fa-solid ${icon}`} style={{ fontSize: '1.5rem', color: '#fbbf24', marginBottom: '0.75rem' }} aria-hidden="true" />
-      <p className="landing-achievement__value">{formatted}</p>
-      <p className="landing-achievement__label">{label}</p>
+      <p className="landing-achievement__value" style={{ fontSize: '1.25rem' }}>{title}</p>
+      <p className="landing-achievement__label">{desc}</p>
     </div>
   )
 }
@@ -19,18 +18,18 @@ export function AchievementWall() {
     <section className="landing-section" data-aos="fade-up" aria-labelledby="achievements-heading">
       <p className="landing-section__label">
         <i className="fa-solid fa-trophy" aria-hidden="true" />
-        Success Stories
+        Core Capabilities
       </p>
       <h2 id="achievements-heading" className="landing-section__title landing-display">
-        Achievement Wall
+        Everything in One Place
       </h2>
       <p className="landing-section__subtitle">
-        Real results from real learners — grades improved, goals reached, futures unlocked.
+        Verification, bookings, assignments, messaging, and admin tools — designed for a real tutoring workflow.
       </p>
 
       <div className="landing-achievements__grid">
-        {ACHIEVEMENTS.map((item) => (
-          <AchievementCard key={item.label} {...item} />
+        {VALUE_HIGHLIGHTS.map((item) => (
+          <HighlightCard key={item.title} {...item} />
         ))}
       </div>
     </section>

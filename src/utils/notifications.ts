@@ -2,7 +2,7 @@ import type { UserRole } from '@/types'
 import type { Appointment } from '@/types/appointment'
 import type { Assignment } from '@/types/assignment'
 import type { AppNotification } from '@/types/notification'
-import type { StudentNotificationPreferences } from '@/types/student'
+import type { NotificationPreferences } from '@/types/notificationPreferences'
 import {
   expireUnpaidAppointmentsForTutor,
   expireUnpaidAppointmentsForUser,
@@ -14,8 +14,11 @@ import {
 } from '@/services/appointments'
 import { getAssignmentsForStudents, getStudentAssignments, getTutorAssignments } from '@/services/assignments'
 import { getPendingApplications } from '@/services/admin'
+import { countPendingParentVerifications } from '@/services/parentVerification'
 import { getLinkedStudents } from '@/services/parents'
 import { getStudentProfile } from '@/services/students'
+import { getTutorProfile } from '@/services/tutors'
+import { getUserProfile } from '@/services/users'
 import {
   getUnreadMessageSummaries,
   listConversationsForUser,
@@ -28,6 +31,7 @@ import {
 } from '@/services/notificationsFirestore'
 import { listPendingCredentialReviews } from '@/services/tutorCredentials'
 import { listPendingProfilePhotoReviews } from '@/services/tutorProfilePhotos'
+import { listRatingsByRater } from '@/services/ratings'
 import { buildDerivedNotifications } from '@/utils/notificationBuilders'
 
 export const NOTIFICATIONS_UPDATED_EVENT = 'tutorhire:notifications-updated'
@@ -131,8 +135,9 @@ export async function syncUserNotifications(
     }
 
     if (role === 'admin') {
-      const [pendingApps, credentialQueue, photoQueue] = await Promise.all([
+      const [pendingApps, pendingParents, credentialQueue, photoQueue] = await Promise.all([
         getPendingApplications(),
+        countPendingParentVerifications(),
         listPendingCredentialReviews(),
         listPendingProfilePhotoReviews(),
       ])
@@ -142,7 +147,7 @@ export async function syncUserNotifications(
         assignments: [],
         appointmentsPath,
         assignmentsPath,
-        adminVerificationCount: pendingApps.length,
+        adminVerificationCount: pendingApps.length + pendingParents,
         adminCredentialCount: credentialQueue.length,
         adminPhotoCount: photoQueue.length,
       })
@@ -153,10 +158,13 @@ export async function syncUserNotifications(
     let appointments: Appointment[] = []
     let assignments: Assignment[] = []
     let unreadMessages: Awaited<ReturnType<typeof getUnreadMessageSummaries>> = []
-    let notificationPrefs: StudentNotificationPreferences | undefined
+    let notificationPrefs: NotificationPreferences | undefined
+    let ratedAppointmentIds: string[] = []
 
     if (role === 'tutor') {
       const conversations = await listConversationsForUser(userId)
+      const tutorProfile = await getTutorProfile(userId)
+      notificationPrefs = tutorProfile?.notificationPreferences
       ;[appointments, assignments, unreadMessages] = await Promise.all([
         getTutorAppointments(userId),
         getTutorAssignments(userId),
@@ -165,11 +173,15 @@ export async function syncUserNotifications(
     } else if (role === 'parent') {
       const linked = await getLinkedStudents(userId)
       const conversations = await listConversationsForUser(userId)
+      const parentProfile = await getUserProfile(userId)
+      notificationPrefs = parentProfile?.notificationPreferences
       ;[appointments, assignments, unreadMessages] = await Promise.all([
         getParentAppointments(userId),
         getAssignmentsForStudents(linked.map((s) => s.uid)),
         getUnreadMessageSummaries(userId, conversations),
       ])
+      const given = await listRatingsByRater(userId).catch(() => [])
+      ratedAppointmentIds = given.map((r) => r.appointmentId)
     } else if (role === 'student') {
       const conversations = await listConversationsForUser(userId)
       const studentProfile = await getStudentProfile(userId)
@@ -179,6 +191,8 @@ export async function syncUserNotifications(
         getStudentAssignments(userId),
         getUnreadMessageSummaries(userId, conversations),
       ])
+      const given = await listRatingsByRater(userId).catch(() => [])
+      ratedAppointmentIds = given.map((r) => r.appointmentId)
     }
 
     const synced = await syncDerivedNotifications(userId, {
@@ -189,6 +203,7 @@ export async function syncUserNotifications(
       assignmentsPath,
       unreadMessages,
       notificationPrefs,
+      ratedAppointmentIds,
     })
     emitUpdated()
     return synced

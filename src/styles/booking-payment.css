@@ -1,0 +1,935 @@
+/* Session payment flow — student/parent booking payment */
+
+.booking-pay {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  isolation: isolate;
+  box-sizing: border-box;
+}
+
+.booking-pay *,
+.booking-pay *::before,
+.booking-pay *::after {
+  box-sizing: border-box;
+}
+
+.booking-pay-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  margin-bottom: 20px;
+}
+
+.booking-pay-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 64px;
+}
+
+.booking-pay-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 2px solid var(--border-medium, rgba(255, 255, 255, 0.1));
+  color: var(--text-ghost, #52525b);
+}
+
+.booking-pay-step-num.active {
+  border-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.15);
+  color: #06b6d4;
+}
+
+.booking-pay-step-num.done {
+  border-color: var(--success-text, #10b981);
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--success-text, #10b981);
+}
+
+.booking-pay-step-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-ghost, #52525b);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.booking-pay-step-label.active {
+  color: var(--text-primary);
+}
+
+.booking-pay-step-label.done {
+  color: var(--success-text, #10b981);
+}
+
+.booking-pay-step-line {
+  width: 40px;
+  height: 2px;
+  background: var(--border-medium, rgba(255, 255, 255, 0.1));
+  border-radius: 1px;
+  flex-shrink: 0;
+  margin-top: 13px;
+}
+
+.booking-pay-step-line.done {
+  background: var(--success-text, #10b981);
+}
+
+.booking-pay-steps.is-compact {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  margin-bottom: 0;
+  gap: 0;
+  width: 100%;
+  align-items: center;
+}
+
+.booking-pay-steps.is-compact .booking-pay-step {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.booking-pay-steps.is-compact .booking-pay-step-num {
+  width: 22px;
+  height: 22px;
+  font-size: 10px;
+  border-width: 1.5px;
+}
+
+.booking-pay-steps.is-compact .booking-pay-step-label {
+  font-size: 11px;
+  text-align: left;
+}
+
+.booking-pay-steps.is-compact .booking-pay-step-line {
+  width: 18px;
+  margin: 0 4px;
+}
+
+.booking-pay-deadline {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.booking-pay-deadline-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--danger-text, #f43f5e);
+}
+
+.booking-pay-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--danger-bg, rgba(244, 63, 94, 0.08));
+  border: 1px solid var(--danger-border, rgba(244, 63, 94, 0.2));
+}
+
+.booking-pay-timer.urgent {
+  animation: booking-pay-pulse 2s ease-in-out infinite;
+}
+
+@keyframes booking-pay-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(244, 63, 94, 0);
+  }
+}
+
+.booking-pay-timer-digits {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--danger-text, #f43f5e);
+  letter-spacing: 0.04em;
+}
+
+.booking-pay-timer-suffix {
+  font-size: 11px;
+  color: var(--danger-text, #f43f5e);
+  opacity: 0.7;
+}
+
+/* Default: single column (safe, no overlap) */
+.booking-pay-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.booking-pay-main,
+.booking-pay-sidebar {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: none;
+  position: static;
+  float: none;
+  clear: both;
+}
+
+.booking-pay-card {
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--border-default, #e2e8f0);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin: 0 0 14px;
+  box-shadow: var(--card-shadow, none);
+  width: 100%;
+  max-width: 100%;
+  position: relative;
+  float: none;
+}
+
+.booking-pay-main > .booking-pay-card:last-child,
+.booking-pay-sidebar > .booking-pay-card:last-of-type {
+  margin-bottom: 14px;
+}
+
+.booking-pay-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+
+.booking-pay-card-desc {
+  font-size: 12px;
+  color: var(--text-faint, var(--text-muted));
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.booking-pay-method-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.booking-pay-method {
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--bg-input, #f8fafc);
+  position: relative;
+  font-family: inherit;
+  text-align: left;
+  width: 100%;
+}
+
+.booking-pay-method:hover {
+  border-color: var(--border-hover, #94a3b8);
+  background: var(--bg-hover, #f1f5f9);
+}
+
+.booking-pay-method.selected {
+  border-color: rgba(6, 182, 212, 0.45);
+  background: var(--bg-active, rgba(6, 182, 212, 0.08));
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.08);
+}
+
+.booking-pay-method-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--border-medium, #cbd5e1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.booking-pay-method.selected .booking-pay-method-check {
+  background: #06b6d4;
+  border-color: #06b6d4;
+  color: #fff;
+}
+
+.booking-pay-method-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.booking-pay-method-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.booking-pay-method-hint {
+  font-size: 11px;
+  color: var(--text-faint, var(--text-muted));
+  margin-top: 2px;
+}
+
+.booking-pay-input {
+  width: 100%;
+  height: 46px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 11px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  background: var(--bg-input, #f8fafc);
+  outline: none;
+}
+
+.booking-pay-input:focus {
+  border-color: rgba(6, 182, 212, 0.4);
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.08);
+}
+
+.booking-pay-input::placeholder {
+  color: var(--text-ghost, #94a3b8);
+}
+
+.booking-pay-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--text-faint, var(--text-muted));
+  margin-top: 6px;
+}
+
+.booking-pay-upload {
+  border: 2px dashed var(--border-medium, #cbd5e1);
+  border-radius: 14px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: var(--bg-input, #f8fafc);
+}
+
+.booking-pay-upload:hover {
+  border-color: rgba(6, 182, 212, 0.35);
+  background: rgba(6, 182, 212, 0.04);
+}
+
+.booking-pay-upload.has-file {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: var(--success-bg, rgba(16, 185, 129, 0.08));
+  border-style: solid;
+}
+
+.booking-pay-upload.drag-over {
+  border-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.06);
+}
+
+.booking-pay-upload-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  margin-top: 10px;
+}
+
+.booking-pay-upload-meta {
+  font-size: 11px;
+  color: var(--text-faint, var(--text-muted));
+  margin-top: 3px;
+}
+
+.booking-pay-submit {
+  width: 100%;
+  justify-content: center;
+  padding: 14px;
+  font-size: 14px;
+  background: var(--success-text, #10b981);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 2px;
+}
+
+.booking-pay-submit:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px rgba(16, 185, 129, 0.35);
+}
+
+.booking-pay-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.booking-pay-amount-card {
+  text-align: center;
+  overflow: hidden;
+}
+
+.booking-pay-amount-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #06b6d4, #8b5cf6);
+}
+
+.booking-pay-amount-label {
+  font-size: 11px;
+  color: var(--text-faint, var(--text-muted));
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+
+.booking-pay-amount {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.booking-pay-amount-currency {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.booking-pay-amount-note {
+  font-size: 12px;
+  color: var(--text-faint, var(--text-muted));
+  margin-top: 8px;
+  line-height: 1.45;
+}
+
+.booking-pay-recipient-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle, #f1f5f9);
+}
+
+.booking-pay-recipient-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.booking-pay-recipient-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.booking-pay-recipient-role {
+  font-size: 12px;
+  color: var(--text-faint, var(--text-muted));
+  margin-top: 2px;
+}
+
+.booking-pay-recipient-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+}
+
+.booking-pay-recipient-label {
+  font-size: 11px;
+  color: var(--text-faint, var(--text-muted));
+  width: 72px;
+  flex-shrink: 0;
+}
+
+.booking-pay-recipient-value {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.booking-pay-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-light, #e2e8f0);
+  background: transparent;
+  color: var(--text-faint, var(--text-muted));
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.booking-pay-copy:hover {
+  color: var(--text-tertiary);
+  border-color: var(--border-hover, #94a3b8);
+  background: var(--bg-hover, #f8fafc);
+}
+
+.booking-pay-copy.copied {
+  color: var(--success-text, #10b981);
+  border-color: var(--success-border, rgba(16, 185, 129, 0.2));
+}
+
+.booking-pay-box {
+  border-radius: 11px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0 0 10px;
+}
+
+.booking-pay-box:last-of-type {
+  margin-bottom: 0;
+}
+
+.booking-pay-box.warn {
+  background: var(--warning-bg, rgba(245, 158, 11, 0.08));
+  border: 1px solid var(--warning-border, rgba(245, 158, 11, 0.2));
+}
+
+.booking-pay-box.info {
+  background: var(--info-bg, rgba(6, 182, 212, 0.08));
+  border: 1px solid var(--info-border, rgba(6, 182, 212, 0.2));
+}
+
+.booking-pay-box-text {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.6;
+  margin: 0;
+}
+
+.booking-pay-box-text strong {
+  color: var(--text-secondary);
+}
+
+.booking-pay-terms-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--info-text, #06b6d4);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.booking-pay-terms-link:hover {
+  text-decoration: underline;
+}
+
+.booking-pay-banner {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.booking-pay-banner.submitted {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+.booking-pay-banner.refunded {
+  border: 1px solid var(--success-border, rgba(16, 185, 129, 0.2));
+  background: var(--success-bg, rgba(16, 185, 129, 0.08));
+  color: var(--success-text, #10b981);
+}
+
+.booking-pay-banner.expired {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+
+/* Shared payment status strip (all workplaces) */
+.appt-pay-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.28));
+  background: var(--bg-hover, rgba(248, 250, 252, 0.92));
+}
+
+.appt-pay-status-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.appt-pay-status-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(100, 116, 139, 0.1);
+  color: #64748b;
+}
+
+.appt-pay-status-copy {
+  min-width: 0;
+}
+
+.appt-pay-status-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary, #0f172a);
+  line-height: 1.25;
+}
+
+.appt-pay-status-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-faint, #94a3b8);
+  line-height: 1.35;
+}
+
+.appt-pay-status-ref {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary, #64748b);
+}
+
+.appt-pay-status-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(6, 182, 212, 0.28);
+  background: rgba(6, 182, 212, 0.08);
+  color: #0891b2;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.appt-pay-status-proof:hover {
+  background: rgba(6, 182, 212, 0.14);
+  border-color: rgba(6, 182, 212, 0.45);
+  color: #0e7490;
+}
+
+.appt-pay-status--success {
+  border-color: rgba(16, 185, 129, 0.28);
+  background: rgba(16, 185, 129, 0.07);
+}
+
+.appt-pay-status--success .appt-pay-status-icon {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.appt-pay-status--success .appt-pay-status-title {
+  color: #047857;
+}
+
+.appt-pay-status--info {
+  border-color: rgba(6, 182, 212, 0.28);
+  background: rgba(6, 182, 212, 0.06);
+}
+
+.appt-pay-status--info .appt-pay-status-icon {
+  background: rgba(6, 182, 212, 0.14);
+  color: #0891b2;
+}
+
+.appt-pay-status--info .appt-pay-status-title {
+  color: #0e7490;
+}
+
+.appt-pay-status--warning {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(255, 251, 235, 0.95);
+}
+
+.appt-pay-status--warning .appt-pay-status-icon {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+.appt-pay-status--warning .appt-pay-status-title {
+  color: #92400e;
+}
+
+.appt-pay-status--danger {
+  border-color: rgba(244, 63, 94, 0.28);
+  background: rgba(244, 63, 94, 0.06);
+}
+
+.appt-pay-status--danger .appt-pay-status-icon {
+  background: rgba(244, 63, 94, 0.12);
+  color: #e11d48;
+}
+
+.appt-pay-status--neutral {
+  border-color: var(--border-subtle, rgba(148, 163, 184, 0.28));
+  background: var(--bg-hover, rgba(248, 250, 252, 0.92));
+}
+
+.student-shell .appt-card-payment .appt-pay-status,
+.parent-shell .appt-card-payment .appt-pay-status {
+  margin: 0;
+  width: 100%;
+}
+
+.student-shell .appt-card-payment + .appt-policy-bar,
+.parent-shell .appt-card-payment + .appt-policy-bar {
+  padding-top: 12px;
+}
+
+.tutor-shell .tutor-appt-details .appt-pay-status {
+  margin: 0;
+  width: 100%;
+}
+
+.tutor-shell .tutor-appt-policy-below {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  margin: 0;
+  padding: 12px 0 2px;
+  box-sizing: border-box;
+}
+
+.tutor-shell .tutor-appt-details .appt-pay-status + .tutor-appt-policy-below,
+.tutor-shell .tutor-appt-details .tutor-appt-card-refund + .tutor-appt-policy-below {
+  padding-top: 12px;
+}
+
+.tutor-shell .tutor-appt-detail-cell .tutor-appt-policy-below {
+  padding: 12px 0 0;
+}
+
+.booking-pay-error {
+  font-size: 13px;
+  color: var(--danger-text, #f43f5e);
+  margin: 0 0 12px;
+}
+
+.booking-pay-success {
+  font-size: 13px;
+  color: var(--success-text, #10b981);
+  margin: 0 0 12px;
+}
+
+/*
+  Modal: two columns via flex row.
+  Explicit flex sizes — never width:100% on both columns in a row.
+*/
+.booking-pay--modal .booking-pay-layout {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.booking-pay--modal .booking-pay-main {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.booking-pay--modal .booking-pay-sidebar {
+  flex: 0 0 340px;
+  width: 340px;
+  max-width: 340px;
+  min-width: 280px;
+}
+
+@media (max-width: 860px) {
+  .booking-pay--modal .booking-pay-layout {
+    flex-direction: column;
+  }
+
+  .booking-pay--modal .booking-pay-main,
+  .booking-pay--modal .booking-pay-sidebar {
+    flex: none;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .booking-pay--modal .booking-pay-sidebar {
+    order: -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .booking-pay-method-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-pay-amount {
+    font-size: 32px;
+  }
+}
+
+/* Modal shell */
+.booking-payment-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(4px);
+}
+
+/* Reset shell layout styles when reused only for theme tokens on the portal */
+.booking-payment-modal-backdrop.student-shell,
+.booking-payment-modal-backdrop.parent-shell,
+.booking-payment-modal-backdrop.tutor-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  background: rgba(15, 23, 42, 0.55) !important;
+  z-index: 200 !important;
+}
+
+.booking-payment-modal-box {
+  width: min(1040px, 100%);
+  max-height: min(92vh, 880px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--bg-body, #f1f5f9);
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 16px;
+  padding: 20px 22px 24px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+}
+
+.booking-payment-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.booking-payment-modal-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+  margin: 0;
+}
+
+.booking-payment-modal-close {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+}
+
+.booking-payment-modal-close:hover {
+  background: var(--bg-hover, rgba(15, 23, 42, 0.06));
+  color: var(--text-secondary, #334155);
+}

@@ -5,31 +5,30 @@ import type {
   StudentProfile,
   UpdateStudentProfileInput,
 } from '@/types/student'
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  mapNotificationPreferences,
+} from '@/types/notificationPreferences'
 import { auth } from './firebase'
 import { db } from './firebase'
 import { updateUserDisplayName } from './users'
-import { computeRequiresParentGuardian } from '@/utils/studentSafety'
+import {
+  computeRequiresParentGuardian,
+  computeRequiresTeenParentConsent,
+  normalizeStudentBirthdate,
+} from '@/utils/studentSafety'
+import { formatRosarioAddress, resolveRosarioAddressParts } from '@/utils/rosarioAddress'
 
 function birthYearFromBirthdate(birthdate: string): number | null {
-  const trimmed = birthdate.trim()
-  if (!trimmed) return null
-  const year = Number(trimmed.slice(0, 4))
+  const normalized = normalizeStudentBirthdate(birthdate)
+  if (!normalized) return null
+  const year = Number(normalized.slice(0, 4))
   return Number.isFinite(year) && year > 1900 ? year : null
 }
 
 const COLLECTION = 'students'
 
-export const DEFAULT_NOTIFICATION_PREFERENCES: StudentNotificationPreferences = {
-  emailBooking: true,
-  emailMessage: true,
-  emailAssignment: true,
-  emailMarketing: false,
-  pushBooking: true,
-  pushMessage: true,
-  pushAssignment: false,
-  pushMarketing: false,
-  pushReminder: true,
-}
+export { DEFAULT_NOTIFICATION_PREFERENCES }
 
 function profileStorageKey(uid: string): string {
   return `tutorhire-student-profile-${uid}`
@@ -54,58 +53,32 @@ function toIsoString(value: unknown): string {
   return new Date().toISOString()
 }
 
-function mapNotificationPreferences(
+function mapStudentNotificationPreferences(
   data: Record<string, unknown> | undefined,
 ): StudentNotificationPreferences {
   const prefs = (data?.notificationPreferences as Record<string, unknown> | undefined) ?? data
-  return {
-    emailBooking:
-      typeof prefs?.emailBooking === 'boolean'
-        ? prefs.emailBooking
-        : DEFAULT_NOTIFICATION_PREFERENCES.emailBooking,
-    emailMessage:
-      typeof prefs?.emailMessage === 'boolean'
-        ? prefs.emailMessage
-        : DEFAULT_NOTIFICATION_PREFERENCES.emailMessage,
-    emailAssignment:
-      typeof prefs?.emailAssignment === 'boolean'
-        ? prefs.emailAssignment
-        : DEFAULT_NOTIFICATION_PREFERENCES.emailAssignment,
-    emailMarketing:
-      typeof prefs?.emailMarketing === 'boolean'
-        ? prefs.emailMarketing
-        : DEFAULT_NOTIFICATION_PREFERENCES.emailMarketing,
-    pushBooking:
-      typeof prefs?.pushBooking === 'boolean'
-        ? prefs.pushBooking
-        : DEFAULT_NOTIFICATION_PREFERENCES.pushBooking,
-    pushMessage:
-      typeof prefs?.pushMessage === 'boolean'
-        ? prefs.pushMessage
-        : DEFAULT_NOTIFICATION_PREFERENCES.pushMessage,
-    pushAssignment:
-      typeof prefs?.pushAssignment === 'boolean'
-        ? prefs.pushAssignment
-        : DEFAULT_NOTIFICATION_PREFERENCES.pushAssignment,
-    pushMarketing:
-      typeof prefs?.pushMarketing === 'boolean'
-        ? prefs.pushMarketing
-        : DEFAULT_NOTIFICATION_PREFERENCES.pushMarketing,
-    pushReminder:
-      typeof prefs?.pushReminder === 'boolean'
-        ? prefs.pushReminder
-        : DEFAULT_NOTIFICATION_PREFERENCES.pushReminder,
-  }
+  return mapNotificationPreferences(prefs)
 }
 
 function mapStudentProfile(id: string, data: Record<string, unknown>): StudentProfile {
+  const resolved = resolveRosarioAddressParts({
+    barangay: data.barangay as string | undefined,
+    addressLine: data.addressLine as string | undefined,
+    address: data.address as string | undefined,
+  })
+  const barangay = resolved.barangay
+  const addressLine = resolved.addressLine
+  const address = formatRosarioAddress(barangay, addressLine) || ((data.address as string) ?? '')
+
   return {
     uid: id,
     email: (data.email as string) ?? '',
     firstName: (data.firstName as string) ?? 'Student',
     lastName: (data.lastName as string) ?? '',
-    phone: (data.phone as string) ?? '',
-    address: (data.address as string) ?? '',
+    phone: typeof data.phone === 'string' ? data.phone.replace(/\D/g, '') : '',
+    address,
+    barangay,
+    addressLine,
     grade: (data.grade as string) ?? 'Grade 10',
     school: (data.school as string) ?? '',
     gender: (data.gender as string) ?? 'Prefer not to say',
@@ -114,11 +87,16 @@ function mapStudentProfile(id: string, data: Record<string, unknown>): StudentPr
     bio: (data.bio as string) ?? '',
     avatarUrl: (data.avatarUrl as string | null) ?? null,
     location: (data.location as string) ?? 'Rosario, Batangas',
-    notificationPreferences: mapNotificationPreferences(data),
+    notificationPreferences: mapStudentNotificationPreferences(data),
     requiresParentGuardian:
       typeof data.requiresParentGuardian === 'boolean'
         ? data.requiresParentGuardian
         : computeRequiresParentGuardian((data.birthdate as string) ?? ''),
+    requiresTeenParentConsent:
+      typeof data.requiresTeenParentConsent === 'boolean'
+        ? data.requiresTeenParentConsent
+        : computeRequiresTeenParentConsent((data.birthdate as string) ?? ''),
+    parentConsentAcceptedAt: (data.parentConsentAcceptedAt as string | null) ?? null,
     createdAt: toIsoString(data.createdAt),
     updatedAt: toIsoString(data.updatedAt),
   }
@@ -134,16 +112,20 @@ function defaultStudentProfile(uid: string, email: string, displayName: string):
     lastName,
     phone: '',
     address: '',
+    barangay: '',
+    addressLine: '',
     grade: 'Grade 10',
     school: '',
     gender: 'Prefer not to say',
     birthdate: '',
     birthYear: null,
+    requiresParentGuardian: false,
+    requiresTeenParentConsent: false,
+    parentConsentAcceptedAt: null,
     bio: '',
     avatarUrl: null,
     location: 'Rosario, Batangas',
     notificationPreferences: { ...DEFAULT_NOTIFICATION_PREFERENCES },
-    requiresParentGuardian: true,
     createdAt: now,
     updatedAt: now,
   }
@@ -159,6 +141,8 @@ function readLegacyLocalProfile(uid: string): Partial<StudentProfile> | null {
       lastName: data.lastName as string | undefined,
       phone: data.phone as string | undefined,
       address: data.address as string | undefined,
+      barangay: data.barangay as string | undefined,
+      addressLine: data.addressLine as string | undefined,
       grade: data.grade as string | undefined,
       school: data.school as string | undefined,
       gender: data.gender as string | undefined,
@@ -190,6 +174,8 @@ function cacheStudentProfile(profile: StudentProfile): void {
         email: profile.email,
         phone: profile.phone,
         address: profile.address,
+        barangay: profile.barangay,
+        addressLine: profile.addressLine,
         grade: profile.grade,
         school: profile.school,
         gender: profile.gender,
@@ -206,29 +192,66 @@ function cacheStudentProfile(profile: StudentProfile): void {
   }
 }
 
-export async function saveStudentHomeAddress(studentId: string, address: string): Promise<void> {
-  const trimmed = address.trim()
-  if (!trimmed) throw new Error('Home address is required.')
+export async function saveStudentRosarioAddress(
+  studentId: string,
+  barangay: string,
+  addressLine: string,
+): Promise<void> {
+  const trimmedBarangay = barangay.trim()
+  const trimmedLine = addressLine.trim()
+  if (!trimmedBarangay || !trimmedLine) {
+    throw new Error('Barangay and street details are required.')
+  }
 
+  const address = formatRosarioAddress(trimmedBarangay, trimmedLine)
   const ref = doc(db, COLLECTION, studentId)
   const snapshot = await getDoc(ref)
 
+  const payload = {
+    barangay: trimmedBarangay,
+    addressLine: trimmedLine,
+    address,
+    updatedAt: serverTimestamp(),
+  }
+
   if (snapshot.exists()) {
-    await setDoc(
-      ref,
-      {
-        address: trimmed,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true },
-    )
+    await setDoc(ref, payload, { merge: true })
     return
   }
 
-  await setDoc(ref, {
-    address: trimmed,
-    updatedAt: serverTimestamp(),
-  })
+  await setDoc(ref, payload)
+}
+
+/** @deprecated Use saveStudentRosarioAddress */
+export async function saveStudentHomeAddress(studentId: string, address: string): Promise<void> {
+  const resolved = resolveRosarioAddressParts({ address })
+  await saveStudentRosarioAddress(studentId, resolved.barangay, resolved.addressLine || address)
+}
+
+export async function syncStudentGuardianFields(studentId: string): Promise<void> {
+  const ref = doc(db, COLLECTION, studentId)
+  const snapshot = await getDoc(ref)
+  if (!snapshot.exists()) return
+
+  const data = snapshot.data()
+  const rawBirthdate = String(data.birthdate ?? '').trim()
+  const birthdate = normalizeStudentBirthdate(rawBirthdate) || rawBirthdate
+  const birthYear = birthYearFromBirthdate(birthdate)
+  const requiresParentGuardian = computeRequiresParentGuardian(birthdate)
+  const requiresTeenParentConsent = computeRequiresTeenParentConsent(birthdate)
+
+  // Always rewrite guardian flags before booking so rules never see stale minor flags.
+  // Birthdate itself is permanent after signup/eligibility — never rewrite it here.
+  await setDoc(
+    ref,
+    {
+      birthYear: birthYear ?? null,
+      requiresParentGuardian,
+      requiresTeenParentConsent,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
 }
 
 export async function getStudentProfile(uid: string): Promise<StudentProfile | null> {
@@ -243,6 +266,10 @@ export async function ensureStudentProfile(
   uid: string,
   email: string,
   displayName: string,
+  registration?: {
+    birthdate: string
+    parentConsentAcceptedAt?: string | null
+  },
 ): Promise<StudentProfile> {
   const ref = doc(db, COLLECTION, uid)
   const snapshot = await getDoc(ref)
@@ -255,9 +282,15 @@ export async function ensureStudentProfile(
 
   const legacyProfile = readLegacyLocalProfile(uid)
   const legacyNotif = readLegacyLocalNotif(uid)
+  const birthdate = registration?.birthdate ?? legacyProfile?.birthdate ?? ''
   const initial = {
     ...defaultStudentProfile(uid, email, displayName),
     ...legacyProfile,
+    birthdate,
+    birthYear: birthYearFromBirthdate(birthdate),
+    requiresParentGuardian: computeRequiresParentGuardian(birthdate),
+    requiresTeenParentConsent: computeRequiresTeenParentConsent(birthdate),
+    parentConsentAcceptedAt: registration?.parentConsentAcceptedAt ?? null,
     notificationPreferences: {
       ...DEFAULT_NOTIFICATION_PREFERENCES,
       ...legacyNotif,
@@ -266,13 +299,41 @@ export async function ensureStudentProfile(
 
   await setDoc(ref, {
     ...initial,
-    requiresParentGuardian: computeRequiresParentGuardian(initial.birthdate),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
 
   const created = await getStudentProfile(uid)
   return created ?? initial
+}
+
+export async function completeStudentEligibilitySetup(
+  uid: string,
+  input: {
+    birthdate: string
+    parentConsentAccepted?: boolean
+  },
+): Promise<StudentProfile> {
+  const current = await getStudentProfile(uid)
+  if (current?.birthdate?.trim()) {
+    throw new Error(
+      'Birth date is already set and cannot be changed. Contact support only if it was entered incorrectly on a new account.',
+    )
+  }
+
+  const birthdate = input.birthdate.trim()
+  const requiresTeenParentConsent = computeRequiresTeenParentConsent(birthdate)
+  if (requiresTeenParentConsent && !input.parentConsentAccepted) {
+    throw new Error('Parental permission confirmation is required for students aged 15–17.')
+  }
+
+  const parentConsentAcceptedAt =
+    requiresTeenParentConsent && input.parentConsentAccepted ? new Date().toISOString() : null
+
+  return updateStudentProfile(uid, {
+    birthdate,
+    parentConsentAcceptedAt,
+  })
 }
 
 export async function updateStudentProfile(
@@ -282,9 +343,40 @@ export async function updateStudentProfile(
   const current = await getStudentProfile(uid)
   if (!current) throw new Error('Student profile not found.')
 
+  const nextBarangay = input.barangay ?? current.barangay
+  const nextAddressLine = input.addressLine ?? current.addressLine
+  const nextAddress =
+    input.address ?? (formatRosarioAddress(nextBarangay, nextAddressLine) || current.address)
+
+  // Birth date is permanent once set (signup / eligibility). Existing values stay as-is.
+  const lockedBirthdate = Boolean(current.birthdate?.trim())
+  if (lockedBirthdate && input.birthdate !== undefined) {
+    const incoming = String(input.birthdate).trim()
+    const existing = current.birthdate.trim()
+    if (incoming && incoming !== existing) {
+      throw new Error('Birth date cannot be changed after it is set.')
+    }
+  }
+  const nextBirthdate = lockedBirthdate
+    ? current.birthdate
+    : (input.birthdate ?? current.birthdate)
+  const nextConsentAt =
+    input.parentConsentAcceptedAt !== undefined
+      ? input.parentConsentAcceptedAt
+      : current.parentConsentAcceptedAt ?? null
+
   const next: StudentProfile = {
     ...current,
     ...input,
+    phone:
+      input.phone !== undefined
+        ? String(input.phone).replace(/\D/g, '').slice(0, 15)
+        : current.phone,
+    birthdate: nextBirthdate,
+    parentConsentAcceptedAt: nextConsentAt,
+    barangay: nextBarangay,
+    addressLine: nextAddressLine,
+    address: nextAddress,
     notificationPreferences: input.notificationPreferences
       ? { ...current.notificationPreferences, ...input.notificationPreferences }
       : current.notificationPreferences,
@@ -298,16 +390,20 @@ export async function updateStudentProfile(
       lastName: next.lastName,
       phone: next.phone,
       address: next.address,
+      barangay: next.barangay,
+      addressLine: next.addressLine,
       grade: next.grade,
       school: next.school,
       gender: next.gender,
       birthdate: next.birthdate,
       birthYear: birthYearFromBirthdate(next.birthdate),
+      requiresParentGuardian: computeRequiresParentGuardian(next.birthdate),
+      requiresTeenParentConsent: computeRequiresTeenParentConsent(next.birthdate),
+      parentConsentAcceptedAt: next.parentConsentAcceptedAt,
       bio: next.bio,
       avatarUrl: next.avatarUrl,
       location: next.location,
       notificationPreferences: next.notificationPreferences,
-      requiresParentGuardian: computeRequiresParentGuardian(next.birthdate),
       updatedAt: serverTimestamp(),
     },
     { merge: true },

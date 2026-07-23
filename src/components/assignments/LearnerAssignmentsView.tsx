@@ -5,8 +5,8 @@ import { AssignmentDetailModal } from '@/components/assignments/AssignmentDetail
 import { AssignmentSubmitModal } from '@/components/assignments/AssignmentSubmitModal'
 import { AssignmentSummaryStats } from '@/components/assignments/AssignmentSummaryStats'
 import { ElevatedAssignmentCard } from '@/components/assignments/ElevatedAssignmentCard'
+import { TutorHireRobot } from '@/components/tutorial/TutorHireRobot'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { SUBJECTS } from '@/constants/tutors'
 import type { Assignment } from '@/types/assignment'
 import type { UiVariant } from '@/types/ui'
 import { shellPrefix } from '@/types/ui'
@@ -65,10 +65,8 @@ export function LearnerAssignmentsView({
   const [submitAssignment, setSubmitAssignment] = useState<Assignment | null>(null)
   const shell = shellPrefix(uiVariant)!
 
-  const subjects = useMemo(() => {
-    const fromData = getUniqueSubjects(assignments)
-    return fromData.length > 0 ? fromData : [...SUBJECTS]
-  }, [assignments])
+  // Only subjects that appear on real assignments (tutor-declared work).
+  const subjects = useMemo(() => getUniqueSubjects(assignments), [assignments])
   const tutors = useMemo(() => getUniqueTutors(assignments), [assignments])
 
   const filtered = useMemo(
@@ -93,20 +91,25 @@ export function LearnerAssignmentsView({
   return (
     <>
       <div className={`${shell}-page-header assign-page-header`}>
-        <div className="assign-page-breadcrumb">
-          <Link to={dashboardPath} className="assign-page-breadcrumb-muted">
-            Dashboard
-          </Link>
-          <Icon icon="ph:caret-right" width={10} style={{ color: 'var(--text-ghost)' }} />
-          <span className="assign-page-breadcrumb-active">Assignments</span>
-        </div>
+        <div className="assign-page-header-copy">
+          <div className="assign-page-breadcrumb">
+            <Link to={dashboardPath} className="assign-page-breadcrumb-muted">
+              Dashboard
+            </Link>
+            <Icon icon="ph:caret-right" width={10} style={{ color: 'var(--text-ghost)' }} />
+            <span className="assign-page-breadcrumb-active">Assignments</span>
+          </div>
 
-        <h1 className={`${shell}-page-title`}>Assignments</h1>
-        <p className="assign-page-subtitle">
-          {role === 'parent'
-            ? "Track your children's homework, submissions, and tutor feedback"
-            : 'Track homework, submit work, and view tutor feedback'}
-        </p>
+          <h1 className={`${shell}-page-title`}>Assignments</h1>
+          <p className="assign-page-subtitle">
+            {role === 'parent'
+              ? "Track your children's homework, submissions, and tutor feedback"
+              : 'Track homework, submit work, and view tutor feedback'}
+          </p>
+        </div>
+        <div className="assign-page-header-robot" aria-hidden>
+          <TutorHireRobot className="tutorhire-robot--assignments" />
+        </div>
       </div>
 
       {!loading && !error && <AssignmentSummaryStats assignments={assignments} />}
@@ -168,6 +171,7 @@ export function LearnerAssignmentsView({
               <option value="overdue">Overdue</option>
               <option value="pending">Pending</option>
               <option value="submitted">Submitted</option>
+              <option value="returned">Returned</option>
               <option value="graded">Graded</option>
             </select>
           </div>

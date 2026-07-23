@@ -29,6 +29,12 @@ const STATUS_CONFIG: Record<
     label: 'Graded',
     dot: '#10b981',
   },
+  returned: {
+    className: 'assign-status-badge--returned',
+    icon: 'ph:arrow-u-up-left-fill',
+    label: 'Returned',
+    dot: '#f59e0b',
+  },
 }
 
 interface AssignmentStatusBadgeProps {

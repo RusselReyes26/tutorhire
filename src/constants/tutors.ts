@@ -1,15 +1,28 @@
 export const SUBJECTS = [
+  // Core academics
   'Mathematics',
   'English',
   'Filipino',
   'Science',
+  'Reading & Literacy',
+  'Social Studies',
+  'History',
+  'Values Education',
+  'MAPEH',
+  'Technology and Livelihood Education (TLE)',
+  // Sciences (often separate in upper levels)
   'Physics',
   'Chemistry',
   'Biology',
-  'History',
+  // Senior high / ICT / STEM
   'Computer Science',
+  'Information and Communications Technology (ICT)',
+  'Computer Programming',
+  'Practical Research',
+  'Statistics',
   'Accounting',
   'Economics',
+  'Entrepreneurship',
 ] as const
 
 export const DAYS_OF_WEEK = [

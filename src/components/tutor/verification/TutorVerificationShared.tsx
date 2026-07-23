@@ -240,7 +240,9 @@ export function VerificationHelpCard({ onClick }: { onClick: () => void }) {
       </div>
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Need help with verification?</div>
-        <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 2 }}>Contact our support team for any questions</div>
+        <div style={{ fontSize: 11, color: 'var(--text-faint)', marginTop: 2 }}>
+          Submit a support ticket to our admin team
+        </div>
       </div>
       <Icon icon="ph:arrow-right" style={{ color: 'var(--text-ghost)', fontSize: 16, flexShrink: 0 }} />
     </button>

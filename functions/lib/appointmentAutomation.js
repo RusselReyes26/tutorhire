@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.runExpireUnpaidAppointments = runExpireUnpaidAppointments;
 exports.runPaymentReminders = runPaymentReminders;
 exports.runSessionReminders = runSessionReminders;
+exports.runDoorBalanceReminders = runDoorBalanceReminders;
 exports.runAppointmentAutomation = runAppointmentAutomation;
 const firestore_1 = require("firebase-admin/firestore");
 const firebase_functions_1 = require("firebase-functions");
@@ -35,6 +36,7 @@ function mapAppointment(id, data) {
         paymentDueAt: toIsoString(data.paymentDueAt) ?? undefined,
         scheduledAt: toIsoString(data.scheduledAt) ?? new Date(0).toISOString(),
         durationMinutes: Number(data.durationMinutes) || 60,
+        balanceDue: Number(data.balanceDue) || 0,
     };
 }
 function formatWhen(iso) {
@@ -62,11 +64,22 @@ async function getUserEmailAndRole(userId) {
         role: data.role ?? 'student',
     };
 }
-async function getStudentNotificationPrefs(studentId) {
-    const snap = await (0, firestore_1.getFirestore)().doc(`students/${studentId}`).get();
-    const prefs = snap.data()?.notificationPreferences ?? {};
+async function getNotificationPrefs(userId, role) {
+    const db = (0, firestore_1.getFirestore)();
+    let prefs = {};
+    if (role === 'student') {
+        const snap = await db.doc(`students/${userId}`).get();
+        prefs = snap.data()?.notificationPreferences ?? {};
+    }
+    else if (role === 'tutor') {
+        const snap = await db.doc(`tutors/${userId}`).get();
+        prefs = snap.data()?.notificationPreferences ?? {};
+    }
+    else if (role === 'parent') {
+        const snap = await db.doc(`users/${userId}`).get();
+        prefs = snap.data()?.notificationPreferences ?? {};
+    }
     return {
-        emailBooking: prefs.emailBooking !== false,
         pushBooking: prefs.pushBooking !== false,
         pushReminder: prefs.pushReminder !== false,
     };
@@ -80,9 +93,7 @@ async function notifyPayers(appointment, appointmentId, input) {
         const user = await getUserEmailAndRole(userId);
         if (!user)
             continue;
-        const prefs = user.role === 'student'
-            ? await getStudentNotificationPrefs(userId)
-            : { emailBooking: true, pushBooking: true, pushReminder: true };
+        const prefs = await getNotificationPrefs(userId, user.role);
         if (prefs.pushBooking) {
             await (0, notifications_1.createNotification)({
                 id: `${input.notificationId}_${userId}`,
@@ -93,7 +104,7 @@ async function notifyPayers(appointment, appointmentId, input) {
                 link: appointmentsPathForRole(user.role),
             });
         }
-        if (prefs.emailBooking && user.email) {
+        if (user.email) {
             await (0, email_1.sendOptionalEmail)({
                 to: user.email,
                 subject: input.emailSubject,
@@ -136,15 +147,18 @@ async function runExpireUnpaidAppointments() {
         });
         const tutor = await getUserEmailAndRole(appointment.tutorId);
         if (tutor) {
+            const prefs = await getNotificationPrefs(appointment.tutorId, 'tutor');
             const tutorBody = `${appointment.studentName}'s ${appointment.subject} request on ${when} was auto-cancelled after the ${BOOKING_PAYMENT_DUE_HOURS}-hour payment window.`;
-            await (0, notifications_1.createNotification)({
-                id: `payment_timeout_tutor_${docSnap.id}`,
-                userId: appointment.tutorId,
-                type: 'booking_cancelled',
-                title: 'Booking auto-cancelled (no payment)',
-                body: tutorBody,
-                link: appointmentsPathForRole('tutor'),
-            });
+            if (prefs.pushBooking) {
+                await (0, notifications_1.createNotification)({
+                    id: `payment_timeout_tutor_${docSnap.id}`,
+                    userId: appointment.tutorId,
+                    type: 'booking_cancelled',
+                    title: 'Booking auto-cancelled (no payment)',
+                    body: tutorBody,
+                    link: appointmentsPathForRole('tutor'),
+                });
+            }
             if (tutor.email) {
                 await (0, email_1.sendOptionalEmail)({
                     to: tutor.email,
@@ -263,9 +277,7 @@ async function runSessionReminders() {
             const user = await getUserEmailAndRole(recipient.userId);
             if (!user)
                 continue;
-            const prefs = user.role === 'student'
-                ? await getStudentNotificationPrefs(recipient.userId)
-                : { emailBooking: true, pushBooking: true, pushReminder: true };
+            const prefs = await getNotificationPrefs(recipient.userId, user.role);
             if (!prefs.pushReminder)
                 continue;
             const body = minutes <= 0
@@ -279,7 +291,7 @@ async function runSessionReminders() {
                 body,
                 link: `/session/${docSnap.id}?from=${encodeURIComponent(appointmentsPathForRole(user.role))}`,
             });
-            if (created && user.email && prefs.emailBooking) {
+            if (created && user.email) {
                 await (0, email_1.sendOptionalEmail)({
                     to: user.email,
                     subject: 'TutorHire session starting soon',
@@ -295,9 +307,54 @@ async function runSessionReminders() {
     }
     return sent;
 }
+async function runDoorBalanceReminders() {
+    const db = (0, firestore_1.getFirestore)();
+    const snapshot = await db
+        .collection('appointments')
+        .where('paymentStatus', '==', 'balance_due')
+        .where('mode', '==', 'home')
+        .get();
+    const DOOR_BALANCE_REMINDER_AFTER_MS = 60 * 60 * 1000;
+    let sent = 0;
+    const now = Date.now();
+    for (const docSnap of snapshot.docs) {
+        const appointment = mapAppointment(docSnap.id, docSnap.data());
+        if (appointment.status !== 'confirmed' && appointment.status !== 'completed')
+            continue;
+        const balanceDue = appointment.balanceDue ?? 0;
+        if (balanceDue <= 0)
+            continue;
+        const durationMinutes = appointment.durationMinutes || 60;
+        const endMs = new Date(appointment.scheduledAt).getTime() + durationMinutes * 60 * 1000;
+        if (now < endMs + DOOR_BALANCE_REMINDER_AFTER_MS)
+            continue;
+        const notificationId = `appt_balance_due_1h_${docSnap.id}`;
+        if (await (0, notifications_1.notificationExists)(notificationId))
+            continue;
+        const prefs = await getNotificationPrefs(appointment.tutorId, 'tutor');
+        if (!prefs.pushBooking)
+            continue;
+        const when = formatWhen(appointment.scheduledAt);
+        const created = await (0, notifications_1.createNotification)({
+            id: notificationId,
+            userId: appointment.tutorId,
+            type: 'payment_reminder',
+            title: 'Confirm door balance',
+            body: `Did you collect ₱${balanceDue.toLocaleString('en-PH')} from ${appointment.studentName} for ${appointment.subject} (${when})? Mark Balance received on Appointments.`,
+            link: '/tutor/appointments',
+        });
+        if (created)
+            sent += 1;
+    }
+    if (sent > 0) {
+        firebase_functions_1.logger.info(`Sent ${sent} door-balance reminder(s)`);
+    }
+    return sent;
+}
 async function runAppointmentAutomation() {
     await runExpireUnpaidAppointments();
     await runPaymentReminders();
     await runSessionReminders();
+    await runDoorBalanceReminders();
 }
 //# sourceMappingURL=appointmentAutomation.js.map

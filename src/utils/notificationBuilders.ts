@@ -1,11 +1,12 @@
 import type { Appointment } from '@/types/appointment'
 import type { Assignment } from '@/types/assignment'
 import type { AppNotification } from '@/types/notification'
-import type { StudentNotificationPreferences } from '@/types/student'
+import type { NotificationPreferences } from '@/types/notificationPreferences'
 import type { UserRole } from '@/types'
+import { isDoorBalanceNotificationDue } from '@/utils/bookingPayment'
 import { isSessionReminderDue, supportsVideoSession } from '@/utils/sessionVideo'
 
-const DERIVED_PREFIXES = ['session_', 'appt_', 'assignment_', 'admin_', 'message_'] as const
+const DERIVED_PREFIXES = ['session_', 'appt_', 'assignment_', 'admin_', 'message_', 'rating_'] as const
 
 export function isDerivedNotificationId(id: string): boolean {
   return DERIVED_PREFIXES.some((prefix) => id.startsWith(prefix))
@@ -40,7 +41,7 @@ function isPaymentReminderWindow(msLeft: number, targetHours: number): boolean {
 
 export function shouldIncludeNotification(
   notification: AppNotification,
-  prefs?: StudentNotificationPreferences,
+  prefs?: NotificationPreferences,
 ): boolean {
   if (!prefs) return true
 
@@ -86,7 +87,9 @@ export interface BuildNotificationsInput {
   appointmentsPath: string
   assignmentsPath: string
   unreadMessages?: UnreadMessageSummary[]
-  notificationPrefs?: StudentNotificationPreferences
+  notificationPrefs?: NotificationPreferences
+  /** Appointment IDs the current user has already left a session rating for. */
+  ratedAppointmentIds?: string[]
   adminVerificationCount?: number
   adminCredentialCount?: number
   adminPhotoCount?: number
@@ -104,8 +107,10 @@ export function buildDerivedNotifications(input: BuildNotificationsInput): AppNo
     adminPhotoCount = 0,
     unreadMessages = [],
     notificationPrefs,
+    ratedAppointmentIds = [],
   } = input
 
+  const ratedSet = new Set(ratedAppointmentIds)
   const notifications: AppNotification[] = []
   const now = new Date().toISOString()
 
@@ -175,6 +180,18 @@ export function buildDerivedNotifications(input: BuildNotificationsInput): AppNo
       })
     }
 
+    if (role === 'tutor' && isDoorBalanceNotificationDue(appointment)) {
+      notifications.push({
+        id: `appt_balance_due_1h_${appointment.id}`,
+        type: 'payment_reminder',
+        title: 'Confirm door balance',
+        body: `Did you collect ₱${appointment.balanceDue.toLocaleString('en-PH')} from ${appointment.studentName} for ${appointment.subject} (${when})? Mark Balance received on Appointments.`,
+        read: false,
+        createdAt: now,
+        link: appointmentsPath,
+      })
+    }
+
     if ((role === 'student' || role === 'parent') && appointment.status === 'pending') {
       notifications.push({
         id: `appt_pending_${appointment.id}`,
@@ -230,11 +247,18 @@ export function buildDerivedNotifications(input: BuildNotificationsInput): AppNo
       appointment.status === 'declined' &&
       isRecent(appointment.updatedAt)
     ) {
+      const paidRefund =
+        appointment.refundStatus != null ||
+        appointment.paymentStatus === 'proof_submitted' ||
+        appointment.paymentStatus === 'paid' ||
+        appointment.paymentStatus === 'balance_due'
       notifications.push({
         id: `appt_declined_${appointment.id}`,
         type: 'booking_declined',
-        title: 'Session request declined',
-        body: `${appointment.tutorName} declined your ${appointment.subject} request.`,
+        title: paidRefund ? 'Declined — refund started' : 'Session request declined',
+        body: paidRefund
+          ? `${appointment.tutorName} declined your paid ${appointment.subject} request. Check Appointments or Sessions for the deposit refund.`
+          : `${appointment.tutorName} declined your ${appointment.subject} request.`,
         read: false,
         createdAt: appointment.updatedAt,
         link: appointmentsPath,
@@ -257,6 +281,23 @@ export function buildDerivedNotifications(input: BuildNotificationsInput): AppNo
         read: false,
         createdAt: now,
         link: `/session/${appointment.id}?from=${encodeURIComponent(appointmentsPath)}`,
+      })
+    }
+
+    if (
+      (role === 'student' || role === 'parent') &&
+      appointment.status === 'completed' &&
+      isRecent(appointment.updatedAt, 14) &&
+      !ratedSet.has(appointment.id)
+    ) {
+      notifications.push({
+        id: `rating_prompt_${appointment.id}`,
+        type: 'system',
+        title: 'Rate your session',
+        body: `Leave private session feedback for ${appointment.tutorName} (${appointment.subject}). It also updates their public rating.`,
+        read: false,
+        createdAt: appointment.updatedAt,
+        link: appointmentsPath,
       })
     }
   }
@@ -288,6 +329,18 @@ export function buildDerivedNotifications(input: BuildNotificationsInput): AppNo
       }
     }
 
+    if ((role === 'student' || role === 'parent') && assignment.status === 'returned') {
+      notifications.push({
+        id: `assignment_returned_${assignment.id}`,
+        type: 'assignment_due',
+        title: 'Assignment returned',
+        body: `${assignment.title} was returned for revision. Please resubmit.`,
+        read: false,
+        createdAt: assignment.returnedAt ?? assignment.updatedAt,
+        link: `${assignmentsPath}/${assignment.id}`,
+      })
+    }
+
     if (role === 'tutor' && assignment.status === 'submitted') {
       notifications.push({
         id: `assignment_submitted_${assignment.id}`,
@@ -307,7 +360,7 @@ export function buildDerivedNotifications(input: BuildNotificationsInput): AppNo
         title: 'Assignment graded',
         body: `${assignment.title} was graded${assignment.grade ? `: ${assignment.grade}` : ''}.`,
         read: false,
-        createdAt: assignment.updatedAt,
+        createdAt: assignment.gradedAt ?? assignment.updatedAt,
         link: `${assignmentsPath}/${assignment.id}`,
       })
     }

@@ -1,0 +1,1016 @@
+.admin-shell .admin-verif-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.admin-shell .admin-verif-notice.collapsed {
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.admin-shell .admin-verif-notice-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--info-border);
+  background: transparent;
+  color: var(--info-text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.admin-shell .admin-verif-notice-toggle:hover {
+  background: rgba(6, 182, 212, 0.08);
+}
+
+.admin-shell .admin-verif-notice-text {
+  flex: 1;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+
+.admin-shell .admin-verif-notice-text strong {
+  color: var(--info-text);
+}
+
+.admin-shell .admin-verif-queue-panel {
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  background: var(--bg-card);
+  padding: 0;
+  overflow: hidden;
+}
+
+.admin-shell .admin-verif-page-head .admin-page-header {
+  margin-bottom: 12px;
+}
+
+.admin-shell .admin-verif-section-switch {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-verif-section-btn {
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-shell .admin-verif-section-btn:hover {
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-verif-section-btn.active {
+  color: var(--text-primary);
+  background: var(--bg-card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.admin-shell .admin-verif-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+}
+
+.admin-shell .admin-verif-select {
+  min-width: 0;
+  width: auto;
+  max-width: 160px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  padding: 6px 28px 6px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.admin-shell .admin-verif-select:focus {
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+.admin-shell .admin-verif-bar-meta {
+  font-size: 12px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.admin-shell .admin-verif-list {
+  padding: 14px;
+}
+
+.admin-shell .admin-verif-queue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+}
+
+.admin-shell .admin-verif-layout {
+  display: flex;
+  gap: 0;
+  min-height: calc(100vh - 260px);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-card);
+}
+
+.admin-shell .admin-verif-queue {
+  width: 340px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border-subtle);
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.admin-shell .admin-verif-queue-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-shell .admin-verif-queue-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-verif-filter-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.admin-shell .admin-verif-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.admin-shell .admin-verif-filter-tab:hover {
+  color: var(--text-tertiary);
+  background: var(--bg-hover);
+}
+
+.admin-shell .admin-verif-filter-tab.active {
+  color: var(--text-primary);
+  background: rgba(6, 182, 212, 0.08);
+  border-color: rgba(6, 182, 212, 0.25);
+}
+
+.admin-shell .admin-verif-filter-count {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  color: var(--text-faint);
+}
+
+.admin-shell .admin-verif-filter-tab.active .admin-verif-filter-count {
+  background: rgba(6, 182, 212, 0.15);
+  color: var(--info-text);
+}
+
+.admin-shell .admin-verif-kbd-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-ghost);
+}
+
+.admin-shell .admin-verif-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 0 0 12px;
+}
+
+.admin-shell .admin-verif-pending-section {
+  margin-bottom: 14px;
+  padding: 0 14px;
+  padding-top: 14px;
+}
+
+.admin-shell .admin-verif-history-section {
+  margin-bottom: 0;
+  padding: 0 14px 14px;
+}
+
+.admin-shell .admin-verif-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.admin-shell .admin-verif-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.admin-shell .admin-verif-table th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--bg-inset);
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.admin-shell .admin-verif-table td {
+  padding: 12px 14px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.admin-shell .admin-verif-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-shell .admin-verif-table-row {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.admin-shell .admin-verif-table-row:hover,
+.admin-shell .admin-verif-table-row.focused {
+  background: var(--bg-card-hover);
+}
+
+.admin-shell .admin-verif-table-row.focused {
+  outline: 2px solid rgba(6, 182, 212, 0.35);
+  outline-offset: -2px;
+}
+
+.admin-shell .admin-verif-table-tutor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+
+.admin-shell .admin-verif-table-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-verif-table-tutor-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-shell .admin-verif-table-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-shell .admin-verif-table-email {
+  font-size: 11px;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-shell .admin-verif-table-date,
+.admin-shell .admin-verif-table-ref {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.admin-shell .admin-verif-table-chevron {
+  color: var(--text-ghost);
+  width: 28px;
+}
+
+.admin-shell .admin-verif-app-card.focused {
+  border-color: rgba(6, 182, 212, 0.45);
+  background: rgba(6, 182, 212, 0.06);
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.12);
+}
+
+.admin-shell .admin-verif-app-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+}
+
+.admin-shell .admin-verif-app-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.admin-shell .admin-verif-detail {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px;
+}
+
+.admin-shell .admin-verif-status-applied,
+.admin-shell .admin-verif-status-approved,
+.admin-shell .admin-verif-status-rejected {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.admin-shell .admin-verif-status-applied {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
+}
+
+.admin-shell .admin-verif-status-approved {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.admin-shell .admin-verif-status-rejected {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+
+.admin-shell .admin-verif-cred-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.admin-shell .admin-verif-detail-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 5px;
+}
+
+.admin-shell .admin-verif-detail-value {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.admin-shell .admin-verif-doc-thumb {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border-light);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--bg-inset);
+}
+
+.admin-shell .admin-verif-doc-thumb:hover {
+  border-color: var(--border-hover);
+  transform: scale(1.02);
+}
+
+.admin-shell .admin-verif-doc-thumb--wide {
+  aspect-ratio: 3 / 2;
+  max-width: 240px;
+}
+
+.admin-shell .admin-verif-doc-placeholder {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  border: 1px dashed var(--border-medium);
+  background: var(--bg-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-ghost);
+  font-size: 11px;
+  padding: 8px;
+  text-align: center;
+}
+
+.admin-shell .admin-verif-doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.admin-shell .admin-verif-btn-approve {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  background: #10b981;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.admin-shell .admin-verif-btn-approve:hover:not(:disabled) {
+  background: #059669;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.3);
+}
+
+.admin-shell .admin-verif-btn-approve:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-shell .admin-verif-btn-decline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  background: transparent;
+  color: var(--danger-text);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid var(--danger-border);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.admin-shell .admin-verif-btn-decline:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-text);
+}
+
+.admin-shell .admin-verif-btn-decline:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-shell .admin-verif-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.admin-shell .admin-verif-detail-modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  width: min(720px, 100%);
+  max-height: min(90vh, 860px);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+  transform: scale(0.96) translateY(12px);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.admin-shell .admin-verif-modal-overlay.active .admin-verif-detail-modal {
+  transform: scale(1) translateY(0);
+}
+
+.admin-shell .admin-verif-detail-modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-verif-detail-modal-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.admin-shell .admin-verif-detail-modal-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-verif-detail-modal-title-block {
+  min-width: 0;
+}
+
+.admin-shell .admin-verif-detail-modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.admin-shell .admin-verif-detail-modal-title-row h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.admin-shell .admin-verif-detail-modal-meta {
+  font-size: 12px;
+  color: var(--text-faint);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.admin-shell .admin-verif-detail-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.admin-shell .admin-verif-detail-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  margin-bottom: -1px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+}
+
+.admin-shell .admin-verif-detail-tab:hover {
+  color: var(--text-tertiary);
+}
+
+.admin-shell .admin-verif-detail-tab.active {
+  color: var(--text-primary);
+  border-bottom-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.06);
+}
+
+.admin-shell .admin-verif-payment-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.admin-shell .admin-verif-doc-thumb-wide-wrap {
+  flex: 1;
+  min-width: 200px;
+  max-width: 280px;
+}
+
+.admin-shell .admin-verif-detail-modal-body {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.admin-shell .admin-verif-detail-section {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-verif-detail-section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.admin-shell .admin-verif-detail-section-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-shell .admin-verif-detail-dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.admin-shell .admin-verif-detail-dl dt {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.admin-shell .admin-verif-detail-dl dd {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.admin-shell .admin-verif-detail-dl--full {
+  grid-column: 1 / -1;
+}
+
+.admin-shell .admin-verif-detail-quote {
+  font-style: italic;
+  color: var(--text-tertiary);
+}
+
+.admin-shell .admin-verif-detail-section--payment {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 16px;
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.admin-shell .admin-verif-payment-amount {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--success-text);
+  margin-top: 4px;
+}
+
+.admin-shell .admin-verif-payment-note {
+  font-size: 11px;
+  color: var(--text-ghost);
+  margin: 6px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.admin-shell .admin-verif-detail-section--danger {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: 12px;
+  padding: 16px;
+  border-bottom: none;
+}
+
+.admin-shell .admin-verif-detail-section--success {
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  border-bottom: none;
+}
+
+.admin-shell .admin-verif-detail-reviewed {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin: 0;
+}
+
+.admin-shell .admin-verif-detail-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  background: var(--bg-card);
+}
+
+.admin-shell .admin-verif-detail-modal-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-shell .admin-verif-modal-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.admin-shell .admin-verif-modal-overlay.active + .admin-verif-modal-overlay.active,
+.admin-shell .admin-verif-modal-overlay.active ~ .admin-verif-modal-overlay.active {
+  z-index: 110;
+}
+
+.admin-shell .admin-verif-modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  width: 90%;
+  max-width: 440px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.3);
+  transform: scale(0.95) translateY(10px);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  backdrop-filter: blur(16px);
+  overflow: hidden;
+}
+
+.admin-shell .admin-verif-modal-overlay.active .admin-verif-modal {
+  transform: scale(1) translateY(0);
+}
+
+.admin-shell .admin-verif-modal-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admin-shell .admin-verif-modal-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.admin-shell .admin-verif-modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.admin-shell .admin-verif-modal-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.admin-shell .admin-verif-modal-body {
+  padding: 24px;
+}
+
+.admin-shell .admin-verif-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.admin-shell .admin-verif-form-textarea {
+  width: 100%;
+  min-height: 80px;
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  resize: vertical;
+  outline: none;
+  transition: all 0.3s ease;
+}
+
+.admin-shell .admin-verif-form-textarea:focus {
+  border-color: rgba(244, 63, 94, 0.4);
+  background: var(--bg-input-focus);
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.08);
+}
+
+.admin-shell .admin-verif-form-textarea::placeholder {
+  color: var(--text-ghost);
+}
+
+.admin-shell .admin-verif-alert-danger {
+  padding: 14px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  border-radius: 10px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.6;
+}
+
+.admin-shell .admin-verif-alert-success {
+  padding: 16px;
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: 12px;
+}
+
+.admin-shell .admin-verif-empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.admin-shell .admin-img-lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.85);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+  cursor: zoom-out;
+  backdrop-filter: blur(8px);
+}
+
+.admin-shell .admin-img-lightbox.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.admin-shell .admin-img-lightbox-img {
+  max-width: 90%;
+  max-height: 85vh;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.admin-shell .admin-img-lightbox-frame {
+  width: min(90vw, 900px);
+  height: min(85vh, 720px);
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  background: #fff;
+}
+
+@media (max-width: 640px) {
+  .admin-shell .admin-verif-queue-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-shell .admin-verif-queue-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-shell .admin-verif-kbd-hint {
+    justify-content: center;
+  }
+
+  .admin-shell .admin-verif-table th:nth-child(2),
+  .admin-shell .admin-verif-table td:nth-child(2) {
+    display: none;
+  }
+
+  .admin-shell .admin-verif-detail-tabs {
+    padding: 0 16px;
+    overflow-x: auto;
+  }
+
+  .admin-shell .admin-verif-detail-dl {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-shell .admin-verif-detail-modal-header,
+  .admin-shell .admin-verif-detail-modal-body,
+  .admin-shell .admin-verif-detail-modal-footer {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .admin-shell .admin-verif-detail-modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-shell .admin-verif-detail-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .admin-shell .admin-verif-detail-modal-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+}

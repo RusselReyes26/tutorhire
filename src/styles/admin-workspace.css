@@ -158,6 +158,95 @@
   margin-top: 4px;
 }
 
+.admin-shell .admin-metric-card-actions {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-shell .admin-info-popover-btn {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border-light);
+  border-radius: 50%;
+  background: var(--bg-input);
+  color: var(--text-faint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.admin-shell .admin-info-popover-btn:hover,
+.admin-shell .admin-info-popover-btn[aria-expanded='true'] {
+  color: var(--info-text, #06b6d4);
+  border-color: var(--info-border, rgba(6, 182, 212, 0.35));
+  background: var(--info-bg, rgba(6, 182, 212, 0.08));
+}
+
+.admin-shell .admin-info-popover {
+  position: fixed;
+  z-index: 1200;
+  width: 260px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--popover-border);
+  background: var(--bg-popover);
+  box-shadow: var(--popover-shadow);
+  box-sizing: border-box;
+}
+
+.admin-shell .admin-info-popover::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--info-popover-caret, 24px);
+  width: 10px;
+  height: 10px;
+  background: var(--bg-popover);
+  border-top: 1px solid var(--popover-border);
+  border-left: 1px solid var(--popover-border);
+  transform: rotate(45deg);
+}
+
+.admin-shell .admin-info-popover-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.admin-shell .admin-info-popover-text {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.admin-info-popover-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 1199;
+  pointer-events: none;
+  background: transparent;
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+}
+
+.admin-info-popover-portal .admin-info-popover {
+  pointer-events: auto;
+}
+
 .admin-shell .admin-stat-change {
   display: inline-flex;
   align-items: center;
@@ -293,6 +382,460 @@
 
 .admin-shell .admin-status-dot.active {
   background: var(--online-color);
+}
+
+.admin-shell .admin-status-dot.inactive {
+  background: var(--text-faint);
+}
+
+.admin-shell .admin-status-dot.suspended {
+  background: var(--danger-text);
+}
+
+.admin-shell .admin-account-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-shell .admin-account-status-tag.active {
+  background: rgba(16, 185, 129, 0.1);
+  color: var(--verified-text);
+}
+
+.admin-shell .admin-account-status-tag.inactive {
+  background: var(--bg-hover);
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-account-status-tag.suspended {
+  background: rgba(244, 63, 94, 0.1);
+  color: var(--danger-text);
+}
+
+.admin-shell .admin-account-status-tag.banned {
+  background: rgba(127, 29, 29, 0.1);
+  color: #991b1b;
+}
+
+.admin-shell .admin-suspension-policy-note {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-suspension-policy-note summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-secondary);
+  list-style: none;
+}
+
+.admin-shell .admin-suspension-policy-note summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-shell .admin-suspension-policy-note ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+}
+
+.admin-shell .admin-suspension-policy-note--expanded {
+  padding: 14px 16px;
+}
+
+.admin-shell .admin-internal-rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-suspension-policy-note details .admin-internal-rules-body,
+.admin-shell .admin-suspension-policy-note--expanded .admin-internal-rules-body {
+  margin-top: 12px;
+}
+
+.admin-shell .admin-internal-rules-heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-internal-rules-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-shell .admin-internal-rules-subheading {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-internal-rules-lead {
+  margin: 0;
+}
+
+.admin-shell .admin-internal-rules-section p {
+  margin: 0;
+}
+
+.admin-shell .admin-internal-rules-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.admin-shell .admin-internal-rules-list--plain {
+  list-style: disc;
+}
+
+.admin-shell .admin-internal-rules-table-wrap {
+  overflow-x: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-internal-rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.admin-shell .admin-internal-rules-table th,
+.admin-shell .admin-internal-rules-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-internal-rules-table th {
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+}
+
+.admin-shell .admin-internal-rules-table tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-shell .admin-account-status-tag .admin-status-dot {
+  margin-right: 0;
+}
+
+.admin-shell .admin-account-status-btn {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.admin-shell .admin-account-status-btn:hover {
+  filter: brightness(1.08);
+}
+
+.admin-shell .admin-account-status-btn:focus-visible {
+  outline: 2px solid rgba(244, 63, 94, 0.45);
+  outline-offset: 2px;
+}
+
+.admin-shell .admin-suspension-user {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(244, 63, 94, 0.06);
+  border: 1px solid rgba(244, 63, 94, 0.12);
+  margin-bottom: 18px;
+}
+
+.admin-shell .admin-suspension-details {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.admin-shell .admin-suspension-detail-row {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.admin-shell .admin-suspension-detail-row dt {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-shell .admin-suspension-detail-row dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-suspension-summary {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-suspension-lift-confirm {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.15);
+}
+
+.admin-shell .admin-suspension-lift-confirm p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.admin-shell .admin-suspension-btn-lift {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 22px;
+  background: var(--danger-text);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.admin-shell .admin-suspension-btn-lift:hover:not(:disabled) {
+  background: #e11d48;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(244, 63, 94, 0.3);
+}
+
+.admin-shell .admin-suspension-btn-lift:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-shell .admin-suspension-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.admin-shell .admin-suspension-field > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-suspension-note {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 72px;
+}
+
+.admin-shell .admin-suspension-note:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.admin-shell .admin-suspension-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  font-size: 12px;
+  color: var(--warning-text, #f59e0b);
+  line-height: 1.45;
+}
+
+.admin-shell .admin-users-action-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.admin-shell .admin-users-action-btn:hover {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+
+.admin-shell .admin-users-action-suspend {
+  border-color: rgba(244, 63, 94, 0.35);
+  color: var(--danger-text);
+}
+
+.admin-shell .admin-users-action-suspend:hover {
+  background: rgba(244, 63, 94, 0.08);
+}
+
+.admin-shell .admin-users-action-verify {
+  border-color: rgba(22, 163, 74, 0.4);
+  color: #16a34a;
+}
+
+.admin-shell .admin-users-action-verify:hover {
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.admin-shell .admin-users-action-unverify {
+  border-color: rgba(244, 63, 94, 0.35);
+  color: var(--danger-text);
+}
+
+.admin-shell .admin-users-action-unverify:hover {
+  background: rgba(244, 63, 94, 0.08);
+}
+
+.admin-shell .admin-users-action-ban {
+  border-color: rgba(127, 29, 29, 0.45);
+  color: #991b1b;
+}
+
+.admin-shell .admin-users-action-ban:hover {
+  background: rgba(127, 29, 29, 0.08);
+}
+
+.admin-shell .admin-tutors-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.admin-shell .admin-users-card {
+  overflow: hidden;
+}
+
+.admin-shell .admin-users-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+}
+
+.admin-shell .admin-users-bar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-shell .admin-users-select {
+  min-width: 0;
+  width: auto;
+  max-width: 140px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  padding: 6px 28px 6px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.admin-shell .admin-users-select:focus {
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+.admin-shell .admin-users-bar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.admin-shell .admin-users-reset {
+  border: none;
+  background: transparent;
+  color: var(--info-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+}
+
+.admin-shell .admin-users-reset:hover {
+  color: #06b6d4;
+}
+
+.admin-shell .admin-users-empty {
+  padding: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.admin-shell .admin-overview-user-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-shell .admin-overview-filter-active {
+  color: var(--info-text);
+  border-color: rgba(6, 182, 212, 0.25);
+  background: rgba(6, 182, 212, 0.06);
 }
 
 .admin-shell .admin-activity-item {
@@ -460,6 +1003,13 @@
   letter-spacing: -0.03em;
   line-height: 1.2;
   color: var(--text-primary);
+}
+
+.admin-shell .admin-page-title--with-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .admin-shell .admin-page-subtitle {

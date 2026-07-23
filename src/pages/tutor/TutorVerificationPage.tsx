@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { TutorVerificationWorkspace } from '@/components/tutor/verification/TutorVerificationWorkspace'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { useAuth } from '@/context/AuthContext'
@@ -80,8 +81,24 @@ export function TutorVerificationPage() {
     return <p style={{ fontSize: 13, color: '#f43f5e' }}>{error}</p>
   }
 
-  if (!tutor || !profile) {
-    return <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Tutor profile not found.</p>
+  if (!profile) {
+    return null
+  }
+
+  if (!tutor) {
+    return (
+      <div className="tutor-verification-page" style={{ padding: 24 }}>
+        <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 8 }}>
+          Set up your tutor profile first
+        </p>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16, maxWidth: 520, lineHeight: 1.5 }}>
+          Save your subjects, hourly rate, and bio on My Profile before you can apply for verification.
+        </p>
+        <Link to="/tutor/profile?mode=edit" className="btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          Go to My Profile
+        </Link>
+      </div>
+    )
   }
 
   return (

@@ -42,7 +42,7 @@ export function LandingPage() {
 
   return (
     <div ref={containerRef} className="landing-page">
-      <CinematicIntro onComplete={handleIntroComplete} />
+      <CinematicIntro onComplete={handleIntroComplete} skip={introComplete} />
 
       <BackgroundEffects />
       <ParticleCanvas />

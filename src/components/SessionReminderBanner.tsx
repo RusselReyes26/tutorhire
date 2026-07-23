@@ -1,9 +1,26 @@
 import { Link } from 'react-router-dom'
+import { Icon } from '@iconify/react'
 import type { Appointment } from '@/types/appointment'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
+import {
+  STUDENT_CANCELLATION_NOTICE_HOURS,
+  STUDENT_NO_SHOW_LATE_MINUTES,
+} from '@/constants/studentNoShowPolicy'
+import {
+  BOOKING_PAYMENT_TERMS_PATH,
+  STUDENT_NO_SHOW_POLICY_PATH,
+  TUTOR_REFUND_POLICY_PATH,
+} from '@/constants/platformPolicies'
 import { formatAppointmentDate } from '@/utils/scheduling'
+import { formatTutoringMode } from '@/constants/tutors'
+import {
+  tutorPublicProfilePath,
+  tutorStudentWorkspacePath,
+} from '@/utils/profilePaths'
 import {
   isSessionJoinWindow,
   isSessionStartingSoon,
+  minutesUntilSession,
   supportsVideoSession,
 } from '@/utils/sessionVideo'
 
@@ -18,54 +35,84 @@ export function SessionReminderBanner({
   appointmentsPath,
   viewerRole,
 }: SessionReminderBannerProps) {
-  if (!supportsVideoSession(appointment)) return null
-  if (!isSessionStartingSoon(appointment.scheduledAt, 24 * 60)) return null
+  const minutes = minutesUntilSession(appointment.scheduledAt)
+  if (minutes > 24 * 60) return null
+  if (minutes < -(appointment.durationMinutes + 15)) return null
 
-  const minutes = Math.round(
-    (new Date(appointment.scheduledAt).getTime() - Date.now()) / 60_000,
-  )
-  const canJoin = isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes)
+  const canJoinVideo =
+    supportsVideoSession(appointment) &&
+    isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes)
+  const startingSoon = isSessionStartingSoon(appointment.scheduledAt, 24 * 60)
+  const isHome = appointment.mode === 'home'
 
   const otherParty =
     viewerRole === 'tutor' ? appointment.studentName : appointment.tutorName
+  const otherPartyPath =
+    viewerRole === 'tutor'
+      ? tutorStudentWorkspacePath(appointment.studentId)
+      : tutorPublicProfilePath(appointment.tutorId)
+
+  const policyHint =
+    viewerRole === 'tutor'
+      ? `If you cannot attend, cancel early and refund within 48 hours per the tutor refund policy.`
+      : `Need to cancel? Give at least ${STUDENT_CANCELLATION_NOTICE_HOURS} hours notice when possible. Missing the session or arriving ${STUDENT_NO_SHOW_LATE_MINUTES}+ minutes late without notice may count as a no-show.`
 
   return (
-    <div className="mb-6 rounded-2xl border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-5 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="session-reminder-banner">
+      <div className="session-reminder-banner__main">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-            Session reminder
+          <p className="session-reminder-banner__eyebrow">
+            <Icon icon="ph:bell-ringing-fill" width={14} aria-hidden />
+            Upcoming session
           </p>
-          <h3 className="mt-1 text-lg font-semibold text-slate-900">
-            {appointment.subject} with {otherParty}
+          <h3 className="session-reminder-banner__title">
+            {appointment.subject} with{' '}
+            <ProfileNameLink to={otherPartyPath}>{otherParty}</ProfileNameLink>
           </h3>
-          <p className="mt-1 text-sm text-slate-600">
-            {formatAppointmentDate(appointment.scheduledAt)}
+          <p className="session-reminder-banner__meta">
+            {formatAppointmentDate(appointment.scheduledAt)} · {formatTutoringMode(appointment.mode)}
           </p>
-          <p className="mt-2 text-sm text-brand-700">
+          <p className="session-reminder-banner__timing">
             {minutes <= 0
-              ? 'Your session is starting now.'
-              : `Starts in about ${minutes} minute${minutes === 1 ? '' : 's'}.`}
+              ? 'Your session is starting now or in progress.'
+              : startingSoon
+                ? `Starts in about ${minutes} minute${minutes === 1 ? '' : 's'}.`
+                : `Scheduled in about ${Math.round(minutes / 60)} hour${Math.round(minutes / 60) === 1 ? '' : 's'}.`}
+          </p>
+          <p className="session-reminder-banner__policy">{policyHint}</p>
+          <p className="session-reminder-banner__policy-links">
+            <Link to={STUDENT_NO_SHOW_POLICY_PATH} target="_blank" rel="noopener noreferrer">
+              No-show policy
+            </Link>
+            <span aria-hidden>·</span>
+            <Link
+              to={viewerRole === 'tutor' ? TUTOR_REFUND_POLICY_PATH : BOOKING_PAYMENT_TERMS_PATH}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {viewerRole === 'tutor' ? 'Refund policy' : 'Payment terms'}
+            </Link>
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {canJoin ? (
+        <div className="session-reminder-banner__actions">
+          {canJoinVideo ? (
             <Link
               to={`/session/${appointment.id}?from=${encodeURIComponent(appointmentsPath)}`}
-              className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              className="session-reminder-banner__btn session-reminder-banner__btn--primary"
             >
               Join video session
             </Link>
+          ) : isHome ? (
+            <span className="session-reminder-banner__btn session-reminder-banner__btn--muted">
+              Home session — see Appointments for address
+            </span>
           ) : (
-            <span className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm text-slate-500">
+            <span className="session-reminder-banner__btn session-reminder-banner__btn--muted">
               Join opens 15 min before start
             </span>
           )}
-          <Link
-            to={appointmentsPath}
-            className="rounded-lg border border-brand-300 px-4 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50"
-          >
-            View details
+          <Link to={appointmentsPath} className="session-reminder-banner__btn session-reminder-banner__btn--secondary">
+            View appointment
           </Link>
         </div>
       </div>

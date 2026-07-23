@@ -208,10 +208,18 @@ export function TutorVerificationApplyForm({ tutor, latestApp, onSubmitted }: Tu
           <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} required style={{ marginTop: 3 }} />
           <span>
             I have read and agree to the{' '}
-            <Link to="/tutor/verification/terms" className="admin-link" target="_blank" rel="noopener noreferrer">
-              Tutor Verification Terms & Conditions
+            <Link
+              to="/tutor/verification/terms"
+              className="tutor-link"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontWeight: 600, textDecoration: 'underline' }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              Tutor Verification Terms &amp; Conditions
             </Link>
-            , and I confirm that all documents submitted are authentic.
+            , including that I am 18 years or older, and I confirm that all documents submitted are
+            authentic.
           </span>
         </label>
       </div>

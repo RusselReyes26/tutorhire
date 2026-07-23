@@ -1,8 +1,15 @@
 import { doc, getDocs, collection, serverTimestamp, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
-import { getTutorProfile, mapTutorProfile } from './tutors'
+import { getTutorProfile, mapTutorProfile, ensureTutorProfileRecord } from './tutors'
 import { uploadTutorProfilePhoto, isUploadConfigured } from './storage'
 import type { PendingProfilePhotoReview, TutorProfilePhotoSubmission } from '@/types/tutorProfilePhoto'
+import type { TutorGender } from '@/types/tutor'
+
+export interface SubmitTutorProfilePhotoOptions {
+  gender?: TutorGender
+  displayName?: string
+  email?: string
+}
 
 async function persistProfilePhotoFields(
   tutorId: string,
@@ -20,12 +27,32 @@ async function persistProfilePhotoFields(
 export async function submitTutorProfilePhotoForReview(
   tutorId: string,
   file: File,
+  options: SubmitTutorProfilePhotoOptions = {},
 ): Promise<TutorProfilePhotoSubmission> {
-  const tutor = await getTutorProfile(tutorId)
-  if (!tutor) throw new Error('Save your tutor profile before uploading a photo.')
-  if (!tutor.gender) {
-    throw new Error('Select your gender on your profile before uploading a photo.')
+  let tutor =
+    options.displayName && options.email
+      ? await ensureTutorProfileRecord(tutorId, options.displayName, options.email, {
+          gender: options.gender,
+        })
+      : await getTutorProfile(tutorId)
+
+  if (!tutor) {
+    throw new Error('Save your tutor profile before uploading a photo.')
   }
+
+  const gender = options.gender ?? tutor.gender
+  if (!gender) {
+    throw new Error('Select your gender before uploading a photo.')
+  }
+
+  if (gender !== tutor.gender) {
+    await updateDoc(doc(db, 'tutors', tutorId), {
+      gender,
+      updatedAt: serverTimestamp(),
+    })
+    tutor = { ...tutor, gender }
+  }
+
   if (tutor.profilePhotoPending?.status === 'pending') {
     throw new Error('Your photo is already waiting for admin review.')
   }

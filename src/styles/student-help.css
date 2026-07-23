@@ -90,75 +90,83 @@
   pointer-events: none;
 }
 
-.student-help-cat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.student-help-cat {
-  padding: 18px 20px;
-  border-radius: 14px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-card);
-  box-shadow: var(--card-shadow);
-  transition: all 0.25s ease;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  text-align: left;
-  font-family: inherit;
-  color: inherit;
-  width: 100%;
-}
-
-.student-help-cat:hover {
-  border-color: var(--border-hover);
-  background: var(--bg-card-hover);
-  box-shadow: var(--card-shadow-hover);
-  transform: translateY(-2px);
-}
-
-.student-help-cat-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.student-help-cat-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.student-help-cat-desc {
-  font-size: 11px;
-  color: var(--text-faint);
-  margin-top: 2px;
-}
-
-.student-help-cat-count {
-  margin-left: auto;
-  font-size: 10px;
-  color: var(--text-ghost);
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--bg-hover);
-  white-space: nowrap;
-}
-
 .student-help-faq-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   align-items: start;
 }
+
+/* Compact category chips (also in help-support.css — keep both for HMR reliability) */
+.help-cat-section {
+  margin-bottom: 20px;
+}
+
+.help-cat-section__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.help-cat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.help-cat-chip {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  width: auto !important;
+  max-width: none;
+  padding: 6px 12px 6px 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  box-shadow: none !important;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+  white-space: nowrap;
+  text-align: left;
+  transform: none !important;
+}
+
+.help-cat-chip:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-card-hover);
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.help-cat-chip-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.help-cat-chip-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.help-cat-chip .help-cat-chip-desc,
+.help-cat-chip .help-cat-chip-count {
+  display: none !important;
+}
+
 
 .student-help-faq-item {
   border: 1px solid var(--border-default);
@@ -372,7 +380,6 @@
 }
 
 @media (max-width: 768px) {
-  .student-help-cat-grid,
   .student-help-faq-grid {
     grid-template-columns: 1fr 1fr;
   }
@@ -388,7 +395,6 @@
     padding: 14px 16px 14px 44px;
   }
 
-  .student-help-cat-grid,
   .student-help-faq-grid {
     grid-template-columns: 1fr;
   }

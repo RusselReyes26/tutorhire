@@ -1,5 +1,6 @@
 import { Icon } from '@iconify/react'
 import { Link, useLocation } from 'react-router-dom'
+import { tutorhireLogo } from '@/assets'
 import { useTutorShell } from '@/context/TutorShellContext'
 import { isNavLinkActive } from '@/layouts/navLinks'
 import { getInitials } from '@/utils/studentUi'
@@ -186,7 +187,7 @@ export function TutorSidebar({ displayName, onLogOut }: TutorSidebarProps) {
             onClick={() => setMobileSidebarOpen(false)}
           >
             <div className="tutor-sidebar-logo">
-              <Icon icon="ph:graduation-cap-fill" style={{ color: '#fff', fontSize: 18 }} />
+              <img src={tutorhireLogo} alt="" className="tutor-sidebar-logo-img" />
             </div>
             {!sidebarCollapsed && (
               <div className="tutor-sidebar-brand-text">

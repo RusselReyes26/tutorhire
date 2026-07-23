@@ -1,11 +1,16 @@
 import { type FormEvent, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { AuthFormField } from '@/components/auth/AuthFormField'
 import { useAuth } from '@/context/AuthContext'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
+import { authPathWithRedirect, resolvePostAuthPath, sanitizeRedirectPath } from '@/utils/authRedirect'
 import { AuthFooterLink, AuthLayout } from '@/layouts/AuthLayout'
+import { AuthPolicyLinks } from '@/components/legal/AuthPolicyLinks'
 
 export function LoginPage() {
+  const [searchParams] = useSearchParams()
+  const redirect = searchParams.get('redirect')
+  const redirectTarget = sanitizeRedirectPath(redirect)
   const { signIn, resetPassword, user, profile, firebaseReady } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -15,7 +20,7 @@ export function LoginPage() {
   const [resetting, setResetting] = useState(false)
 
   if (user && profile) {
-    return <Navigate to={`/${profile.role}`} replace />
+    return <Navigate to={resolvePostAuthPath(profile.role, redirectTarget)} replace />
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -67,10 +72,15 @@ export function LoginPage() {
           Welcome <span className="auth-form-title-accent">back.</span>
         </>
       }
-      subtitle="Sign in to your TutorHire workspace — students, parents, and tutors."
+      subtitle={
+        redirectTarget
+          ? 'Sign in to continue to the page you requested.'
+          : 'Sign in to your TutorHire workspace — students, parents, and tutors.'
+      }
       footer={
         <>
-          Don&apos;t have an account? <AuthFooterLink to="/register">Create one</AuthFooterLink>
+          Don&apos;t have an account?{' '}
+          <AuthFooterLink to={authPathWithRedirect('/register', redirectTarget)}>Create one</AuthFooterLink>
         </>
       }
     >
@@ -123,6 +133,8 @@ export function LoginPage() {
       >
         {resetting ? 'Sending reset link...' : 'Forgot password?'}
       </button>
+
+      <AuthPolicyLinks />
     </AuthLayout>
   )
 }

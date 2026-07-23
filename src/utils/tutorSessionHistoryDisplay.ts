@@ -1,5 +1,7 @@
 import type { Appointment } from '@/types/appointment'
+import { sessionCancelReasonLabel } from '@/constants/sessionOutcome'
 import type { TutorRating } from '@/types/rating'
+import { formatApptDateBlock, formatApptTime } from '@/utils/appointmentDisplay'
 import { getSubjectColor } from '@/utils/assignmentDisplay'
 import { collectedAmount, formatPeso } from '@/utils/tutorEarningsDisplay'
 import { getAvatarStyle, getInitials } from '@/utils/studentUi'
@@ -21,9 +23,8 @@ export interface TutorSessionHistoryItem {
   subjectColor: string
   topic: string
   scheduledAt: string
-  weekday: string
-  day: string
-  monthYear: string
+  month: string
+  day: number
   time: string
   durationMinutes: number
   mode: 'online' | 'home'
@@ -68,9 +69,8 @@ function historyStatus(appointment: Appointment): 'completed' | 'cancelled' {
 function statusLabel(appointment: Appointment): string {
   if (appointment.status === 'completed') return 'Completed'
   if (appointment.status === 'declined') return 'Declined'
-  if (appointment.cancellationReason?.trim()) {
-    return appointment.cancellationReason.trim()
-  }
+  const reasonLabel = sessionCancelReasonLabel(appointment.cancellationReason)
+  if (reasonLabel) return reasonLabel
   return 'Cancelled'
 }
 
@@ -107,7 +107,7 @@ export function buildTutorSessionHistoryItems(input: {
   return appointments
     .filter(isHistoryAppointment)
     .map((appointment) => {
-      const scheduled = new Date(appointment.scheduledAt)
+      const dateBlock = formatApptDateBlock(appointment.scheduledAt)
       const status = historyStatus(appointment)
       const rating = ratingsByAppointment[appointment.id]?.rating ?? null
       const earnings =
@@ -126,10 +126,9 @@ export function buildTutorSessionHistoryItems(input: {
         subjectColor: getSubjectColor(appointment.subject).color,
         topic: formatTopic(appointment),
         scheduledAt: appointment.scheduledAt,
-        weekday: scheduled.toLocaleDateString('en-US', { weekday: 'short' }),
-        day: String(scheduled.getDate()),
-        monthYear: scheduled.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-        time: scheduled.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+        month: dateBlock.month,
+        day: dateBlock.day,
+        time: formatApptTime(appointment.scheduledAt),
         durationMinutes: appointment.durationMinutes,
         mode: modeKey(appointment.mode),
         modeLabel: modeLabel(appointment.mode),

@@ -26,6 +26,12 @@ const STATUS_CONFIG: Record<
     label: 'Cancelled',
     dot: '#f43f5e',
   },
+  declined: {
+    className: 'sess-status-declined',
+    icon: 'ph:x-circle-fill',
+    label: 'Declined',
+    dot: '#f97316',
+  },
   missed: {
     className: 'sess-status-missed',
     icon: 'ph:warning-fill',

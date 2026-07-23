@@ -22,10 +22,10 @@ interface AppointmentDoc {
   paymentDueAt?: string
   scheduledAt: string
   durationMinutes?: number
+  balanceDue?: number
 }
 
 interface NotificationPrefs {
-  emailBooking: boolean
   pushBooking: boolean
   pushReminder: boolean
 }
@@ -52,6 +52,7 @@ function mapAppointment(id: string, data: FirebaseFirestore.DocumentData): Appoi
     paymentDueAt: toIsoString(data.paymentDueAt) ?? undefined,
     scheduledAt: toIsoString(data.scheduledAt) ?? new Date(0).toISOString(),
     durationMinutes: Number(data.durationMinutes) || 60,
+    balanceDue: Number(data.balanceDue) || 0,
   }
 }
 
@@ -80,11 +81,22 @@ async function getUserEmailAndRole(userId: string): Promise<{ email: string; rol
   }
 }
 
-async function getStudentNotificationPrefs(studentId: string): Promise<NotificationPrefs> {
-  const snap = await getFirestore().doc(`students/${studentId}`).get()
-  const prefs = (snap.data()?.notificationPreferences as Partial<NotificationPrefs> | undefined) ?? {}
+async function getNotificationPrefs(userId: string, role: string): Promise<NotificationPrefs> {
+  const db = getFirestore()
+  let prefs: Partial<NotificationPrefs> = {}
+
+  if (role === 'student') {
+    const snap = await db.doc(`students/${userId}`).get()
+    prefs = (snap.data()?.notificationPreferences as Partial<NotificationPrefs> | undefined) ?? {}
+  } else if (role === 'tutor') {
+    const snap = await db.doc(`tutors/${userId}`).get()
+    prefs = (snap.data()?.notificationPreferences as Partial<NotificationPrefs> | undefined) ?? {}
+  } else if (role === 'parent') {
+    const snap = await db.doc(`users/${userId}`).get()
+    prefs = (snap.data()?.notificationPreferences as Partial<NotificationPrefs> | undefined) ?? {}
+  }
+
   return {
-    emailBooking: prefs.emailBooking !== false,
     pushBooking: prefs.pushBooking !== false,
     pushReminder: prefs.pushReminder !== false,
   }
@@ -112,10 +124,7 @@ async function notifyPayers(
     const user = await getUserEmailAndRole(userId)
     if (!user) continue
 
-    const prefs =
-      user.role === 'student'
-        ? await getStudentNotificationPrefs(userId)
-        : { emailBooking: true, pushBooking: true, pushReminder: true }
+    const prefs = await getNotificationPrefs(userId, user.role)
 
     if (prefs.pushBooking) {
       await createNotification({
@@ -128,7 +137,7 @@ async function notifyPayers(
       })
     }
 
-    if (prefs.emailBooking && user.email) {
+    if (user.email) {
       await sendOptionalEmail({
         to: user.email,
         subject: input.emailSubject,
@@ -176,15 +185,19 @@ export async function runExpireUnpaidAppointments(): Promise<number> {
 
     const tutor = await getUserEmailAndRole(appointment.tutorId)
     if (tutor) {
+      const prefs = await getNotificationPrefs(appointment.tutorId, 'tutor')
       const tutorBody = `${appointment.studentName}'s ${appointment.subject} request on ${when} was auto-cancelled after the ${BOOKING_PAYMENT_DUE_HOURS}-hour payment window.`
-      await createNotification({
-        id: `payment_timeout_tutor_${docSnap.id}`,
-        userId: appointment.tutorId,
-        type: 'booking_cancelled',
-        title: 'Booking auto-cancelled (no payment)',
-        body: tutorBody,
-        link: appointmentsPathForRole('tutor'),
-      })
+
+      if (prefs.pushBooking) {
+        await createNotification({
+          id: `payment_timeout_tutor_${docSnap.id}`,
+          userId: appointment.tutorId,
+          type: 'booking_cancelled',
+          title: 'Booking auto-cancelled (no payment)',
+          body: tutorBody,
+          link: appointmentsPathForRole('tutor'),
+        })
+      }
 
       if (tutor.email) {
         await sendOptionalEmail({
@@ -326,10 +339,7 @@ export async function runSessionReminders(): Promise<number> {
       const user = await getUserEmailAndRole(recipient.userId)
       if (!user) continue
 
-      const prefs =
-        user.role === 'student'
-          ? await getStudentNotificationPrefs(recipient.userId)
-          : { emailBooking: true, pushBooking: true, pushReminder: true }
+      const prefs = await getNotificationPrefs(recipient.userId, user.role)
 
       if (!prefs.pushReminder) continue
 
@@ -347,7 +357,7 @@ export async function runSessionReminders(): Promise<number> {
         link: `/session/${docSnap.id}?from=${encodeURIComponent(appointmentsPathForRole(user.role))}`,
       })
 
-      if (created && user.email && prefs.emailBooking) {
+      if (created && user.email) {
         await sendOptionalEmail({
           to: user.email,
           subject: 'TutorHire session starting soon',
@@ -366,8 +376,59 @@ export async function runSessionReminders(): Promise<number> {
   return sent
 }
 
+export async function runDoorBalanceReminders(): Promise<number> {
+  const db = getFirestore()
+  const snapshot = await db
+    .collection('appointments')
+    .where('paymentStatus', '==', 'balance_due')
+    .where('mode', '==', 'home')
+    .get()
+
+  const DOOR_BALANCE_REMINDER_AFTER_MS = 60 * 60 * 1000
+  let sent = 0
+  const now = Date.now()
+
+  for (const docSnap of snapshot.docs) {
+    const appointment = mapAppointment(docSnap.id, docSnap.data())
+    if (appointment.status !== 'confirmed' && appointment.status !== 'completed') continue
+
+    const balanceDue = appointment.balanceDue ?? 0
+    if (balanceDue <= 0) continue
+
+    const durationMinutes = appointment.durationMinutes || 60
+    const endMs =
+      new Date(appointment.scheduledAt).getTime() + durationMinutes * 60 * 1000
+    if (now < endMs + DOOR_BALANCE_REMINDER_AFTER_MS) continue
+
+    const notificationId = `appt_balance_due_1h_${docSnap.id}`
+    if (await notificationExists(notificationId)) continue
+
+    const prefs = await getNotificationPrefs(appointment.tutorId, 'tutor')
+    if (!prefs.pushBooking) continue
+
+    const when = formatWhen(appointment.scheduledAt)
+    const created = await createNotification({
+      id: notificationId,
+      userId: appointment.tutorId,
+      type: 'payment_reminder',
+      title: 'Confirm door balance',
+      body: `Did you collect ₱${balanceDue.toLocaleString('en-PH')} from ${appointment.studentName} for ${appointment.subject} (${when})? Mark Balance received on Appointments.`,
+      link: '/tutor/appointments',
+    })
+
+    if (created) sent += 1
+  }
+
+  if (sent > 0) {
+    logger.info(`Sent ${sent} door-balance reminder(s)`)
+  }
+
+  return sent
+}
+
 export async function runAppointmentAutomation(): Promise<void> {
   await runExpireUnpaidAppointments()
   await runPaymentReminders()
   await runSessionReminders()
+  await runDoorBalanceReminders()
 }

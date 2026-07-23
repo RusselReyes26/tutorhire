@@ -5,6 +5,10 @@ import {
   TutorProfileReviewPanel,
   TutorProfileReviewStars,
 } from '@/components/student/TutorProfileReviewPanel'
+import { RosarioAddressFields } from '@/components/location/RosarioAddressFields'
+import { NotificationPreferencesSection } from '@/components/settings/NotificationPreferencesSection'
+import { InfoTipButton } from '@/components/ui/InfoTipButton'
+import { ROSARIO_ADDRESS_INCOMPLETE_MESSAGE } from '@/constants/rosarioLocation'
 import { useAuth } from '@/context/AuthContext'
 import { useStudentShell } from '@/context/StudentShellContext'
 import { getOrCreateConversation } from '@/services/messages'
@@ -20,10 +24,16 @@ import {
   grantTutorReviewEligibility,
 } from '@/services/tutorProfileReviews'
 import { isUploadConfigured, uploadStudentProfilePhoto } from '@/services/storage'
-import type { StudentNotificationPreferences } from '@/types/student'
+import type { NotificationPreferences } from '@/types/notificationPreferences'
 import type { TutorProfileReview } from '@/types/tutorProfileReview'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
+import {
+  contactNumberValidationMessage,
+  normalizeContactNumberForSave,
+  sanitizeContactNumberInput,
+} from '@/utils/contactNumber'
 import { buildStudentProgress } from '@/utils/progressData'
+import { formatRosarioAddress } from '@/utils/rosarioAddress'
 import { setStudentProfileCache } from '@/utils/studentProfileStorage'
 import { getInitials } from '@/utils/studentUi'
 import '@/styles/profile.css'
@@ -37,6 +47,8 @@ interface StudentProfileData {
   lastName: string
   email: string
   phone: string
+  barangay: string
+  addressLine: string
   address: string
   grade: string
   school: string
@@ -44,8 +56,6 @@ interface StudentProfileData {
   birthdate: string
   bio: string
 }
-
-interface NotifSettings extends StudentNotificationPreferences {}
 
 interface ConnectedTutor {
   tutorId: string
@@ -62,18 +72,6 @@ const GENDER_OPTIONS = ['Male', 'Female', 'Prefer not to say']
 
 const TUTOR_COLORS = ['#f43f5e', '#10b981', '#8b5cf6', '#f59e0b', '#06b6d4']
 
-const DEFAULT_NOTIF: NotifSettings = {
-  emailBooking: true,
-  emailMessage: true,
-  emailAssignment: true,
-  emailMarketing: false,
-  pushBooking: true,
-  pushMessage: true,
-  pushAssignment: false,
-  pushMarketing: false,
-  pushReminder: true,
-}
-
 function studentProfileToForm(
   student: Awaited<ReturnType<typeof ensureStudentProfile>>,
   email: string,
@@ -83,6 +81,8 @@ function studentProfileToForm(
     lastName: student.lastName,
     email,
     phone: student.phone,
+    barangay: student.barangay,
+    addressLine: student.addressLine,
     address: student.address,
     grade: student.grade,
     school: student.school,
@@ -123,7 +123,7 @@ export function StudentProfilePage() {
   const [isEditing, setIsEditing] = useState(false)
   const [profileData, setProfileData] = useState<StudentProfileData | null>(null)
   const [draft, setDraft] = useState<StudentProfileData | null>(null)
-  const [notifSettings, setNotifSettings] = useState<NotifSettings>(DEFAULT_NOTIF)
+  const [notifSettings, setNotifSettings] = useState<NotificationPreferences | null>(null)
   const [profileReviews, setProfileReviews] = useState<Record<string, TutorProfileReview | null>>({})
   const [reviewingTutorId, setReviewingTutorId] = useState<string | null>(null)
   const [barAnimated, setBarAnimated] = useState(false)
@@ -252,16 +252,26 @@ export function StudentProfilePage() {
 
   const saveProfile = useCallback(async () => {
     if (!profile || !draft) return
+    if (!draft.barangay.trim() || !draft.addressLine.trim()) {
+      showToast(ROSARIO_ADDRESS_INCOMPLETE_MESSAGE, 'ph:warning')
+      return
+    }
+    const phoneError = contactNumberValidationMessage(draft.phone)
+    if (phoneError) {
+      showToast(phoneError, 'ph:warning')
+      return
+    }
     try {
       const saved = await updateStudentProfile(profile.uid, {
         firstName: draft.firstName,
         lastName: draft.lastName,
-        phone: draft.phone,
-        address: draft.address,
+        phone: normalizeContactNumberForSave(draft.phone),
+        barangay: draft.barangay,
+        addressLine: draft.addressLine,
+        address: formatRosarioAddress(draft.barangay, draft.addressLine),
         grade: draft.grade,
         school: draft.school,
         gender: draft.gender,
-        birthdate: draft.birthdate,
         bio: draft.bio,
       })
       setStudentProfileCache(saved)
@@ -278,22 +288,14 @@ export function StudentProfilePage() {
     setDraft(null)
   }, [])
 
-  const toggleNotif = useCallback(
-    (key: keyof NotifSettings) => {
-      if (!profile) return
-      const nextValue = !notifSettings[key]
-      setNotifSettings((current) => ({ ...current, [key]: nextValue }))
-      void updateStudentNotificationPreferences(profile.uid, { [key]: nextValue })
-        .then((saved) => {
-          setNotifSettings(saved.notificationPreferences)
-          showToast('Preference updated', 'ph:check-circle-fill')
-        })
-        .catch((err) => {
-          setNotifSettings((current) => ({ ...current, [key]: !nextValue }))
-          showToast(getFirebaseErrorMessage(err), 'ph:warning')
-        })
+  const updateNotifPrefs = useCallback(
+    async (patch: Partial<NotificationPreferences>) => {
+      if (!profile) throw new Error('Not signed in')
+      const saved = await updateStudentNotificationPreferences(profile.uid, patch)
+      setNotifSettings(saved.notificationPreferences)
+      return saved.notificationPreferences
     },
-    [notifSettings, profile, showToast],
+    [profile],
   )
 
   const openChatWithTutor = useCallback(
@@ -462,6 +464,12 @@ export function StudentProfilePage() {
                 <Icon icon="ph:envelope-simple" style={{ fontSize: 13 }} />
                 {profileData.email}
               </span>
+              {profileData.phone ? (
+                <span className="profile-header-meta-item">
+                  <Icon icon="ph:phone" style={{ fontSize: 13 }} />
+                  {profileData.phone}
+                </span>
+              ) : null}
               <span className="profile-header-meta-item">
                 <Icon icon="ph:calendar" style={{ fontSize: 13 }} />
                 Joined {formatJoined(profile.createdAt)}
@@ -551,14 +559,21 @@ export function StudentProfilePage() {
               </div>
               <div>
                 <label className="profile-label" htmlFor="pPhone">
-                  Phone Number
+                  Contact number{' '}
+                  <span style={{ fontWeight: 500, color: 'var(--text-faint)' }}>(optional)</span>
                 </label>
                 <input
                   className="profile-input"
                   id="pPhone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel"
                   value={formData.phone}
                   disabled={disabled}
-                  onChange={(e) => updateDraft('phone', e.target.value)}
+                  placeholder="09XXXXXXXXX"
+                  onChange={(e) =>
+                    updateDraft('phone', sanitizeContactNumberInput(e.target.value).slice(0, 15))
+                  }
                 />
               </div>
               <div>
@@ -610,29 +625,35 @@ export function StudentProfilePage() {
                 />
               </div>
               <div className="profile-grid-span-2">
-                <label className="profile-label" htmlFor="pAddress">
-                  Address
-                </label>
-                <input
-                  className="profile-input"
-                  id="pAddress"
-                  value={formData.address}
+                <RosarioAddressFields
+                  barangay={formData.barangay}
+                  addressLine={formData.addressLine}
+                  onBarangayChange={(value) => updateDraft('barangay', value)}
+                  onAddressLineChange={(value) => updateDraft('addressLine', value)}
                   disabled={disabled}
-                  onChange={(e) => updateDraft('address', e.target.value)}
+                  required
+                  labelClass="profile-label"
+                  inputClass="profile-input"
+                  selectClass="profile-input"
+                  textareaClass="profile-input"
+                  hintClass="profile-hint"
+                  barangayId="pBarangay"
+                  addressLineId="pAddressLine"
                 />
               </div>
               <div>
-                <label className="profile-label" htmlFor="pBirth">
+                <span className="profile-label" id="pBirthLabel">
                   Birth Date
-                </label>
-                <input
-                  className="profile-input"
-                  type="date"
+                </span>
+                <div
+                  className="profile-input profile-input-locked"
                   id="pBirth"
-                  value={formData.birthdate}
-                  disabled={disabled}
-                  onChange={(e) => updateDraft('birthdate', e.target.value)}
-                />
+                  role="text"
+                  aria-labelledby="pBirthLabel"
+                  aria-readonly="true"
+                >
+                  {formData.birthdate || '—'}
+                </div>
               </div>
               <div className="profile-grid-span-2">
                 <label className="profile-label" htmlFor="pBio">
@@ -705,42 +726,53 @@ export function StudentProfilePage() {
       {activeTab === 'learning' && (
         <>
           <div className="profile-learning-stats profile-fade-in">
-            {[
-              {
-                icon: 'ph:video-camera-fill',
-                color: '#06b6d4',
-                bg: 'rgba(6,182,212,.1)',
-                val: String(progress.sessionsCompleted),
-                label: 'Sessions Done',
-              },
-              {
-                icon: 'ph:clock-fill',
-                color: '#8b5cf6',
-                bg: 'rgba(139,92,246,.1)',
-                val: `${progress.totalHrs}hrs`,
-                label: 'Total Time',
-              },
-              {
-                icon: 'ph:trophy-fill',
-                color: '#f59e0b',
-                bg: 'rgba(245,158,11,.1)',
-                val: progress.avgGrade !== null ? `${progress.avgGrade}%` : '—',
-                label: 'Avg. Grade',
-              },
-              {
-                icon: 'ph:fire-fill',
-                color: '#f43f5e',
-                bg: 'rgba(244,63,94,.1)',
-                val: `${progress.dayStreak} days`,
-                label: 'Streak',
-              },
-            ].map((s) => (
-              <div key={s.label} className="profile-section-card profile-learning-stat">
-                <div className="profile-learning-stat-icon" style={{ background: s.bg }}>
-                  <Icon icon={s.icon} style={{ color: s.color, fontSize: 20 }} />
+            {(
+              [
+                {
+                  tone: 'sessions',
+                  icon: 'ph:video-camera-fill',
+                  val: String(progress.sessionsCompleted),
+                  label: 'Sessions Done',
+                },
+                {
+                  tone: 'hours',
+                  icon: 'ph:clock-fill',
+                  val: `${progress.totalHrs}hrs`,
+                  label: 'Total Time',
+                },
+                {
+                  tone: 'grade',
+                  icon: 'ph:trophy-fill',
+                  val: progress.avgGrade !== null ? `${progress.avgGrade}%` : '—',
+                  label: 'Avg. Grade',
+                  info: {
+                    title: 'Average grade',
+                    description:
+                      'Your average across graded assignments only. Each score is converted to a percent (points earned ÷ max points), then averaged. Assignments that are still pending or submitted but not graded yet are not included. Shows “—” until you have at least one graded assignment.',
+                  },
+                },
+                {
+                  tone: 'streak',
+                  icon: 'ph:fire-fill',
+                  val: `${progress.dayStreak} days`,
+                  label: 'Streak',
+                },
+              ] as const
+            ).map((s) => (
+              <div
+                key={s.label}
+                className={`profile-section-card profile-learning-stat profile-learning-stat--${s.tone}`}
+              >
+                <div className="profile-learning-stat-icon">
+                  <Icon icon={s.icon} className="profile-learning-stat-glyph" />
                 </div>
                 <div className="profile-learning-stat-value">{s.val}</div>
-                <div className="profile-learning-stat-label">{s.label}</div>
+                <div className="profile-learning-stat-label">
+                  <span>{s.label}</span>
+                  {'info' in s && s.info ? (
+                    <InfoTipButton title={s.info.title} description={s.info.description} />
+                  ) : null}
+                </div>
               </div>
             ))}
           </div>
@@ -893,53 +925,14 @@ export function StudentProfilePage() {
         </div>
       )}
 
-      {activeTab === 'notifications' && (
-        <div className="profile-section-card profile-fade-in" style={{ padding: 28 }}>
-          <div className="profile-card-title profile-card-title-tight">
-            <Icon icon="ph:bell-ringing" style={{ color: '#f59e0b', fontSize: 18 }} />
-            Notification Preferences
-          </div>
-          <p className="profile-card-subtitle" style={{ marginBottom: 20 }}>
-            Choose how you want to be notified about your tutoring activity
-          </p>
-
-          {(
-            [
-              ['New Booking Confirmed', 'When a tutor confirms your appointment', 'emailBooking', 'pushBooking'],
-              ['New Messages', 'When you receive a new message', 'emailMessage', 'pushMessage'],
-              ['Assignment Updates', 'When assignments are graded or updated', 'emailAssignment', 'pushAssignment'],
-              ['Marketing & Tips', 'Occasional tips and platform updates', 'emailMarketing', 'pushMarketing'],
-              ['Session Reminders', 'Bell alert ~10 minutes before an online session', 'emailBooking', 'pushReminder'],
-            ] as const
-          ).map(([label, desc, emailKey, pushKey]) => (
-            <div key={label} className="profile-notif-row">
-              <div>
-                <div className="profile-notif-label">{label}</div>
-                <div className="profile-notif-desc">{desc}</div>
-              </div>
-              <div className="profile-notif-toggles">
-                <span className="profile-notif-channel">Email</span>
-                <label className="profile-toggle-switch">
-                  <input
-                    type="checkbox"
-                    checked={notifSettings[emailKey]}
-                    onChange={() => toggleNotif(emailKey)}
-                  />
-                  <span className="profile-toggle-slider" />
-                </label>
-                <span className="profile-notif-channel">Push</span>
-                <label className="profile-toggle-switch">
-                  <input
-                    type="checkbox"
-                    checked={notifSettings[pushKey]}
-                    onChange={() => toggleNotif(pushKey)}
-                  />
-                  <span className="profile-toggle-slider" />
-                </label>
-              </div>
-            </div>
-          ))}
-        </div>
+      {activeTab === 'notifications' && notifSettings && (
+        <NotificationPreferencesSection
+          role="student"
+          variant="profile"
+          initialPrefs={notifSettings}
+          onUpdate={updateNotifPrefs}
+          onToast={showToast}
+        />
       )}
     </>
   )

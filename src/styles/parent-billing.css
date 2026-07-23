@@ -1,0 +1,331 @@
+/* Parent — Billing */
+
+.parent-shell .parent-bill-header {
+  margin-bottom: 24px;
+}
+
+.parent-shell .parent-bill-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.parent-shell .parent-bill-breadcrumb-muted {
+  color: var(--text-faint);
+  text-decoration: none;
+}
+
+.parent-shell .parent-bill-breadcrumb-muted:hover {
+  color: var(--text-tertiary);
+}
+
+.parent-shell .parent-bill-breadcrumb-active {
+  color: #06b6d4;
+}
+
+.parent-shell .parent-bill-title {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--text-primary);
+}
+
+.parent-shell .parent-bill-subtitle {
+  font-size: 13px;
+  color: var(--text-faint);
+  margin-top: 4px;
+}
+
+.parent-shell .parent-bill-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 24px;
+}
+
+.parent-shell .parent-bill-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.25s ease;
+}
+
+.parent-shell .parent-bill-tab:hover {
+  color: var(--text-tertiary);
+}
+
+.parent-shell .parent-bill-tab.active {
+  color: var(--text-primary);
+  border-bottom-color: #06b6d4;
+  background: rgba(6, 182, 212, 0.06);
+}
+
+.parent-shell .parent-bill-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.parent-shell .parent-bill-stat-card {
+  padding: 20px;
+}
+
+.parent-shell .parent-bill-stat-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.parent-shell .parent-bill-stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.parent-shell .parent-bill-stat-label {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.parent-shell .parent-bill-stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.parent-shell .parent-bill-stat-sub {
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-top: 4px;
+}
+
+.parent-shell .parent-bill-main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.parent-shell .parent-bill-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.parent-shell .parent-bill-section-title-spread {
+  justify-content: space-between;
+}
+
+.parent-shell .parent-bill-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 0;
+  height: 160px;
+  padding-bottom: 32px;
+}
+
+.parent-shell .parent-bill-chart-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.parent-shell .parent-bill-chart-bar {
+  width: 60%;
+  max-width: 48px;
+  border-radius: 6px 6px 0 0;
+  transition: height 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.parent-shell .parent-bill-chart-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.parent-shell .parent-bill-chart-label {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.parent-shell .parent-bill-chart-label.current {
+  color: var(--text-tertiary);
+  font-weight: 600;
+}
+
+.parent-shell .parent-bill-child-row {
+  margin-bottom: 18px;
+}
+
+.parent-shell .parent-bill-child-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.parent-shell .parent-bill-child-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.parent-shell .parent-bill-bar-track {
+  height: 6px;
+  background: var(--bar-track, rgba(255, 255, 255, 0.06));
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.parent-shell .parent-bill-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.parent-shell .parent-bill-total-row {
+  padding: 12px 14px;
+  background: var(--bg-inset);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.parent-shell .parent-bill-upcoming-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-inset);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.2s ease;
+}
+
+.parent-shell .parent-bill-upcoming-item:hover {
+  border-color: var(--border-hover);
+}
+
+.parent-shell .parent-bill-upcoming-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: var(--bg-hover);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.parent-shell .parent-bill-warning {
+  padding: 12px 14px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: 10px;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.5;
+}
+
+.parent-shell[data-theme='light'] .parent-bill-warning {
+  background: rgba(245, 158, 11, 0.06);
+  border-color: rgba(245, 158, 11, 0.15);
+}
+
+.parent-shell .parent-bill-txn-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  transition: background 0.2s ease;
+}
+
+.parent-shell .parent-bill-txn-row:hover {
+  background: var(--bg-hover);
+}
+
+.parent-shell .parent-bill-txn-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.parent-shell .parent-bill-empty {
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+
+.parent-shell .parent-bill-link {
+  font-size: 12px;
+  color: #06b6d4;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.parent-shell .parent-bill-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .parent-shell .parent-bill-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .parent-shell .parent-bill-main-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .parent-shell .parent-bill-stats {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,5 +1,14 @@
-import type { AvailabilitySlot } from '@/types/tutor'
+﻿import type { AvailabilitySlot } from '@/types/tutor'
 import type { Appointment, BookableSlot } from '@/types/appointment'
+
+/** Earliest a session can start relative to now (matches Available slots filtering). */
+export const BOOKING_LEAD_MINUTES = 30
+
+/** Statuses that occupy the tutor/student calendar for overlap checks. */
+export const BUSY_APPOINTMENT_STATUSES = new Set<Appointment['status']>([
+  'pending',
+  'confirmed',
+])
 
 const DAY_INDEX: Record<AvailabilitySlot['day'], number> = {
   sunday: 0,
@@ -25,6 +34,126 @@ function overlaps(
   return slotStart < bookedEnd && slotEnd > bookedStart
 }
 
+function sessionEnd(start: Date, durationMinutes: number): Date {
+  return new Date(start.getTime() + durationMinutes * 60 * 1000)
+}
+
+function minutesOfDay(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes()
+}
+
+export function availabilitySlotKey(slot: AvailabilitySlot): string {
+  return `${slot.day}|${slot.startTime}|${slot.endTime}`
+}
+
+export function isSameAvailabilitySlot(a: AvailabilitySlot, b: AvailabilitySlot): boolean {
+  return a.day === b.day && a.startTime === b.startTime && a.endTime === b.endTime
+}
+
+/** Keep first occurrence of each exact day + start + end. */
+export function dedupeAvailabilitySlots(slots: AvailabilitySlot[]): AvailabilitySlot[] {
+  const seen = new Set<string>()
+  const unique: AvailabilitySlot[] = []
+  for (const slot of slots) {
+    const key = availabilitySlotKey(slot)
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(slot)
+  }
+  return unique
+}
+
+export function hasExactAvailabilityDuplicate(
+  slots: AvailabilitySlot[],
+  candidate: AvailabilitySlot,
+): boolean {
+  return slots.some((slot) => isSameAvailabilitySlot(slot, candidate))
+}
+
+export function earliestBookableStart(from = new Date()): Date {
+  return new Date(from.getTime() + BOOKING_LEAD_MINUTES * 60 * 1000)
+}
+
+/** Local `YYYY-MM-DDTHH:mm` for datetime-local min/value. */
+export function toDatetimeLocalValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+export function isBookableStartTime(isoOrLocal: string, from = new Date()): boolean {
+  const start = new Date(isoOrLocal)
+  if (Number.isNaN(start.getTime())) return false
+  return start.getTime() >= earliestBookableStart(from).getTime()
+}
+
+/** True when the full session window fits inside one of the tutor's weekly availability ranges. */
+export function isWithinTutorAvailability(
+  scheduledAt: string,
+  durationMinutes: number,
+  availability: AvailabilitySlot[],
+): boolean {
+  if (availability.length === 0) return false
+
+  const start = new Date(scheduledAt)
+  if (Number.isNaN(start.getTime())) return false
+
+  const end = sessionEnd(start, durationMinutes)
+  // Weekly windows are same-day; reject overnight spans.
+  if (
+    start.getFullYear() !== end.getFullYear() ||
+    start.getMonth() !== end.getMonth() ||
+    start.getDate() !== end.getDate()
+  ) {
+    return false
+  }
+
+  const daySlots = availability.filter((slot) => DAY_INDEX[slot.day] === start.getDay())
+  if (daySlots.length === 0) return false
+
+  const startMins = minutesOfDay(start)
+  const endMins = minutesOfDay(end)
+
+  return daySlots.some((slot) => {
+    const { hours: startH, minutes: startM } = parseTime(slot.startTime)
+    const { hours: endH, minutes: endM } = parseTime(slot.endTime)
+    const windowStart = startH * 60 + startM
+    const windowEnd = endH * 60 + endM
+    if (windowEnd <= windowStart) return false
+    return startMins >= windowStart && endMins <= windowEnd
+  })
+}
+
+type BusyAppointment = Pick<
+  Appointment,
+  'id' | 'scheduledAt' | 'durationMinutes' | 'status'
+>
+
+/** Returns the first busy appointment that overlaps the proposed window, if any. */
+export function findOverlappingAppointment(
+  scheduledAt: string,
+  durationMinutes: number,
+  appointments: BusyAppointment[],
+  options?: { excludeAppointmentId?: string },
+): BusyAppointment | null {
+  const start = new Date(scheduledAt)
+  if (Number.isNaN(start.getTime())) return null
+
+  const end = sessionEnd(start, durationMinutes)
+
+  for (const appt of appointments) {
+    if (options?.excludeAppointmentId && appt.id === options.excludeAppointmentId) continue
+    if (!BUSY_APPOINTMENT_STATUSES.has(appt.status)) continue
+
+    const bookedStart = new Date(appt.scheduledAt)
+    if (Number.isNaN(bookedStart.getTime())) continue
+    const bookedEnd = sessionEnd(bookedStart, appt.durationMinutes)
+
+    if (overlaps(start, end, bookedStart, bookedEnd)) return appt
+  }
+
+  return null
+}
+
 export function generateBookableSlots(
   availability: AvailabilitySlot[],
   bookedAppointments: Appointment[],
@@ -34,6 +163,7 @@ export function generateBookableSlots(
 
   const slots: BookableSlot[] = []
   const now = new Date()
+  const minStart = earliestBookableStart(now)
   const startDate = new Date(now)
   startDate.setHours(0, 0, 0, 0)
 
@@ -62,20 +192,14 @@ export function generateBookableSlots(
 
         if (slotEnd > windowEnd) break
 
-        // Require at least 30 minutes from now
-        const minStart = new Date(now.getTime() + 30 * 60 * 1000)
         if (cursor < minStart) {
           cursor.setHours(cursor.getHours() + 1)
           continue
         }
 
-        const isBooked = bookedAppointments.some((appt) => {
-          if (appt.status === 'declined' || appt.status === 'cancelled') return false
-          const bookedStart = new Date(appt.scheduledAt)
-          const bookedEnd = new Date(bookedStart)
-          bookedEnd.setMinutes(bookedEnd.getMinutes() + appt.durationMinutes)
-          return overlaps(cursor, slotEnd, bookedStart, bookedEnd)
-        })
+        const isBooked = Boolean(
+          findOverlappingAppointment(cursor.toISOString(), 60, bookedAppointments),
+        )
 
         if (!isBooked) {
           slots.push({

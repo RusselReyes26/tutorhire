@@ -1,5 +1,6 @@
 import { Icon } from '@iconify/react'
 import { Link, useLocation } from 'react-router-dom'
+import { tutorhireLogo } from '@/assets'
 import { useAdminShell } from '@/context/AdminShellContext'
 import { getInitials } from '@/utils/studentUi'
 
@@ -10,11 +11,11 @@ type AdminTab =
   | 'users'
   | 'verification'
   | 'credentials'
-  | 'tutors'
   | 'reports'
   | 'announcements'
   | 'settings'
   | 'audit'
+  | 'assignments'
 
 interface NavLinkConfig {
   to?: string
@@ -34,13 +35,25 @@ const OVERVIEW_LINKS: NavLinkConfig[] = [
 const MANAGEMENT_LINKS: NavLinkConfig[] = [
   { to: '/admin?tab=users', tab: 'users', label: 'All Users', icon: 'ph:users' },
   {
+    to: '/admin?tab=assignments',
+    tab: 'assignments',
+    label: 'Assignments',
+    icon: 'ph:clipboard-text',
+  },
+  {
     to: '/admin?tab=verification',
     tab: 'verification',
     label: 'Verification',
     icon: 'ph:seal-check',
     badgeClass: 'warn',
   },
-  { to: '/admin?tab=tutors', tab: 'tutors', label: 'Tutor Profiles', icon: 'ph:user-circle' },
+  {
+    to: '/admin?tab=credentials',
+    tab: 'credentials',
+    label: 'Credentials',
+    icon: 'ph:scroll',
+    badgeClass: 'warn',
+  },
   {
     to: '/admin?tab=reports',
     tab: 'reports',
@@ -98,6 +111,7 @@ export function AdminSidebar({ displayName, onLogOut }: AdminSidebarProps) {
     toggleSidebarCollapsed,
     stats,
     pendingVerifications,
+    pendingCredentials,
     pendingReports,
   } = useAdminShell()
   const initials = getInitials(displayName)
@@ -105,10 +119,10 @@ export function AdminSidebar({ displayName, onLogOut }: AdminSidebarProps) {
 
   function resolveBadge(link: NavLinkConfig): string | number | undefined {
     if (link.badge !== undefined) return link.badge
-    if (link.tab === 'users' && stats) return stats.totalUsers
+    if (link.tab === 'users' && stats) return stats.students + stats.parents + stats.tutors
     if (link.tab === 'verification') return pendingVerifications
+    if (link.tab === 'credentials') return pendingCredentials
     if (link.tab === 'reports') return pendingReports
-    if (link.tab === 'tutors' && stats) return stats.tutors
     if (link.tab === 'revenue') return revenueBadge
     return undefined
   }
@@ -120,7 +134,7 @@ export function AdminSidebar({ displayName, onLogOut }: AdminSidebarProps) {
     const showBadge =
       badge !== undefined &&
       (typeof badge === 'number'
-        ? badge > 0 || link.tab === 'users' || link.tab === 'tutors' || link.tab === 'verification'
+        ? badge > 0 || link.tab === 'users' || link.tab === 'verification' || link.tab === 'credentials'
         : true)
 
     if (!link.to) return null
@@ -161,36 +175,33 @@ export function AdminSidebar({ displayName, onLogOut }: AdminSidebarProps) {
         className={`admin-sidebar${mobileSidebarOpen ? ' open' : ''}${sidebarCollapsed ? ' collapsed' : ''}`}
       >
         <div className="admin-sidebar-header">
-          <Link
-            to="/admin"
-            className="admin-sidebar-brand"
-            title={sidebarCollapsed ? 'TutorHire Admin' : undefined}
-            onClick={() => setMobileSidebarOpen(false)}
-          >
-            <div className="admin-sidebar-logo">
-              <Icon icon="ph:graduation-cap-fill" style={{ color: '#fff', fontSize: 18 }} />
-            </div>
+          <div className="admin-sidebar-brand">
+            <button
+              type="button"
+              className="admin-sidebar-logo-btn"
+              onClick={() => {
+                toggleSidebarCollapsed()
+                setMobileSidebarOpen(false)
+              }}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              <img src={tutorhireLogo} alt="" className="admin-sidebar-logo-img" />
+            </button>
             {!sidebarCollapsed && (
-              <div className="admin-sidebar-brand-text">
+              <Link
+                to="/admin"
+                className="admin-sidebar-brand-text"
+                onClick={() => setMobileSidebarOpen(false)}
+              >
                 <div className="admin-sidebar-brand-name">TutorHire</div>
                 <span className="admin-badge" style={{ marginTop: 4 }}>
                   <Icon icon="ph:shield-star-fill" style={{ fontSize: 10 }} />
                   Admin
                 </span>
-              </div>
+              </Link>
             )}
-          </Link>
-          {!sidebarCollapsed && (
-            <button
-              type="button"
-              className="admin-sidebar-collapse-btn"
-              onClick={toggleSidebarCollapsed}
-              aria-label="Collapse sidebar"
-              title="Collapse sidebar"
-            >
-              <Icon icon="ph:sidebar-simple" width={18} />
-            </button>
-          )}
+          </div>
         </div>
 
         <nav className="admin-sidebar-nav" aria-label="Admin navigation">
@@ -217,15 +228,6 @@ export function AdminSidebar({ displayName, onLogOut }: AdminSidebarProps) {
         <div className="admin-sidebar-footer">
           {sidebarCollapsed ? (
             <div className="admin-sidebar-footer-collapsed">
-              <button
-                type="button"
-                className="admin-sidebar-expand-btn"
-                onClick={toggleSidebarCollapsed}
-                aria-label="Expand sidebar"
-                title="Expand sidebar"
-              >
-                <Icon icon="ph:sidebar-simple" width={18} style={{ transform: 'scaleX(-1)' }} />
-              </button>
               <div className="admin-sidebar-user-avatar" title={displayName}>
                 {initials}
               </div>

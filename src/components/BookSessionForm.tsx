@@ -1,24 +1,44 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Icon } from '@iconify/react'
 import { BookingPaymentTermsCheckbox } from '@/components/booking/BookingPaymentTermsCheckbox'
+import { RosarioAddressFields } from '@/components/location/RosarioAddressFields'
 import { TUTORING_MODES } from '@/constants/tutors'
-import { BOOKING_DEPOSIT_AMOUNT } from '@/constants/bookingPayment'
+import { BOOKING_HOME_DEPOSIT_PERCENT } from '@/constants/bookingPayment'
+import { PARENT_FIRST_BOOKING_ACK_LABEL } from '@/constants/platformLegal'
+import { STUDENT_ELIGIBILITY_PATH } from '@/constants/studentEligibility'
+import { MEETING_PLACE_OPTIONS, ROSARIO_ADDRESS_INCOMPLETE_MESSAGE, type MeetingPlace } from '@/constants/rosarioLocation'
 import { useAuth } from '@/context/AuthContext'
 import { createAppointment, getTutorBookedSlots } from '@/services/appointments'
+import { getParentBookingEligibility } from '@/services/parentBooking'
 import { getLinkedStudents, type LinkedStudent } from '@/services/parents'
 import { getStudentSelfServiceEligibility, type StudentSelfServiceEligibility } from '@/services/studentSafety'
-import { getStudentProfile, saveStudentHomeAddress } from '@/services/students'
+import { getStudentProfile, saveStudentRosarioAddress } from '@/services/students'
+import { acknowledgeParentBookingPolicy } from '@/services/users'
 import type { TutorProfile, TutoringMode } from '@/types/tutor'
 import type { UiVariant } from '@/types/ui'
 import { isElevatedVariant, shellClasses } from '@/types/ui'
 import { calculateSessionPayment } from '@/utils/bookingPayment'
-import { generateBookableSlots } from '@/utils/scheduling'
+import {
+  BOOKING_LEAD_MINUTES,
+  earliestBookableStart,
+  generateBookableSlots,
+  isBookableStartTime,
+  isWithinTutorAvailability,
+  toDatetimeLocalValue,
+} from '@/utils/scheduling'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
+import { formatMeetingPlaceLabel, formatRosarioAddress, formatServedBarangaysList, sortServedBarangays, tutorServesBarangay } from '@/utils/rosarioAddress'
 import { isTutorBookable } from '@/utils/verification'
+import { needsParentBookingPolicyAck } from '@/utils/platformLegal'
+
+function meetingPlaceOptions(tutor: TutorProfile): { value: MeetingPlace; label: string }[] {
+  return MEETING_PLACE_OPTIONS.filter((option) => tutor.meetingPlaces.includes(option.value))
+}
 
 interface BookSessionFormProps {
   tutor: TutorProfile
-  onSuccess: () => void
+  onSuccess: (appointmentId: string) => void
   variant?: UiVariant
   previewDisabled?: boolean
 }
@@ -27,12 +47,12 @@ function defaultManualDateTime(): string {
   const date = new Date()
   date.setDate(date.getDate() + 1)
   date.setHours(10, 0, 0, 0)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T10:00`
+  const earliest = earliestBookableStart()
+  return toDatetimeLocalValue(date.getTime() < earliest.getTime() ? earliest : date)
 }
 
 export function BookSessionForm({ tutor, onSuccess, variant = 'default', previewDisabled = false }: BookSessionFormProps) {
-  const { profile } = useAuth()
+  const { profile, refreshProfile } = useAuth()
   const [subject, setSubject] = useState(tutor.subjects[0] ?? '')
   const [mode, setMode] = useState<TutoringMode>(
     tutor.mode === 'both' ? 'online' : tutor.mode,
@@ -50,13 +70,22 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
   const [selectedStudentId, setSelectedStudentId] = useState('')
   const [loadingStudents, setLoadingStudents] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
-  const [homeAddress, setHomeAddress] = useState('')
+  const [parentBookingAcknowledged, setParentBookingAcknowledged] = useState(false)
+  const [meetingPlace, setMeetingPlace] = useState<MeetingPlace>('student_home')
+  const [studentBarangay, setStudentBarangay] = useState('')
+  const [studentAddressLine, setStudentAddressLine] = useState('')
   const [loadingHomeAddress, setLoadingHomeAddress] = useState(false)
+  const [profileBarangayUnavailable, setProfileBarangayUnavailable] = useState<string | null>(null)
   const [studentEligibility, setStudentEligibility] = useState<StudentSelfServiceEligibility | null>(null)
   const [loadingStudentEligibility, setLoadingStudentEligibility] = useState(false)
+  const [childEligibility, setChildEligibility] = useState<StudentSelfServiceEligibility | null>(null)
+  const [loadingChildEligibility, setLoadingChildEligibility] = useState(false)
+  const [parentEligibility, setParentEligibility] = useState<Awaited<ReturnType<typeof getParentBookingEligibility>> | null>(null)
+  const [loadingParentEligibility, setLoadingParentEligibility] = useState(false)
 
   const isParent = profile?.role === 'parent'
   const isStudent = profile?.role === 'student'
+  const showParentBookingAck = isParent && needsParentBookingPolicyAck(profile)
   const hasAvailability = tutor.availability.length > 0
   const bookable = isTutorBookable(tutor)
 
@@ -78,6 +107,30 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
   }, [profile, isParent, previewDisabled])
 
   useEffect(() => {
+    if (previewDisabled || !profile || !isParent) {
+      setParentEligibility(null)
+      return
+    }
+
+    let cancelled = false
+    setLoadingParentEligibility(true)
+    getParentBookingEligibility(profile.uid)
+      .then((eligibility) => {
+        if (!cancelled) setParentEligibility(eligibility)
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getFirebaseErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingParentEligibility(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [profile, isParent, previewDisabled])
+
+  useEffect(() => {
     if (previewDisabled || !profile || !isStudent) return
 
     setLoadingStudentEligibility(true)
@@ -86,6 +139,36 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
       .catch((err) => setError(getFirebaseErrorMessage(err)))
       .finally(() => setLoadingStudentEligibility(false))
   }, [profile, isStudent, previewDisabled])
+
+  useEffect(() => {
+    if (previewDisabled || !profile || !isParent || !selectedStudentId) {
+      setChildEligibility(null)
+      return
+    }
+
+    let cancelled = false
+    setLoadingChildEligibility(true)
+    Promise.all([
+      getStudentSelfServiceEligibility(selectedStudentId),
+      getParentBookingEligibility(profile.uid, selectedStudentId),
+    ])
+      .then(([child, parent]) => {
+        if (!cancelled) {
+          setChildEligibility(child)
+          setParentEligibility(parent)
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) setError(getFirebaseErrorMessage(err))
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingChildEligibility(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [profile, isParent, previewDisabled, selectedStudentId])
 
   useEffect(() => {
     if (previewDisabled) {
@@ -111,10 +194,35 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
   }, [tutor, previewDisabled])
 
   const bookingStudentId = isParent ? selectedStudentId : profile?.uid ?? ''
+  const availableMeetingPlaces = meetingPlaceOptions(tutor)
+  const singleMeetingPlace = availableMeetingPlaces.length === 1
+  const servedBarangays = useMemo(
+    () => sortServedBarangays(tutor.serviceBarangays ?? []),
+    [tutor.serviceBarangays],
+  )
+  const isStudentHomeBooking = mode === 'home' && meetingPlace === 'student_home'
+  const trimmedStudentBarangay = studentBarangay.trim()
+  const studentBarangayServed =
+    trimmedStudentBarangay.length > 0 && tutorServesBarangay(tutor, trimmedStudentBarangay)
+  const homeAddressReady =
+    !isStudentHomeBooking ||
+    (servedBarangays.length > 0 &&
+      trimmedStudentBarangay.length > 0 &&
+      studentAddressLine.trim().length > 0 &&
+      studentBarangayServed)
+
+  useEffect(() => {
+    if (mode !== 'home' || availableMeetingPlaces.length === 0) return
+    if (!availableMeetingPlaces.some((option) => option.value === meetingPlace)) {
+      setMeetingPlace(availableMeetingPlaces[0]!.value)
+    }
+  }, [availableMeetingPlaces, meetingPlace, mode])
 
   useEffect(() => {
     if (previewDisabled || mode !== 'home' || !bookingStudentId) {
-      setHomeAddress('')
+      setStudentBarangay('')
+      setStudentAddressLine('')
+      setProfileBarangayUnavailable(null)
       return
     }
 
@@ -123,10 +231,25 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
 
     getStudentProfile(bookingStudentId)
       .then((studentProfile) => {
-        if (!cancelled) setHomeAddress(studentProfile?.address?.trim() ?? '')
+        if (cancelled) return
+        const savedBarangay = studentProfile?.barangay?.trim() ?? ''
+        if (savedBarangay && tutorServesBarangay(tutor, savedBarangay)) {
+          setStudentBarangay(savedBarangay)
+          setProfileBarangayUnavailable(null)
+        } else if (savedBarangay) {
+          setStudentBarangay('')
+          setProfileBarangayUnavailable(savedBarangay)
+        } else {
+          setStudentBarangay('')
+          setProfileBarangayUnavailable(null)
+        }
+        setStudentAddressLine(studentProfile?.addressLine ?? '')
       })
       .catch(() => {
-        if (!cancelled) setHomeAddress('')
+        if (!cancelled) {
+          setStudentBarangay('')
+          setStudentAddressLine('')
+        }
       })
       .finally(() => {
         if (!cancelled) setLoadingHomeAddress(false)
@@ -135,7 +258,7 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
     return () => {
       cancelled = true
     }
-  }, [bookingStudentId, mode, previewDisabled])
+  }, [bookingStudentId, mode, previewDisabled, tutor.serviceBarangays])
 
   const modeOptions =
     tutor.mode === 'both'
@@ -163,6 +286,12 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         setError('Please select which child this session is for.')
         return
       }
+      const eligibility =
+        childEligibility ?? (await getStudentSelfServiceEligibility(selectedStudentId))
+      if (!eligibility.canBook) {
+        setError(eligibility.reason ?? 'This student cannot book sessions right now.')
+        return
+      }
     }
 
     const chosenTime =
@@ -173,9 +302,26 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
       setError('Please pick a valid date and time.')
       return
     }
+    if (!isBookableStartTime(chosenTime)) {
+      setError(
+        `That time has already passed (or starts within ${BOOKING_LEAD_MINUTES} minutes). Pick a later slot.`,
+      )
+      return
+    }
+    if (!isWithinTutorAvailability(chosenTime, 60, tutor.availability)) {
+      setError(
+        'That time is outside this tutor’s weekly availability. Pick an available slot or another time within their hours.',
+      )
+      return
+    }
 
     if (!termsAccepted) {
       setError('Please accept the booking payment and cancellation terms.')
+      return
+    }
+
+    if (showParentBookingAck && !parentBookingAcknowledged) {
+      setError('Please confirm parent booking responsibilities before your first booking.')
       return
     }
 
@@ -188,26 +334,65 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         ? linkedStudents.find((s) => s.uid === selectedStudentId)
         : null
       const studentId = isParent ? selectedStudentId : profile.uid
-      let sessionHomeAddress: string | null = null
+      let appointmentMeetingPlace: MeetingPlace | null = null
+      let sessionBarangay: string | null = null
+      let sessionAddressLine: string | null = null
+      let sessionAddress: string | null = null
 
       if (mode === 'home') {
-        sessionHomeAddress = homeAddress.trim()
-        if (!sessionHomeAddress) {
-          setError('Enter the home address where the tutor should visit.')
+        if (availableMeetingPlaces.length === 0) {
+          setError('This tutor has not finished home-session settings yet.')
           setSubmitting(false)
           return
         }
 
-        try {
-          await saveStudentHomeAddress(studentId, sessionHomeAddress)
-        } catch (err) {
-          setError(getFirebaseErrorMessage(err))
+        appointmentMeetingPlace = meetingPlace
+        if (!tutor.meetingPlaces.includes(appointmentMeetingPlace)) {
+          setError('The tutor does not offer the selected meeting place.')
           setSubmitting(false)
           return
+        }
+
+        if (appointmentMeetingPlace === 'student_home') {
+          const barangay = studentBarangay.trim()
+          const addressLine = studentAddressLine.trim()
+          if (!barangay || !addressLine) {
+            setError(ROSARIO_ADDRESS_INCOMPLETE_MESSAGE)
+            setSubmitting(false)
+            return
+          }
+          if (!tutorServesBarangay(tutor, barangay)) {
+            setError(
+              `This tutor does not serve ${barangay}. They serve: ${formatServedBarangaysList(servedBarangays)}.`,
+            )
+            setSubmitting(false)
+            return
+          }
+
+          try {
+            await saveStudentRosarioAddress(studentId, barangay, addressLine)
+          } catch (err) {
+            setError(getFirebaseErrorMessage(err, { context: 'booking' }))
+            setSubmitting(false)
+            return
+          }
+
+          sessionBarangay = barangay
+          sessionAddressLine = addressLine
+          sessionAddress = formatRosarioAddress(barangay, addressLine)
+        } else {
+          if (!tutor.barangay.trim() || !tutor.addressLine.trim()) {
+            setError('Tutor home address is not set up yet. Choose another meeting place.')
+            setSubmitting(false)
+            return
+          }
+          sessionBarangay = tutor.barangay
+          sessionAddressLine = tutor.addressLine
+          sessionAddress = formatRosarioAddress(tutor.barangay, tutor.addressLine)
         }
       }
 
-      await createAppointment({
+      const appointmentId = await createAppointment({
         tutorId: tutor.uid,
         tutorName: tutor.displayName,
         studentId,
@@ -219,14 +404,19 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
         notes: notes.trim(),
         hourlyRate: tutor.hourlyRate,
         termsAcceptedBy: profile.uid,
-        sessionHomeAddress,
+        meetingPlace: appointmentMeetingPlace,
+        sessionBarangay,
+        sessionAddressLine,
+        sessionAddress,
       })
-      setMessage(
-        'Booking request sent! Submit GCash/Maya payment within 24 hours on your Appointments page.',
-      )
-      onSuccess()
+      if (showParentBookingAck) {
+        await acknowledgeParentBookingPolicy(profile.uid)
+        await refreshProfile()
+      }
+      setMessage('')
+      onSuccess(appointmentId)
     } catch (err) {
-      setError(getFirebaseErrorMessage(err))
+      setError(getFirebaseErrorMessage(err, { context: 'booking' }))
     } finally {
       setSubmitting(false)
     }
@@ -292,7 +482,7 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
     )
   }
 
-  if (loadingSlots || (isParent && loadingStudents) || (isStudent && loadingStudentEligibility)) {
+  if (loadingSlots || (isParent && (loadingStudents || loadingParentEligibility)) || (isStudent && loadingStudentEligibility)) {
     return (
       <p className={elevated ? shell.loadingText : 'text-sm text-slate-500'}>
         Loading available times...
@@ -304,12 +494,24 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
     return null
   }
 
+  if (isParent && parentEligibility && !parentEligibility.verified) {
+    return (
+      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <p className="font-medium">Parent verification required</p>
+        <p className="mt-1">{parentEligibility.reason}</p>
+        <Link to="/parent/verification" className="mt-3 inline-block font-medium text-brand-700 underline">
+          Complete verification →
+        </Link>
+      </div>
+    )
+  }
+
   if (isParent && linkedStudents.length === 0) {
     return (
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         <p className="font-medium">Link a student first</p>
         <p className="mt-1">
-          Add your child&apos;s student account before booking a session on their behalf.
+          Add your child&apos;s student account and wait for them to confirm the link before booking.
         </p>
         <Link to="/parent/children" className="mt-3 inline-block font-medium text-brand-700 underline">
           Manage children →
@@ -319,26 +521,69 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
   }
 
   if (isStudent && studentEligibility && !studentEligibility.canBook) {
-    const profilePath = '/student/profile'
+    const profilePath = studentEligibility.birthdateMissing || studentEligibility.teenConsentMissing
+      ? '/student/eligibility-setup'
+      : '/student/settings'
+    const title = studentEligibility.suspended
+      ? 'Booking temporarily suspended'
+      : studentEligibility.teenConsentMissing
+        ? 'Parental permission required'
+        : studentEligibility.birthdateMissing
+          ? 'Complete your profile'
+          : studentEligibility.requiresParentLink
+            ? 'Parent link required'
+            : 'Booking not available'
     return (
       <div className={elevated ? shell.alertWarning : 'rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900'}>
-        <p className="font-medium">Parent approval required</p>
+        <p className="font-medium">{title}</p>
         <p className="mt-1">{studentEligibility.reason}</p>
-        {studentEligibility.birthdateMissing ? (
+        {!studentEligibility.suspended &&
+        (studentEligibility.birthdateMissing || studentEligibility.teenConsentMissing) ? (
           <Link
             to={profilePath}
             className={elevated ? 'student-link' : 'mt-3 inline-block font-medium text-brand-700 underline'}
             style={elevated ? { display: 'inline-block', marginTop: 12 } : undefined}
           >
-            Complete your profile →
+            Complete eligibility setup →
           </Link>
-        ) : (
-          <p className="mt-2" style={{ fontSize: 12, opacity: 0.9 }}>
-            Your parent can link your account from their dashboard under My children.
-          </p>
-        )}
+        ) : !studentEligibility.suspended && studentEligibility.requiresParentLink ? (
+          <>
+            <Link
+              to="/student/settings"
+              className={elevated ? 'student-link' : 'mt-3 inline-block font-medium text-brand-700 underline'}
+              style={elevated ? { display: 'inline-block', marginTop: 12 } : undefined}
+            >
+              Confirm parent link in Settings →
+            </Link>
+            <p className="mt-2" style={{ fontSize: 12, opacity: 0.9 }}>
+              Your parent must complete verification and send a link request from My children.
+            </p>
+          </>
+        ) : null}
       </div>
     )
+  }
+
+  if (
+    isParent &&
+    selectedStudentId &&
+    ((childEligibility && !childEligibility.canBook) ||
+      (parentEligibility && !parentEligibility.canBook))
+  ) {
+    const childName = linkedStudents.find((s) => s.uid === selectedStudentId)?.displayName ?? 'This student'
+    const reason = parentEligibility?.reason ?? childEligibility?.reason
+    return (
+      <div className={elevated ? shell.alertWarning : 'rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900'}>
+        <p className="font-medium">
+          {childEligibility?.suspended ? `${childName} cannot book right now` : 'Booking not available'}
+        </p>
+        <p className="mt-1">{reason}</p>
+      </div>
+    )
+  }
+
+  if (isParent && selectedStudentId && loadingChildEligibility) {
+    return <p className="text-sm text-slate-600">Checking booking eligibility…</p>
   }
 
   if (!hasAvailability) {
@@ -485,10 +730,14 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
             id="manual"
             type="datetime-local"
             required
+            min={toDatetimeLocalValue(earliestBookableStart())}
             value={manualDateTime}
             onChange={(e) => setManualDateTime(e.target.value)}
             className={inputClass}
           />
+          <p className={elevated ? 'tutor-form-hint student-form-hint' : 'mt-1 text-xs text-slate-500'}>
+            Must fall within this tutor’s weekly availability and not overlap an existing session.
+          </p>
         </div>
       )}
 
@@ -518,7 +767,8 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
           }
           return (
             <>
-              Pay <strong>₱{quote.amountRequiredNow}</strong> deposit within 24 hours
+              Pay <strong>₱{quote.amountRequiredNow}</strong> deposit ({BOOKING_HOME_DEPOSIT_PERCENT}% of session fee)
+              within 24 hours
               {quote.balanceDue > 0 ? (
                 <>
                   {' '}
@@ -532,31 +782,112 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
 
       <BookingPaymentTermsCheckbox checked={termsAccepted} onChange={setTermsAccepted} />
 
-      {mode === 'home' && (
-        <div>
-          <label htmlFor="homeAddress" className={labelClass}>
-            Home address
-          </label>
-          <textarea
-            id="homeAddress"
-            rows={2}
+      {showParentBookingAck && (
+        <label className={`flex items-start gap-3 text-sm${elevated ? ' tutor-form-hint' : ''}`}>
+          <input
+            type="checkbox"
+            checked={parentBookingAcknowledged}
+            onChange={(e) => setParentBookingAcknowledged(e.target.checked)}
+            className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
             required
-            value={homeAddress}
-            onChange={(e) => setHomeAddress(e.target.value)}
-            placeholder={
-              isParent
-                ? 'Street, barangay, and landmarks for the home visit'
-                : 'Your home address for the tutor visit'
-            }
-            className={textareaClass}
-            disabled={loadingHomeAddress}
           />
-          <p className={elevated ? 'tutor-form-hint student-form-hint' : 'text-xs text-slate-500'} style={{ marginTop: 6 }}>
-            {loadingHomeAddress
-              ? 'Loading saved address...'
-              : `Saved on the student profile for future bookings. Shared with the tutor only after the ₱${BOOKING_DEPOSIT_AMOUNT} deposit is submitted or the booking is confirmed.`}
-          </p>
+          <span style={{ color: 'var(--text-secondary, #475569)', lineHeight: 1.55 }}>
+            {PARENT_FIRST_BOOKING_ACK_LABEL}{' '}
+            <Link to={STUDENT_ELIGIBILITY_PATH} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline">
+              Student eligibility policy
+            </Link>
+          </span>
+        </label>
+      )}
+
+      {mode === 'home' && availableMeetingPlaces.length > 0 && (
+        <div>
+          <label htmlFor="meetingPlace" className={labelClass}>
+            Meeting place
+          </label>
+          <select
+            id="meetingPlace"
+            value={meetingPlace}
+            onChange={(e) => setMeetingPlace(e.target.value as MeetingPlace)}
+            className={selectClass}
+            disabled={singleMeetingPlace}
+          >
+            {availableMeetingPlaces.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          {singleMeetingPlace && (
+            <p className={elevated ? 'tutor-form-hint student-form-hint' : 'text-xs text-slate-500'} style={{ marginTop: 6 }}>
+              This tutor only offers {formatMeetingPlaceLabel(meetingPlace).toLowerCase()} sessions.
+            </p>
+          )}
         </div>
+      )}
+
+      {mode === 'home' && meetingPlace === 'student_home' && (
+        <RosarioAddressFields
+          barangay={studentBarangay}
+          addressLine={studentAddressLine}
+          onBarangayChange={(value) => {
+            setStudentBarangay(value)
+            if (profileBarangayUnavailable) setProfileBarangayUnavailable(null)
+          }}
+          onAddressLineChange={setStudentAddressLine}
+          disabled={loadingHomeAddress}
+          required
+          barangayOptions={servedBarangays}
+          labelClass={labelClass}
+          inputClass={inputClass}
+          selectClass={selectClass}
+          textareaClass={textareaClass}
+          hintClass={elevated ? 'tutor-form-hint student-form-hint' : 'text-xs text-slate-500 mt-1'}
+          barangayId="booking-student-barangay"
+          addressLineId="booking-student-address-line"
+        />
+      )}
+
+      {isStudentHomeBooking && servedBarangays.length === 0 && (
+        <p className={elevated ? shell.alertWarning : 'rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900'}>
+          This tutor has not listed home-service barangays yet. Try online sessions or another tutor.
+        </p>
+      )}
+
+      {isStudentHomeBooking && profileBarangayUnavailable && (
+        <p className={elevated ? shell.alertWarning : 'rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900'}>
+          {isParent ? "Your child's" : 'Your'} saved barangay <strong>{profileBarangayUnavailable}</strong> is
+          outside this tutor&apos;s service area. They serve:{' '}
+          <strong>{formatServedBarangaysList(servedBarangays)}</strong>. Select a served barangay below or{' '}
+          <Link
+            to={`/tutors?barangay=${encodeURIComponent(profileBarangayUnavailable)}`}
+            className={elevated ? shell.link : 'font-medium text-brand-700 underline'}
+          >
+            find tutors in {profileBarangayUnavailable}
+          </Link>
+          .
+        </p>
+      )}
+
+      {isStudentHomeBooking && studentBarangayServed && (
+        <p className={elevated ? shell.alertSuccess : 'rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800'}>
+          <Icon icon="ph:check-circle-fill" width={14} style={{ marginRight: 6, verticalAlign: '-2px' }} />
+          This tutor serves <strong>{trimmedStudentBarangay}</strong>.
+        </p>
+      )}
+
+      {mode === 'home' && meetingPlace === 'tutor_home' && (
+        <p className={elevated ? 'tutor-form-hint student-form-hint' : 'text-xs text-slate-500'}>
+          The tutor&apos;s home address in Rosario will appear after you submit the{' '}
+          {BOOKING_HOME_DEPOSIT_PERCENT}% deposit or the booking is confirmed.
+        </p>
+      )}
+
+      {mode === 'home' && meetingPlace === 'student_home' && (
+        <p className={elevated ? 'tutor-form-hint student-form-hint' : 'text-xs text-slate-500'}>
+          Saved on the student profile for future bookings. Shared with the tutor only after the{' '}
+          {BOOKING_HOME_DEPOSIT_PERCENT}% deposit is submitted or the booking is confirmed.
+        </p>
       )}
 
       {error && <p className={elevated ? shell.alertError : 'text-sm text-red-600'}>{error}</p>}
@@ -564,7 +895,7 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || !homeAddressReady}
         className={elevated ? 'btn-primary' : 'w-full rounded-lg bg-brand-600 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60'}
         style={elevated ? { width: '100%', justifyContent: 'center' } : undefined}
       >

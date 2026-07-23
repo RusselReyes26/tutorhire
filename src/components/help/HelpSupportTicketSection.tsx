@@ -30,8 +30,8 @@ export function HelpSupportTicketSection({
   autoOpen,
   onAutoOpenHandled,
   onSubmitted,
-  title = 'Submit a Report',
-  description = 'Open a support ticket for account deletion, payments, technical issues, or other concerns.',
+  title = 'Submit a support ticket',
+  description = 'For account deletion, payment questions, technical issues, or other platform concerns — not for reporting another user.',
 }: HelpSupportTicketSectionProps) {
   const { profile } = useAuth()
   const [open, setOpen] = useState(false)
@@ -71,7 +71,7 @@ export function HelpSupportTicketSection({
           <div className="help-support-banner-actions">
             <button type="button" className="btn-primary" style={{ fontSize: 12, padding: '9px 16px' }} onClick={() => setOpen(true)}>
               <Icon icon="ph:ticket-fill" width={14} />
-              Submit Ticket
+              Submit support ticket
             </button>
             <Link to={settingsPath} className="btn-ghost" style={{ fontSize: 12, padding: '9px 14px', textDecoration: 'none' }}>
               My Reports
@@ -102,7 +102,7 @@ export function HelpSupportTicketSection({
               <Icon icon="ph:ticket-fill" style={{ color: '#f43f5e', fontSize: 18 }} />
             </span>
             <span className="help-support-action-body">
-              <span className="help-support-action-title">Submit Ticket</span>
+              <span className="help-support-action-title">Submit support ticket</span>
               <span className="help-support-action-desc">
                 Account deletion, payments, platform issues, and more
               </span>
@@ -123,8 +123,9 @@ export function HelpSupportTicketSection({
         </div>
 
         <p className="help-support-footnote">
-          To report a tutor or session issue, open{' '}
-          <Link to={appointmentsPath}>Appointments</Link> and use Report on the booking.
+          To report a tutor, student, or session problem, open{' '}
+          <Link to={appointmentsPath}>Appointments</Link> and use <strong>Report</strong> on the booking — not a
+          support ticket.
         </p>
       </div>
       {modal}

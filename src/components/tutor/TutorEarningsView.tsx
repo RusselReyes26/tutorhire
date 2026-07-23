@@ -378,7 +378,7 @@ export function TutorEarningsView({
                   Payment Details
                 </div>
                 <Link
-                  to="/tutor/profile?mode=edit#tutor-credentials"
+                  to="/tutor/profile?mode=edit&section=payment"
                   className={`tutor-earn-payout-card${hasGcash ? ' active' : ''}`}
                   style={{ marginBottom: 10 }}
                 >
@@ -429,7 +429,7 @@ export function TutorEarningsView({
                 </Link>
 
                 <Link
-                  to="/tutor/profile?mode=edit#tutor-credentials"
+                  to="/tutor/profile?mode=edit&section=payment"
                   className={`tutor-earn-payout-card${hasMaya && !hasGcash ? ' active' : ''}`}
                 >
                   <div

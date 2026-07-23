@@ -1,5 +1,6 @@
 import { Icon } from '@iconify/react'
 import { Link, useLocation } from 'react-router-dom'
+import { tutorhireLogo } from '@/assets'
 import { useParentShell } from '@/context/ParentShellContext'
 import { isNavLinkActive } from '@/layouts/navLinks'
 import { getInitials } from '@/utils/studentUi'
@@ -22,11 +23,12 @@ const MAIN_LINKS: NavLinkConfig[] = [
 ]
 
 const FAMILY_LINKS: NavLinkConfig[] = [
-  { label: 'Progress Reports', icon: 'ph:chart-line-up', placeholder: true },
-  { label: 'Billing', icon: 'ph:credit-card', placeholder: true },
+  { label: 'Progress Reports', icon: 'ph:chart-line-up', to: '/parent/progress' },
+  { label: 'Billing', icon: 'ph:credit-card', to: '/parent/billing' },
 ]
 
 const ACCOUNT_LINKS: NavLinkConfig[] = [
+  { to: '/parent/verification', label: 'Verification', icon: 'ph:shield-check' },
   { to: '/parent/settings', label: 'Settings', icon: 'ph:gear-six' },
   { to: '/parent/help', label: 'Help Center', icon: 'ph:lifebuoy' },
 ]
@@ -84,7 +86,7 @@ function NavSection({
   return (
     <>
       {!collapsed && (
-        <div className="parent-nav-section-label" style={{ paddingTop: title === 'Main' ? 0 : 20 }}>
+        <div className="parent-nav-section-label" style={{ paddingTop: title === 'Main' ? 0 : 12 }}>
           {title}
         </div>
       )}
@@ -153,10 +155,11 @@ function NavSection({
 
 interface ParentSidebarProps {
   displayName: string
+  photoURL?: string | null
   onLogOut: () => void
 }
 
-export function ParentSidebar({ displayName, onLogOut }: ParentSidebarProps) {
+export function ParentSidebar({ displayName, photoURL, onLogOut }: ParentSidebarProps) {
   const {
     mobileSidebarOpen,
     setMobileSidebarOpen,
@@ -165,6 +168,25 @@ export function ParentSidebar({ displayName, onLogOut }: ParentSidebarProps) {
     childrenCount,
   } = useParentShell()
   const initials = getInitials(displayName)
+
+  function UserAvatar({ title }: { title?: string }) {
+    if (photoURL?.trim()) {
+      return (
+        <img
+          src={photoURL}
+          alt=""
+          title={title}
+          className="parent-sidebar-user-avatar"
+          style={{ objectFit: 'cover' }}
+        />
+      )
+    }
+    return (
+      <div className="parent-sidebar-user-avatar" title={title}>
+        {initials}
+      </div>
+    )
+  }
 
   return (
     <>
@@ -185,7 +207,7 @@ export function ParentSidebar({ displayName, onLogOut }: ParentSidebarProps) {
             onClick={() => setMobileSidebarOpen(false)}
           >
             <div className="parent-sidebar-logo">
-              <Icon icon="ph:graduation-cap-fill" style={{ color: '#fff', fontSize: 18 }} />
+              <img src={tutorhireLogo} alt="" className="parent-sidebar-logo-img" />
             </div>
             {!sidebarCollapsed && (
               <div className="parent-sidebar-brand-text">
@@ -225,9 +247,7 @@ export function ParentSidebar({ displayName, onLogOut }: ParentSidebarProps) {
               >
                 <Icon icon="ph:sidebar-simple" width={18} style={{ transform: 'scaleX(-1)' }} />
               </button>
-              <div className="parent-sidebar-user-avatar" title={displayName}>
-                {initials}
-              </div>
+              <UserAvatar title={displayName} />
               <button
                 type="button"
                 className="parent-sidebar-sign-out"
@@ -240,7 +260,7 @@ export function ParentSidebar({ displayName, onLogOut }: ParentSidebarProps) {
             </div>
           ) : (
             <div className="parent-sidebar-footer-expanded">
-              <div className="parent-sidebar-user-avatar">{initials}</div>
+              <UserAvatar />
               <div className="parent-sidebar-user-info">
                 <div className="parent-sidebar-user-name">{displayName}</div>
                 <div className="parent-sidebar-user-plan">

@@ -1,5 +1,4 @@
 import {
-  addDoc,
   collection,
   doc,
   getDocs,
@@ -8,6 +7,7 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
   type Timestamp,
 } from 'firebase/firestore'
 import { VERIFICATION_FEE } from '@/constants/verification'
@@ -73,6 +73,11 @@ async function generateCredentialId(): Promise<string> {
   return `TH-VER-${String(maxSeq + 1).padStart(4, '0')}`
 }
 
+/** Next credential ID that would be assigned on approval (for admin preview). */
+export async function previewNextCredentialId(): Promise<string> {
+  return generateCredentialId()
+}
+
 export async function getLatestApplication(
   tutorId: string,
 ): Promise<VerificationApplication | null> {
@@ -93,7 +98,10 @@ export async function getLatestApplication(
 export async function submitVerificationApplication(
   input: SubmitVerificationInput,
 ): Promise<string> {
-  const docRef = await addDoc(collection(db, 'verificationApplications'), {
+  const applicationRef = doc(collection(db, 'verificationApplications'))
+  const batch = writeBatch(db)
+
+  batch.set(applicationRef, {
     ...input,
     paymentAmount: VERIFICATION_FEE,
     status: 'pending_review',
@@ -103,13 +111,14 @@ export async function submitVerificationApplication(
     submittedAt: serverTimestamp(),
   })
 
-  await updateDoc(doc(db, 'tutors', input.tutorId), {
+  batch.update(doc(db, 'tutors', input.tutorId), {
     verificationStatus: 'pending_review',
     verified: false,
     updatedAt: serverTimestamp(),
   })
 
-  return docRef.id
+  await batch.commit()
+  return applicationRef.id
 }
 
 export async function getPendingApplications(): Promise<VerificationApplication[]> {
@@ -124,10 +133,19 @@ export async function getPendingApplications(): Promise<VerificationApplication[
 }
 
 export async function getAllApplications(): Promise<VerificationApplication[]> {
-  const snapshot = await getDocs(
-    query(collection(db, 'verificationApplications'), orderBy('submittedAt', 'desc')),
-  )
-  return snapshot.docs.map((docSnap) => mapApplication(docSnap.id, docSnap.data()))
+  try {
+    const snapshot = await getDocs(
+      query(collection(db, 'verificationApplications'), orderBy('submittedAt', 'desc')),
+    )
+    return snapshot.docs.map((docSnap) => mapApplication(docSnap.id, docSnap.data()))
+  } catch {
+    const snapshot = await getDocs(collection(db, 'verificationApplications'))
+    const applications = snapshot.docs.map((docSnap) => mapApplication(docSnap.id, docSnap.data()))
+    applications.sort(
+      (a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime(),
+    )
+    return applications
+  }
 }
 
 export async function approveVerificationApplication(

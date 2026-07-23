@@ -3,12 +3,14 @@ import type { VerificationApplication, VerificationStatus } from '@/types/verifi
 import type { TutorProfile } from '@/types/tutor'
 import { isTutorProfileComplete } from '@/services/tutors'
 
+import { isTutorSuspended } from '@/utils/tutorSuspension'
+
 export function isTutorVerified(tutor: TutorProfile): boolean {
   return tutor.verified && tutor.verificationStatus === 'approved'
 }
 
 export function isTutorBookable(tutor: TutorProfile): boolean {
-  return isTutorVerified(tutor)
+  return isTutorVerified(tutor) && !isTutorSuspended(tutor)
 }
 
 export function getVerificationStatusLabel(status: VerificationStatus): string {

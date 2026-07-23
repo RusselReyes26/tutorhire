@@ -6,9 +6,23 @@ import {
   getTutorAppointments,
 } from '@/services/appointments'
 import type { Appointment } from '@/types/appointment'
-import { supportsVideoSession } from '@/utils/sessionVideo'
+import { minutesUntilSession } from '@/utils/sessionVideo'
 
-export function useNextVideoSession(): {
+const REMINDER_WINDOW_MINUTES = 24 * 60
+
+export function isSessionReminderCandidate(appointment: Appointment): boolean {
+  if (appointment.status !== 'confirmed' && appointment.status !== 'pending') return false
+
+  const minutes = minutesUntilSession(appointment.scheduledAt)
+  if (minutes > REMINDER_WINDOW_MINUTES) return false
+
+  const graceAfterEnd = appointment.durationMinutes + 15
+  if (minutes < -graceAfterEnd) return false
+
+  return true
+}
+
+export function useNextSessionReminder(): {
   session: Appointment | null
   loading: boolean
 } {
@@ -33,8 +47,7 @@ export function useNextVideoSession(): {
         }
 
         const next = appointments
-          .filter((a) => supportsVideoSession(a))
-          .filter((a) => new Date(a.scheduledAt).getTime() > Date.now() - 60 * 60 * 1000)
+          .filter(isSessionReminderCandidate)
           .sort(
             (a, b) =>
               new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime(),
@@ -46,8 +59,13 @@ export function useNextVideoSession(): {
       }
     }
 
-    load()
+    void load()
   }, [profile])
 
   return { session, loading }
+}
+
+/** @deprecated Use useNextSessionReminder — kept for older imports. */
+export function useNextVideoSession() {
+  return useNextSessionReminder()
 }

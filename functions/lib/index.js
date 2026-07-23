@@ -1,12 +1,13 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.adminDeleteUser = exports.runAppointmentAutomationNow = void 0;
+exports.adminResetPlatformData = exports.adminDeleteUser = exports.runAppointmentAutomationNow = void 0;
 const app_1 = require("firebase-admin/app");
 const auth_1 = require("firebase-admin/auth");
 const firestore_1 = require("firebase-admin/firestore");
 const https_1 = require("firebase-functions/v2/https");
 const firebase_functions_1 = require("firebase-functions");
 const deleteUserData_1 = require("./deleteUserData");
+const resetPlatformData_1 = require("./resetPlatformData");
 const appointmentAutomation_1 = require("./appointmentAutomation");
 const email_1 = require("./email");
 (0, app_1.initializeApp)();
@@ -72,5 +73,28 @@ exports.adminDeleteUser = (0, https_1.onCall)({ region: 'asia-southeast1' }, asy
         }
     }
     return { success: true };
+});
+exports.adminResetPlatformData = (0, https_1.onCall)({ region: 'asia-southeast1' }, async (request) => {
+    if (!request.auth) {
+        throw new https_1.HttpsError('unauthenticated', 'You must be signed in.');
+    }
+    const confirm = request.data?.confirm === true;
+    if (!confirm) {
+        throw new https_1.HttpsError('invalid-argument', 'Pass { confirm: true } to run a full platform reset.');
+    }
+    const db = (0, firestore_1.getFirestore)();
+    const callerSnap = await db.doc(`users/${request.auth.uid}`).get();
+    if (!callerSnap.exists || callerSnap.data()?.role !== 'admin') {
+        throw new https_1.HttpsError('permission-denied', 'Admin access required.');
+    }
+    const wipeCloudinary = request.data?.wipeCloudinary !== false;
+    firebase_functions_1.logger.warn('Admin platform reset started', { adminUid: request.auth.uid, wipeCloudinary });
+    const result = await (0, resetPlatformData_1.resetPlatformData)({
+        wipeCloudinary,
+        cloudinaryPrefix: 'tutorhire/',
+        wipeFirebaseStorage: true,
+    });
+    firebase_functions_1.logger.warn('Admin platform reset completed', result);
+    return result;
 });
 //# sourceMappingURL=index.js.map

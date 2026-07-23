@@ -5,42 +5,71 @@
   margin-bottom: 0;
 }
 
-.student-shell .appt-child-filter,
-.parent-shell .appt-child-filter {
+.student-shell .appt-tabs-row,
+.parent-shell .appt-tabs-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 14px 18px;
-  margin-bottom: 20px;
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: 24px;
 }
 
-.student-shell .appt-child-filter-label,
-.parent-shell .appt-child-filter-label {
-  font-size: calc(12px * var(--student-fs-scale, 1));
-  font-weight: 500;
-  color: var(--text-tertiary);
-  white-space: nowrap;
+.student-shell .appt-tabs,
+.parent-shell .appt-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: none;
+  margin-bottom: 0;
+  min-width: 0;
 }
 
-.student-shell .appt-child-filter-select,
-.parent-shell .appt-child-filter-select {
-  flex: 1;
-  min-width: 180px;
-  border-radius: 10px;
+.student-shell .appt-tabs-controls,
+.parent-shell .appt-tabs-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding-bottom: 6px;
+}
+
+.student-shell .appt-inline-select,
+.parent-shell .appt-inline-select {
+  max-width: 140px;
+  border-radius: 8px;
   border: 1px solid var(--border-light);
   background: var(--bg-input);
   color: var(--text-primary);
-  padding: 8px 12px;
-  font-size: calc(13px * var(--student-fs-scale, 1));
+  padding: 6px 8px;
+  font-size: calc(12px * var(--student-fs-scale, 1));
   font-family: inherit;
   outline: none;
 }
 
-.student-shell .appt-child-filter-select:focus,
-.parent-shell .appt-child-filter-select:focus {
+.student-shell .appt-inline-select:focus,
+.parent-shell .appt-inline-select:focus {
   border-color: rgba(6, 182, 212, 0.4);
-  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.08);
+}
+
+.student-shell .appt-sort-btn,
+.parent-shell .appt-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.student-shell .appt-sort-btn:hover,
+.parent-shell .appt-sort-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(6, 182, 212, 0.35);
 }
 
 .student-shell .appt-page-breadcrumb,
@@ -166,14 +195,6 @@
   color: var(--text-muted);
 }
 
-.student-shell .appt-tabs,
-.parent-shell .appt-tabs {
-  display: flex;
-  gap: 0;
-  border-bottom: 1px solid var(--border-default);
-  margin-bottom: 24px;
-}
-
 .student-shell .appt-tab-btn,
 .parent-shell .appt-tab-btn {
   display: inline-flex;
@@ -237,6 +258,14 @@
   overflow: hidden;
 }
 
+.student-shell .appt-card-payment,
+.parent-shell .appt-card-payment {
+  clear: both;
+  width: 100%;
+  padding: 0 24px;
+  box-sizing: border-box;
+}
+
 .student-shell .appt-card:hover,
 .parent-shell .appt-card:hover {
   background: var(--bg-card-hover);
@@ -244,8 +273,8 @@
   box-shadow: var(--card-shadow-hover);
 }
 
-.student-shell .appt-card.is-cancelled,
-.parent-shell .appt-card.is-cancelled {
+.student-shell .appt-card.is-cancelled:not(.has-active-refund),
+.parent-shell .appt-card.is-cancelled:not(.has-active-refund) {
   opacity: 0.5;
 }
 
@@ -296,8 +325,9 @@
 
 .student-shell .appt-card-body,
 .parent-shell .appt-card-body {
-  flex: 1;
-  min-width: 200px;
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .student-shell .appt-card-title-row,
@@ -353,22 +383,26 @@
 .parent-shell .appt-card-meta {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
   flex-wrap: wrap;
+  margin-top: 4px;
 }
 
 .student-shell .appt-meta-item,
 .parent-shell .appt-meta-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 5px;
   font-size: calc(12px * var(--student-fs-scale, 1));
   color: var(--text-faint);
+  min-width: 0;
+  max-width: 100%;
+  line-height: 1.35;
 }
 
 .student-shell .appt-notes,
 .parent-shell .appt-notes {
-  margin-top: 8px;
+  margin-top: 10px;
   padding: 8px 12px;
   background: rgba(0, 0, 0, 0.2);
   border-radius: 8px;
@@ -378,6 +412,9 @@
   align-items: flex-start;
   gap: 6px;
   line-height: 1.5;
+  width: 100%;
+  box-sizing: border-box;
+  word-break: break-word;
 }
 
 .student-shell[data-theme='light'] .appt-notes,
@@ -390,8 +427,18 @@
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  flex-shrink: 0;
+  flex: 0 1 auto;
   flex-wrap: wrap;
+  max-width: 100%;
+  justify-content: flex-end;
+}
+
+.student-shell .appt-card-booking-steps,
+.parent-shell .appt-card-booking-steps {
+  flex: 1 1 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 2px;
 }
 
 .student-shell .appt-action-btn,
@@ -444,6 +491,21 @@
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(6, 182, 212, 0.3);
   color: #fff;
+}
+
+.student-shell .appt-action-btn.pay,
+.parent-shell .appt-action-btn.pay {
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #059669;
+  background: rgba(16, 185, 129, 0.1);
+  font-weight: 650;
+}
+
+.student-shell .appt-action-btn.pay:hover,
+.parent-shell .appt-action-btn.pay:hover {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.16);
+  transform: translateY(-1px);
 }
 
 .student-shell .appt-status-badge,
@@ -937,6 +999,15 @@
   color: var(--text-faint);
 }
 
+.tutor-shell .tutor-appt-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
 .tutor-shell .tutor-appt-tab-bar {
   display: flex;
   gap: 2px;
@@ -944,7 +1015,53 @@
   background: var(--bg-inset);
   border-radius: 12px;
   border: 1px solid var(--border-subtle);
-  margin-bottom: 20px;
+  margin-bottom: 0;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.tutor-shell .tutor-appt-tabs-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.tutor-shell .tutor-appt-inline-select {
+  max-width: 150px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  padding: 7px 10px;
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+}
+
+.tutor-shell .tutor-appt-inline-select:focus {
+  border-color: rgba(6, 182, 212, 0.4);
+}
+
+.tutor-shell .tutor-appt-sort-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.tutor-shell .tutor-appt-sort-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(6, 182, 212, 0.35);
+  background: var(--bg-hover);
 }
 
 .tutor-shell .tutor-appt-tab-btn {
@@ -1067,74 +1184,256 @@
 }
 
 .tutor-shell .tutor-appt-inner {
-  padding: 20px 22px;
+  padding: 22px 24px;
   display: flex;
-  gap: 18px;
-  align-items: flex-start;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.tutor-shell .tutor-appt-time-block {
-  width: 80px;
+.tutor-shell .tutor-appt-main-row {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 16px 20px;
+  align-items: start;
+}
+
+.tutor-shell .tutor-appt-main-row.has-aside {
+  grid-template-columns: 60px minmax(0, 1fr) minmax(200px, auto);
+  align-items: stretch;
+}
+
+.tutor-shell .tutor-appt-card-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 2px;
+  align-self: stretch;
+}
+
+.tutor-shell .tutor-appt-card-steps {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.tutor-shell .tutor-appt-card-steps .booking-pay-steps {
+  width: auto;
+}
+
+.tutor-shell .tutor-appt-actions-corner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tutor-shell .tutor-appt-aside-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.tutor-shell .tutor-appt-aside-footer .appt-policy-bar {
+  padding: 0;
+  justify-content: flex-end;
+}
+
+.tutor-shell .tutor-appt-aside-payment {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 220px;
+  text-align: right;
+}
+
+.tutor-shell .tutor-appt-aside-payment-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-faint);
+  line-height: 1.35;
+}
+
+.tutor-shell .tutor-appt-aside-proof-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  border: 1px solid rgba(6, 182, 212, 0.28);
+  background: rgba(6, 182, 212, 0.08);
+  color: #0891b2;
+  font-size: 11px;
+  font-weight: 650;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.tutor-shell .tutor-appt-aside-proof-btn:hover {
+  background: rgba(6, 182, 212, 0.14);
+  border-color: rgba(6, 182, 212, 0.45);
+}
+
+.tutor-shell .tutor-appt-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  /* Nested under student column (beside date) — no left offset */
+  padding-left: 0;
+  margin-top: 2px;
+}
+
+.tutor-shell .tutor-appt-details .appt-policy-bar {
+  padding: 0;
+  justify-content: flex-end;
+}
+
+.tutor-shell .tutor-appt-details .appt-pay-status + .tutor-appt-card-refund {
+  margin-top: 10px;
+}
+
+.tutor-shell .tutor-appt-details .appt-pay-status + .tutor-appt-policy-below,
+.tutor-shell .tutor-appt-details .tutor-appt-card-refund + .tutor-appt-policy-below {
+  margin-top: 0;
+}
+
+.tutor-shell .tutor-appt-details > .session-rules-card,
+.tutor-shell .tutor-appt-policy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.tutor-shell .tutor-appt-policy-row--minimal {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.tutor-shell .tutor-appt-policy-row .session-rules-trigger {
+  margin-top: 0;
+}
+
+.tutor-shell .tutor-appt-details > .appt-refund-panel,
+.tutor-shell .tutor-appt-details > .tutor-appt-refund-panel {
+  margin-top: 0;
+}
+
+.tutor-shell .tutor-appt-card-refund {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.tutor-shell .tutor-appt-card-refund .appt-refund-panel,
+.tutor-shell .tutor-appt-card-refund .tutor-appt-refund-panel {
+  margin-top: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.tutor-shell .tutor-appt-date-block {
+  width: 60px;
+  height: 64px;
   flex-shrink: 0;
-  text-align: center;
-  padding: 14px 8px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--bg-inset);
   border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
-.tutor-shell .tutor-appt-time-block.is-today {
-  border-color: var(--today-border);
+.tutor-shell .tutor-appt-date-block.is-today {
+  border-color: var(--today-border, rgba(6, 182, 212, 0.45));
   background: rgba(6, 182, 212, 0.06);
 }
 
-.tutor-shell .tutor-appt-time {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
+.tutor-shell .tutor-appt-date-month {
+  font-size: 10px;
+  font-weight: 600;
+  color: #06b6d4;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   line-height: 1;
-  letter-spacing: -0.02em;
 }
 
-.tutor-shell .tutor-appt-time-block.is-today .tutor-appt-time {
+.tutor-shell .tutor-appt-date-day {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.tutor-shell .tutor-appt-date-block.is-today .tutor-appt-date-month {
+  color: #0891b2;
+}
+
+.tutor-shell .tutor-appt-date-block.is-today .tutor-appt-date-day {
   color: #06b6d4;
 }
 
-.tutor-shell .tutor-appt-ampm {
-  font-size: 10px;
-  color: var(--text-faint);
-  font-weight: 600;
-  text-transform: uppercase;
-  margin-top: 2px;
-  letter-spacing: 0.04em;
-}
-
-.tutor-shell .tutor-appt-duration {
-  font-size: 10px;
-  color: var(--text-ghost);
-  margin-top: 6px;
+.tutor-shell .tutor-appt-meta {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 3px;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+}
+
+.tutor-shell .tutor-appt-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-faint);
+  line-height: 1.35;
 }
 
 .tutor-shell .tutor-appt-info {
-  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .tutor-shell .tutor-appt-student-row {
   display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.tutor-shell .tutor-appt-student-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutor-shell .tutor-appt-name-line {
+  display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 8px;
   flex-wrap: wrap;
 }
 
 .tutor-shell .tutor-appt-avatar {
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -1145,10 +1444,15 @@
 }
 
 .tutor-shell .tutor-appt-student-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--text-primary);
   letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.tutor-shell .tutor-appt-student-name-link {
+  /* Uses global .profile-name-link; keep class for existing markup */
 }
 
 .tutor-shell .tutor-appt-status {
@@ -1160,11 +1464,12 @@
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.02em;
-  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .tutor-shell .tutor-appt-student-row .tutor-appt-status {
-  margin-left: 8px;
+  margin-left: 0;
+  margin-top: 0;
 }
 
 .tutor-shell .tutor-appt-status--pending {
@@ -1228,67 +1533,120 @@
 }
 
 .tutor-shell .tutor-appt-notes {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-ghost);
-  margin-top: 8px;
+  margin-top: 0;
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+.tutor-shell .tutor-appt-notes-label {
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.tutor-shell .tutor-appt-refund-conflict {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+}
+
+.tutor-shell .tutor-appt-refund-conflict .iconify {
+  color: #d97706;
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 .tutor-shell .tutor-appt-actions {
   display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-  align-items: flex-start;
-  padding-top: 2px;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.tutor-shell .tutor-appt-actions > .tutor-appt-btn-confirm,
+.tutor-shell .tutor-appt-actions > .tutor-appt-btn-decline,
+.tutor-shell .tutor-appt-actions > .tutor-appt-btn-join,
+.tutor-shell .tutor-appt-actions > .tutor-appt-btn-outcome {
+  width: auto;
+  min-height: 38px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.tutor-shell .tutor-appt-btn-ghost {
+  font-size: 11px;
+  padding: 8px 14px;
 }
 
 .tutor-shell .tutor-appt-btn-confirm,
 .tutor-shell .tutor-appt-btn-decline,
-.tutor-shell .tutor-appt-btn-join {
+.tutor-shell .tutor-appt-btn-join,
+.tutor-shell .tutor-appt-btn-outcome {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  border-radius: 8px;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 650;
+  border-radius: 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.15s ease;
   font-family: inherit;
   text-decoration: none;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
 }
 
 .tutor-shell .tutor-appt-btn-confirm {
-  padding: 8px 16px;
-  background: var(--confirm-bg);
-  color: var(--confirm-text);
-  border: 1px solid var(--confirm-border);
+  padding: 10px 18px;
+  background: #10b981;
+  color: #ffffff;
+  border: 1px solid #059669;
+  box-shadow: 0 1px 2px rgba(16, 185, 129, 0.22);
 }
 
-.tutor-shell .tutor-appt-btn-confirm:hover {
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.28);
+.tutor-shell .tutor-appt-btn-confirm:hover:not(:disabled) {
+  background: #059669;
+  border-color: #047857;
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.tutor-shell .tutor-appt-btn-confirm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 .tutor-shell .tutor-appt-btn-decline {
-  padding: 8px 16px;
-  background: var(--decline-bg);
-  color: var(--decline-text);
-  border: 1px solid var(--decline-border);
+  padding: 10px 18px;
+  background: var(--bg-card, #fff);
+  color: #e11d48;
+  border: 1.5px solid rgba(225, 29, 72, 0.4);
+  box-shadow: 0 1px 2px rgba(225, 29, 72, 0.06);
 }
 
-.tutor-shell .tutor-appt-btn-decline:hover {
-  background: rgba(244, 63, 94, 0.1);
-  border-color: rgba(244, 63, 94, 0.28);
+.tutor-shell .tutor-appt-btn-decline:hover:not(:disabled) {
+  background: rgba(244, 63, 94, 0.08);
+  border-color: rgba(225, 29, 72, 0.5);
   transform: translateY(-1px);
 }
 
 .tutor-shell .tutor-appt-btn-join {
-  padding: 8px 18px;
+  padding: 10px 18px;
   background: linear-gradient(135deg, #06b6d4, #8b5cf6);
   color: #fff;
   border: none;
@@ -1406,6 +1764,13 @@
   box-shadow: var(--card-shadow-hover);
 }
 
+.tutor-shell .tutor-appt-modal-box--detail {
+  max-width: 720px;
+  max-height: min(92vh, 900px);
+  overflow-y: auto;
+  padding: 22px 24px 20px;
+}
+
 .tutor-shell .tutor-appt-modal-head {
   display: flex;
   align-items: flex-start;
@@ -1481,6 +1846,543 @@
   justify-content: flex-end;
 }
 
+.tutor-shell .tutor-appt-modal-actions--detail {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+  justify-content: stretch;
+}
+
+.tutor-shell .tutor-appt-modal-actions--detail .tutor-appt-btn-join {
+  width: 100%;
+  justify-content: center;
+}
+
+.tutor-shell .tutor-appt-confirm-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid transparent;
+}
+
+.tutor-shell .tutor-appt-confirm-banner::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 14px 14px 0 0;
+}
+
+.tutor-shell .tutor-appt-confirm-banner--success {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(6, 182, 212, 0.06) 100%);
+  border-color: rgba(16, 185, 129, 0.15);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--success::before {
+  background: linear-gradient(90deg, #10b981, #06b6d4);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--success .tutor-appt-confirm-icon {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--warning {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(6, 182, 212, 0.05) 100%);
+  border-color: rgba(245, 158, 11, 0.18);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--warning::before {
+  background: linear-gradient(90deg, #f59e0b, #06b6d4);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--warning .tutor-appt-confirm-icon {
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--info {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(139, 92, 246, 0.05) 100%);
+  border-color: rgba(6, 182, 212, 0.18);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--info::before {
+  background: linear-gradient(90deg, #06b6d4, #8b5cf6);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--info .tutor-appt-confirm-icon {
+  color: #06b6d4;
+  background: rgba(6, 182, 212, 0.1);
+  border-color: rgba(6, 182, 212, 0.25);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--danger,
+.tutor-shell .tutor-appt-confirm-banner--muted {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.06) 0%, rgba(113, 113, 122, 0.05) 100%);
+  border-color: rgba(244, 63, 94, 0.15);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--danger::before,
+.tutor-shell .tutor-appt-confirm-banner--muted::before {
+  background: linear-gradient(90deg, #f43f5e, #71717a);
+}
+
+.tutor-shell .tutor-appt-confirm-banner--danger .tutor-appt-confirm-icon,
+.tutor-shell .tutor-appt-confirm-banner--muted .tutor-appt-confirm-icon {
+  color: #f43f5e;
+  background: rgba(244, 63, 94, 0.1);
+  border-color: rgba(244, 63, 94, 0.25);
+}
+
+.tutor-shell .tutor-appt-confirm-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tutor-shell .tutor-appt-confirm-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  line-height: 1.25;
+  margin: 0;
+}
+
+.tutor-shell .tutor-appt-confirm-sub {
+  font-size: 12px;
+  color: var(--text-faint);
+  margin: 4px 0 0;
+  line-height: 1.45;
+}
+
+.tutor-shell .tutor-appt-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 14px;
+}
+
+.tutor-shell .tutor-appt-detail-card,
+.tutor-shell .tutor-appt-detail-student-card,
+.tutor-shell .tutor-appt-detail-prep {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.tutor-shell .tutor-appt-detail-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tutor-shell .tutor-appt-detail-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tutor-shell .tutor-appt-detail-section-desc {
+  font-size: 11px;
+  color: var(--text-faint);
+  margin: 4px 0 12px;
+  line-height: 1.45;
+}
+
+.tutor-shell .tutor-appt-detail-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tutor-shell .tutor-appt-detail-badge--pending {
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.tutor-shell .tutor-appt-detail-badge--confirmed {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.tutor-shell .tutor-appt-detail-badge--completed {
+  background: rgba(6, 182, 212, 0.1);
+  color: #0891b2;
+  border: 1px solid rgba(6, 182, 212, 0.2);
+}
+
+.tutor-shell .tutor-appt-detail-badge--cancelled {
+  background: rgba(244, 63, 94, 0.08);
+  color: #e11d48;
+  border: 1px solid rgba(244, 63, 94, 0.18);
+}
+
+.tutor-shell .tutor-appt-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+
+.tutor-shell .tutor-appt-detail-cell {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.tutor-shell .tutor-appt-detail-cell:nth-child(odd) {
+  padding-right: 14px;
+}
+
+.tutor-shell .tutor-appt-detail-cell:nth-child(even) {
+  padding-left: 14px;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.tutor-shell .tutor-appt-detail-cell--full {
+  grid-column: 1 / -1;
+  border-left: none !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-bottom: none;
+}
+
+.tutor-shell .tutor-appt-detail-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tutor-shell .tutor-appt-detail-label {
+  font-size: 11px;
+  color: var(--text-faint);
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+
+.tutor-shell .tutor-appt-detail-value {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tutor-shell .tutor-appt-detail-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tutor-shell .tutor-appt-detail-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
+.tutor-shell .tutor-appt-detail-notes {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.tutor-shell .tutor-appt-detail-notes p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.55;
+}
+
+.tutor-shell .tutor-appt-detail-student-card {
+  text-align: center;
+  padding: 16px 14px 14px;
+  flex-shrink: 0;
+}
+
+.tutor-shell .tutor-appt-detail-student-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 auto 10px;
+}
+
+.tutor-shell .tutor-appt-detail-student-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.tutor-shell .tutor-appt-detail-student-role {
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-bottom: 12px;
+}
+
+.tutor-shell .tutor-appt-detail-student-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.tutor-shell .tutor-appt-detail-student-divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border-subtle);
+}
+
+.tutor-shell .tutor-appt-detail-stat {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tutor-shell .tutor-appt-detail-stat-label {
+  font-size: 10px;
+  color: var(--text-ghost, var(--text-faint));
+  margin-top: 2px;
+}
+
+.tutor-shell .tutor-appt-detail-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 100%;
+  height: 100%;
+}
+
+.tutor-shell .tutor-appt-detail-aside-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tutor-shell .tutor-appt-detail-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease,
+    box-shadow 0.2s ease;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.tutor-shell .tutor-appt-detail-action:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-hover);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.tutor-shell .tutor-appt-detail-action-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tutor-shell .tutor-appt-detail-action-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tutor-shell .tutor-appt-detail-action-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.tutor-shell .tutor-appt-detail-action-sub {
+  font-size: 10px;
+  color: var(--text-faint);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tutor-shell .tutor-appt-detail-action--complete {
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.18);
+}
+
+.tutor-shell .tutor-appt-detail-action--complete:hover {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.tutor-shell .tutor-appt-detail-action--complete .tutor-appt-detail-action-icon {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.tutor-shell .tutor-appt-detail-action--complete .tutor-appt-detail-action-title {
+  color: #059669;
+}
+
+.tutor-shell .tutor-appt-detail-action--noshow {
+  background: rgba(245, 158, 11, 0.06);
+  border-color: rgba(245, 158, 11, 0.18);
+}
+
+.tutor-shell .tutor-appt-detail-action--noshow:hover {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.32);
+}
+
+.tutor-shell .tutor-appt-detail-action--noshow .tutor-appt-detail-action-icon {
+  background: rgba(245, 158, 11, 0.14);
+  color: #d97706;
+}
+
+.tutor-shell .tutor-appt-detail-action--noshow .tutor-appt-detail-action-title {
+  color: #b45309;
+}
+
+.tutor-shell .tutor-appt-detail-action--refund {
+  background: rgba(244, 63, 94, 0.05);
+  border-color: rgba(244, 63, 94, 0.16);
+}
+
+.tutor-shell .tutor-appt-detail-action--refund:hover {
+  background: rgba(244, 63, 94, 0.09);
+  border-color: rgba(244, 63, 94, 0.3);
+}
+
+.tutor-shell .tutor-appt-detail-action--refund .tutor-appt-detail-action-icon {
+  background: rgba(244, 63, 94, 0.12);
+  color: #f43f5e;
+}
+
+.tutor-shell .tutor-appt-detail-action--refund .tutor-appt-detail-action-title {
+  color: #e11d48;
+}
+
+.tutor-shell .tutor-appt-detail-policy-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.tutor-shell .tutor-appt-detail-policy-row .session-rules-trigger {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0;
+  box-sizing: border-box;
+}
+
+.tutor-shell .tutor-appt-detail-prep {
+  margin-bottom: 4px;
+}
+
+.tutor-shell .tutor-appt-detail-prep-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.tutor-shell .tutor-appt-detail-prep-item {
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+}
+
+.tutor-shell .tutor-appt-detail-prep-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  margin-top: 6px;
+}
+
+.tutor-shell .tutor-appt-detail-prep-sub {
+  font-size: 10px;
+  color: var(--text-ghost, var(--text-faint));
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .tutor-shell .tutor-appt-detail-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .tutor-shell .tutor-appt-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tutor-shell .tutor-appt-detail-cell:nth-child(odd),
+  .tutor-shell .tutor-appt-detail-cell:nth-child(even) {
+    padding-left: 0;
+    padding-right: 0;
+    border-left: none;
+  }
+
+  .tutor-shell .tutor-appt-detail-prep-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @keyframes tutorPulseGlow {
   0%,
   100% {
@@ -1495,29 +2397,60 @@
   animation: tutorPulseGlow 2.5s ease-in-out infinite;
 }
 
+@media (max-width: 900px) {
+  .tutor-shell .tutor-appt-body,
+  .tutor-shell .tutor-appt-details {
+    padding-left: 0;
+  }
+}
+
 @media (max-width: 768px) {
   .tutor-shell .tutor-appt-inner {
-    flex-direction: column;
     gap: 14px;
   }
 
-  .tutor-shell .tutor-appt-time-block {
+  .tutor-shell .tutor-appt-main-row {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .tutor-shell .tutor-appt-main-row.has-aside {
+    grid-template-columns: 1fr;
+  }
+
+  .tutor-shell .tutor-appt-body {
+    padding-left: 0;
+  }
+
+  .tutor-shell .tutor-appt-card-aside {
+    align-items: flex-start;
     width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  }
+
+  .tutor-shell .tutor-appt-aside-footer {
+    margin-top: 4px;
+    align-items: flex-start;
+    padding-top: 4px;
+  }
+
+  .tutor-shell .tutor-appt-aside-payment {
+    align-items: flex-start;
     text-align: left;
-    padding: 10px 14px;
   }
 
-  .tutor-shell .tutor-appt-duration {
-    margin-top: 0;
-    margin-left: auto;
+  .tutor-shell .tutor-appt-aside-footer .appt-policy-bar {
+    justify-content: flex-start;
   }
 
-  .tutor-shell .tutor-appt-actions {
-    width: 100%;
-    justify-content: flex-end;
+  .tutor-shell .tutor-appt-card-steps,
+  .tutor-shell .tutor-appt-actions-corner {
+    justify-content: flex-start;
+  }
+
+  .tutor-shell .tutor-appt-date-block {
+    width: 60px;
+    height: 64px;
+    flex-shrink: 0;
   }
 
   .tutor-shell .tutor-appt-footer {
@@ -1614,16 +2547,437 @@
   color: #be123c;
 }
 
+.student-shell .appt-card-policy-row,
+.parent-shell .appt-card-policy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.student-shell .appt-card-policy-row--minimal,
+.parent-shell .appt-card-policy-row--minimal {
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.student-shell .appt-card-policy-row .session-rules-trigger,
+.parent-shell .appt-card-policy-row .session-rules-trigger {
+  margin-top: 0;
+}
+
+/* Shared bottom-right policy links (student / parent / tutor cards) */
+.appt-policy-bar,
+.student-shell .appt-policy-bar,
+.parent-shell .appt-policy-bar,
+.tutor-shell .appt-policy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 12px 24px 14px;
+  box-sizing: border-box;
+}
+
+/* Clear gap under payment status strip */
+.student-shell .appt-card-payment + .appt-policy-bar,
+.parent-shell .appt-card-payment + .appt-policy-bar {
+  margin-top: 0;
+  padding-top: 12px;
+  padding-bottom: 14px;
+}
+
+.student-shell .appt-card-refund + .appt-policy-bar,
+.parent-shell .appt-card-refund + .appt-policy-bar {
+  padding-top: 8px;
+}
+
+.tutor-shell .appt-policy-bar {
+  padding: 0;
+  gap: 8px 12px;
+}
+
+.appt-policy-bar-sep {
+  color: var(--text-ghost, #cbd5e1);
+  font-size: 11px;
+  line-height: 1;
+  user-select: none;
+}
+
+.appt-policy-bar .session-rules-trigger,
+.student-shell .appt-policy-bar .session-rules-trigger,
+.parent-shell .appt-policy-bar .session-rules-trigger,
+.tutor-shell .appt-policy-bar .session-rules-trigger {
+  margin-top: 0;
+}
+
+.student-shell .appt-card-refund,
+.parent-shell .appt-card-refund {
+  width: 100%;
+  min-width: 0;
+  padding: 0 24px 18px;
+  box-sizing: border-box;
+}
+
+.student-shell .appt-card-refund .appt-refund-panel,
+.parent-shell .appt-card-refund .appt-refund-panel {
+  margin-top: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.appt-refund-trigger-status {
+  font-size: 10px;
+  font-weight: 600;
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  border-radius: 999px;
+  padding: 2px 7px;
+}
+
+.appt-refund-modal-status {
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--text-tertiary, #64748b);
+}
+
+.session-rules-modal--refund {
+  width: min(520px, 100%);
+}
+
+/* Deposit refund flow */
+.appt-refund-panel {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(255, 251, 235, 0.75);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.appt-refund-panel--actions {
+  border-color: var(--border-default, rgba(148, 163, 184, 0.3));
+  background: var(--bg-hover, rgba(248, 250, 252, 0.85));
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.appt-refund-panel-header-row {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.appt-refund-origin {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(6, 182, 212, 0.06);
+  border: 1px solid rgba(6, 182, 212, 0.16);
+  box-sizing: border-box;
+}
+
+.appt-refund-origin-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0891b2;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.appt-refund-origin-label {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.appt-refund-origin-reason {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+.appt-refund-origin .appt-refund-panel-route-hint {
+  margin: 0;
+}
+
+.appt-refund-panel-copy-text {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+.appt-refund-panel-copy-text .appt-refund-panel-hint,
+.appt-refund-panel-copy-text .appt-refund-panel-route-hint {
+  max-width: none;
+}
+
+.appt-refund-panel-copy-text .appt-refund-panel-hint {
+  margin-bottom: 8px;
+}
+
+.appt-refund-panel-copy-text .appt-refund-panel-hint:last-child,
+.appt-refund-panel-copy-text .appt-refund-panel-route-hint {
+  margin-bottom: 0;
+}
+
+.appt-refund-panel-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 0 0 8px;
+}
+
+.appt-refund-panel-hint:last-child {
+  margin-bottom: 0;
+}
+
+.appt-refund-panel-hint.warn {
+  color: #b45309;
+}
+
+.appt-refund-panel-route-hint {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--text-tertiary, #64748b);
+  margin: 0;
+}
+
+.appt-refund-panel-route-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
+.appt-refund-btn.report {
+  background: rgba(100, 116, 139, 0.1);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+  flex-shrink: 0;
+}
+
+.appt-refund-btn.report:hover:not(:disabled) {
+  background: rgba(100, 116, 139, 0.16);
+}
+
+.appt-refund-panel.is-complete {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.08);
+  color: #047857;
+}
+
+.tutor-shell .tutor-appt-refund-panel {
+  margin-top: 0;
+  padding: 14px 16px;
+}
+
+.appt-refund-panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.appt-refund-panel-head--compact {
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.appt-refund-panel-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #92400e;
+}
+
+.appt-refund-panel-status {
+  font-size: 11px;
+  color: rgba(146, 64, 14, 0.85);
+  margin-top: 2px;
+}
+
+.appt-refund-panel--actions .appt-refund-panel-status {
+  color: var(--text-secondary, #475569);
+}
+
+.appt-refund-dispute-hint {
+  font-size: 11px;
+  line-height: 1.55;
+  color: #78350f;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 251, 235, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.appt-refund-proof-preview a,
+.appt-refund-proof-preview .appt-refund-proof-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #06b6d4;
+  text-decoration: none;
+  margin-bottom: 8px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.appt-refund-proof-preview .appt-refund-proof-link:hover {
+  text-decoration: underline;
+}
+
+.appt-refund-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.appt-refund-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.appt-refund-input,
+.appt-refund-file {
+  width: 100%;
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.appt-refund-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+}
+
+.appt-refund-actions .appt-refund-input,
+.appt-refund-actions .appt-refund-btn {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.appt-refund-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.appt-refund-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.appt-refund-btn.primary {
+  background: #f59e0b;
+  color: #fff;
+}
+
+.appt-refund-panel--actions > .appt-refund-btn--wide,
+.appt-refund-actions > .appt-refund-btn--wide,
+.appt-refund-btn.appt-refund-btn--wide {
+  display: flex !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  align-self: stretch;
+  box-sizing: border-box;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 18px;
+  font-size: 13px;
+  font-weight: 650;
+  margin: 0;
+}
+
+.appt-refund-panel--actions > .appt-refund-btn--centered,
+.appt-refund-btn.primary.appt-refund-btn--centered {
+  display: inline-flex !important;
+  width: auto !important;
+  max-width: min(100%, 360px);
+  align-self: center;
+  justify-content: center;
+  align-items: center;
+  padding: 11px 20px;
+  font-size: 13px;
+  font-weight: 650;
+  margin: 4px auto 0;
+}
+
+.appt-refund-btn.success {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #047857;
+}
+
+.appt-refund-btn.danger {
+  background: rgba(244, 63, 94, 0.08);
+  border-color: rgba(244, 63, 94, 0.3);
+  color: #be123c;
+}
+
+.appt-refund-error {
+  font-size: 11px;
+  color: var(--danger-text, #be123c);
+  margin: 6px 0 0;
+}
+
+.appt-refund-success {
+  font-size: 11px;
+  color: #047857;
+  margin: 6px 0 0;
+}
+
 .tutor-shell .tutor-appt-payment-wait,
 .tutor-shell .tutor-appt-payment-proof,
 .tutor-shell .tutor-appt-home-address,
 .tutor-shell .tutor-appt-balance-due {
-  margin-top: 10px;
-  font-size: 11px;
-  line-height: 1.45;
+  margin-top: 0;
+  font-size: 12px;
+  line-height: 1.5;
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -1643,8 +2997,8 @@
 }
 
 .tutor-shell .tutor-appt-home-address {
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
   border: 1px solid rgba(6, 182, 212, 0.25);
   background: rgba(6, 182, 212, 0.06);
   color: var(--text-secondary);
@@ -1658,6 +3012,60 @@
 .tutor-shell .tutor-appt-btn-confirm:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+.tutor-shell .tutor-appt-btn-decline:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tutor-shell .tutor-appt-outcome-actions {
+  display: contents;
+}
+
+.tutor-shell .tutor-appt-btn-outcome {
+  padding: 10px 16px;
+  border: 1.5px solid var(--border-subtle, #e2e8f0);
+  background: var(--bg-elevated, #fff);
+  color: var(--text-secondary, #475569);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.tutor-shell .tutor-appt-btn-outcome:hover {
+  border-color: rgba(100, 116, 139, 0.4);
+  background: var(--bg-hover, #f8fafc);
+  color: var(--text-primary, #0f172a);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.tutor-shell .tutor-session-outcome-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary, #475569);
+  cursor: pointer;
+}
+
+.tutor-shell .tutor-session-outcome-check input {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.tutor-shell .tutor-appt-outcome-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-secondary, #475569);
 }
 
 .tutor-booking-terms-backdrop {
@@ -1693,6 +3101,20 @@
 }
 
 .tutor-booking-terms-list {
+  margin: 16px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.tutor-booking-terms-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+ms-list {
   margin: 16px 0 0;
   padding-left: 18px;
   font-size: 12px;

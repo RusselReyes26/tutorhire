@@ -2,7 +2,7 @@ import { TIMELINE_STEPS } from '../landingData'
 
 export function TimelineSection() {
   return (
-    <section className="landing-section" data-aos="fade-up" aria-labelledby="timeline-heading">
+    <section id="landing-how-it-works" className="landing-section" data-aos="fade-up" aria-labelledby="timeline-heading">
       <p className="landing-section__label">
         <i className="fa-solid fa-route" aria-hidden="true" />
         Your Journey

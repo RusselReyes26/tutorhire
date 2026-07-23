@@ -1,13 +1,10 @@
 import { Icon } from '@iconify/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { TutorCredentialUploadModal } from '@/components/tutor/TutorCredentialUploadModal'
 import type { TutorCredential } from '@/types/tutorCredential'
 import { MAX_TUTOR_CREDENTIALS } from '@/constants/tutorProfile'
-import {
-  deleteTutorCredential,
-  submitTutorCredential,
-} from '@/services/tutorCredentials'
-import { isUploadConfigured } from '@/services/storage'
+import { deleteTutorCredential } from '@/services/tutorCredentials'
 import { shellClasses } from '@/types/ui'
 import {
   canSubmitMoreCredentials,
@@ -35,11 +32,7 @@ export function TutorCredentialsManager({
 }: TutorCredentialsManagerProps) {
   const shell = shellClasses('tutor')
   const isWorkspace = appearance === 'workspace'
-  const [title, setTitle] = useState('')
-  const [issuingBody, setIssuingBody] = useState('')
-  const [yearIssued, setYearIssued] = useState('')
-  const [file, setFile] = useState<File | null>(null)
-  const [submitting, setSubmitting] = useState(false)
+  const [uploadOpen, setUploadOpen] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -47,41 +40,12 @@ export function TutorCredentialsManager({
   const activeCount = countActiveCredentials(credentials)
   const canAdd = verified && canSubmitMoreCredentials(credentials)
 
-  async function handleSubmit() {
-    if (!file || !title.trim() || !issuingBody.trim()) {
-      setError('Title, issuing body, and file are required.')
-      return
-    }
-
-    const year = yearIssued.trim() ? Number(yearIssued) : null
-    if (yearIssued.trim() && (Number.isNaN(year) || year! < 1950 || year! > new Date().getFullYear())) {
-      setError('Enter a valid year issued.')
-      return
-    }
-
-    setSubmitting(true)
-    setError('')
-    setMessage('')
-
-    try {
-      const created = await submitTutorCredential(tutorId, {
-        title: title.trim(),
-        issuingBody: issuingBody.trim(),
-        yearIssued: year,
-        file,
-      })
-      onChange([...credentials, created])
-      setTitle('')
-      setIssuingBody('')
-      setYearIssued('')
-      setFile(null)
-      setMessage('Credential submitted for admin review.')
-    } catch (err) {
-      setError(getFirebaseErrorMessage(err))
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  useEffect(() => {
+    if (window.location.hash !== '#tutor-credentials') return
+    if (!canAdd) return
+    setUploadOpen(true)
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`)
+  }, [canAdd])
 
   async function handleDelete(credentialId: string) {
     if (!window.confirm('Remove this credential from your profile?')) return
@@ -97,6 +61,23 @@ export function TutorCredentialsManager({
       setDeletingId(null)
     }
   }
+
+  function handleCredentialSubmitted(created: TutorCredential) {
+    onChange([...credentials, created])
+    setMessage('Credential submitted for admin review.')
+    setError('')
+  }
+
+  const uploadButton = canAdd ? (
+    <button
+      type="button"
+      className={isWorkspace ? 'tutor-prof-btn-ghost-sm' : 'btn-secondary'}
+      onClick={() => setUploadOpen(true)}
+    >
+      <Icon icon="ph:plus" width={13} />
+      Upload
+    </button>
+  ) : null
 
   if (!verified) {
     const body = (
@@ -240,127 +221,79 @@ export function TutorCredentialsManager({
     </ul>
   )
 
-  const uploadForm = canAdd ? (
-    <div className={isWorkspace ? 'tutor-prof-credential-upload' : 'mt-6 space-y-4 border-t pt-6'} style={isWorkspace ? undefined : { borderColor: 'var(--border-subtle)' }}>
-      <h3 className={isWorkspace ? 'tutor-prof-field-hint-title' : 'text-sm font-semibold'} style={isWorkspace ? undefined : { color: 'var(--text-secondary)' }}>
-        Submit a new credential
-      </h3>
-      {!isUploadConfigured && (
-        <p className={shell.alertWarning}>
-          Cloudinary is not configured. Add keys to <code>.env</code> and restart the dev server.
-        </p>
-      )}
-      <div className={isWorkspace ? 'tutor-prof-form-grid tutor-prof-form-grid-2' : 'grid gap-4 sm:grid-cols-2'}>
-        <div>
-          <label htmlFor="cred-title" className={shell.label}>
-            Title
-          </label>
-          <input
-            id="cred-title"
-            required
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="e.g. Licensed Professional Teacher"
-            className={shell.input}
-          />
-        </div>
-        <div>
-          <label htmlFor="cred-issuer" className={shell.label}>
-            Issuing body
-          </label>
-          <input
-            id="cred-issuer"
-            required
-            value={issuingBody}
-            onChange={(e) => setIssuingBody(e.target.value)}
-            placeholder="e.g. PRC, STI College Lipa"
-            className={shell.input}
-          />
-        </div>
-      </div>
-      <div className={isWorkspace ? 'tutor-prof-form-grid tutor-prof-form-grid-2' : 'grid gap-4 sm:grid-cols-2'}>
-        <div>
-          <label htmlFor="cred-year" className={shell.label}>
-            Year issued (optional)
-          </label>
-          <input
-            id="cred-year"
-            type="number"
-            min={1950}
-            max={new Date().getFullYear()}
-            value={yearIssued}
-            onChange={(e) => setYearIssued(e.target.value)}
-            className={shell.input}
-          />
-        </div>
-        <div>
-          <label htmlFor="cred-file" className={shell.label}>
-            File (PDF, JPG, PNG — max 10 MB)
-          </label>
-          <input
-            id="cred-file"
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-            required
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className={shell.input}
-          />
-        </div>
-      </div>
-      {error && <p className={shell.alertError}>{error}</p>}
-      {message && <p className={shell.alertSuccess}>{message}</p>}
-      <button
-        type="button"
-        disabled={submitting || !isUploadConfigured}
-        onClick={() => handleSubmit()}
-        className="btn-primary"
-      >
-        <Icon icon="ph:upload-simple" width={14} />
-        {submitting ? 'Uploading...' : 'Submit for review'}
-      </button>
-    </div>
-  ) : (
+  const maxSlotsMessage = !canAdd && (
     <p className={isWorkspace ? 'tutor-prof-empty' : 'mt-4 text-sm'} style={isWorkspace ? undefined : { color: 'var(--text-muted)' }}>
       You have reached the maximum of {MAX_TUTOR_CREDENTIALS} credentials under review or approved.
       Remove one to submit another.
     </p>
   )
 
+  const modal = (
+    <TutorCredentialUploadModal
+      open={uploadOpen}
+      onClose={() => setUploadOpen(false)}
+      tutorId={tutorId}
+      credentials={credentials}
+      onSubmitted={handleCredentialSubmitted}
+    />
+  )
+
   if (isWorkspace) {
     return (
-      <div className="tutor-prof-section-card">
-        <div className="tutor-prof-section-header">
-          <span className="tutor-prof-section-title">
-            <Icon icon="ph:files" style={{ color: '#06b6d4', fontSize: 16 }} />
-            Credentials & Certificates
-          </span>
-          <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>
-            {activeCount}/{MAX_TUTOR_CREDENTIALS} slots
-          </span>
+      <>
+        <div className="tutor-prof-section-card">
+          <div className="tutor-prof-section-header">
+            <span className="tutor-prof-section-title">
+              <Icon icon="ph:files" style={{ color: '#06b6d4', fontSize: 16 }} />
+              Credentials & Certificates
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 11, color: 'var(--text-faint)' }}>
+                {activeCount}/{MAX_TUTOR_CREDENTIALS} slots
+              </span>
+              {uploadButton}
+            </div>
+          </div>
+          <div className="tutor-prof-section-body">
+            <p className="tutor-prof-field-hint" style={{ marginBottom: 14 }}>
+              Upload diplomas, licenses, or certificates for admin review. Only the credential type
+              appears on your public profile — files and personal details stay private.
+            </p>
+            {error && <p className={shell.alertError}>{error}</p>}
+            {message && <p className={shell.alertSuccess}>{message}</p>}
+            {listContent}
+            {credentials.length === 0 && !maxSlotsMessage && (
+              <p className="tutor-prof-empty">No credentials uploaded yet.</p>
+            )}
+            {maxSlotsMessage}
+          </div>
         </div>
-        <div className="tutor-prof-section-body">
-          <p className="tutor-prof-field-hint" style={{ marginBottom: 14 }}>
-            Upload diplomas, licenses, or certificates. Each file is reviewed by an admin before it
-            appears on your public profile.
-          </p>
-          {listContent}
-          {uploadForm}
-        </div>
-      </div>
+        {modal}
+      </>
     )
   }
 
   return (
-    <section className={`${shell.panel} mt-6`}>
-      <h2 className="tutor-detail-section-title">Credentials & certificates</h2>
-      <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-        Upload diplomas, licenses, or certificates. Each file is reviewed by an admin before it appears on
-        your public profile. {activeCount}/{MAX_TUTOR_CREDENTIALS} slots in use (pending + approved).
-      </p>
+    <>
+      <section className={`${shell.panel} mt-6`}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+          <div>
+            <h2 className="tutor-detail-section-title">Credentials & certificates</h2>
+            <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
+              Upload diplomas, licenses, or certificates for admin review. Only the credential type
+              appears on your public profile — files stay private.{' '}
+              {activeCount}/{MAX_TUTOR_CREDENTIALS} slots in use (pending + approved).
+            </p>
+          </div>
+          {uploadButton}
+        </div>
 
-      {listContent}
-
-      {uploadForm}
-    </section>
+        {error && <p className={shell.alertError}>{error}</p>}
+        {message && <p className={shell.alertSuccess}>{message}</p>}
+        {listContent}
+        {maxSlotsMessage}
+      </section>
+      {modal}
+    </>
   )
 }

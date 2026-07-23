@@ -1,26 +1,40 @@
 import { Icon } from '@iconify/react'
+import { AppointmentPolicyLinks } from '@/components/appointments/AppointmentPolicyLinks'
+import { AppointmentRefundPanel } from '@/components/booking/AppointmentRefundPanel'
+import { ProfileNameLink } from '@/components/ProfileNameLink'
+import type { UserRole } from '@/types'
 import type { SessionItem } from '@/utils/sessionDisplay'
 import { getElapsedLabel, getSessionSubjectMeta } from '@/utils/sessionDisplay'
+import { tutorPublicProfilePath } from '@/utils/profilePaths'
+import { shouldShowRefundPanel } from '@/utils/refundFlow'
 import { SessionJoinLink, SessionModeTag, SessionStatusBadge } from './SessionParts'
 
 interface SessionDetailModalProps {
   session: SessionItem | null
   elapsed?: string
   open: boolean
+  actorId?: string
+  role?: UserRole
   onClose: () => void
+  onRefundUpdated?: () => void
 }
 
 export function SessionDetailModal({
   session,
   elapsed,
   open,
+  actorId,
+  role,
   onClose,
+  onRefundUpdated,
 }: SessionDetailModalProps) {
   if (!session) return null
 
   const meta = getSessionSubjectMeta(session.subject)
   const liveElapsed =
     elapsed ?? (session.startedAt ? getElapsedLabel(session.startedAt) : '')
+  const showRefund =
+    Boolean(actorId && role && onRefundUpdated) && shouldShowRefundPanel(session.appointment)
 
   return (
     <div
@@ -44,7 +58,13 @@ export function SessionDetailModal({
                 {session.subject}
               </div>
               <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }}>
-                with {session.tutor}
+                with{' '}
+                <ProfileNameLink
+                  to={tutorPublicProfilePath(session.appointment.tutorId)}
+                  onClick={onClose}
+                >
+                  {session.tutor}
+                </ProfileNameLink>
               </div>
             </div>
           </div>
@@ -90,6 +110,13 @@ export function SessionDetailModal({
           </span>
         </div>
 
+        {session.status === 'declined' && (
+          <div className="sess-alert sess-alert-declined" style={{ marginTop: 16 }}>
+            <Icon icon="ph:x-circle" width={14} />
+            This session request was declined by the tutor.
+          </div>
+        )}
+
         <div className="sess-modal-section-label">Session Notes</div>
         <p className="sess-modal-notes">{session.notes || 'No notes for this session.'}</p>
 
@@ -102,6 +129,26 @@ export function SessionDetailModal({
           />
           {session.location || 'N/A'}
         </div>
+
+        {showRefund && actorId && role && onRefundUpdated && (
+          <AppointmentRefundPanel
+            appointment={session.appointment}
+            role={role}
+            actorId={actorId}
+            onUpdated={onRefundUpdated}
+            variant="elevated"
+            hidePolicySummary
+          />
+        )}
+
+        {actorId && role && (
+          <AppointmentPolicyLinks
+            role={role}
+            appointment={session.appointment}
+            showSessionRules={session.status === 'upcoming' || session.status === 'live'}
+            showDepositRefund={Boolean(showRefund)}
+          />
+        )}
 
         {session.status === 'completed' && (
           <div className="sess-modal-summary">
