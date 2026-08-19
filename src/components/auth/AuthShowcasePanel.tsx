@@ -10,9 +10,9 @@ export function AuthShowcasePanel() {
   const panelRef = useRef<HTMLElement>(null)
   const [statsActive, setStatsActive] = useState(false)
 
-  const tutors = useAnimatedCounter(120, statsActive, { suffix: '+' })
-  const sessions = useAnimatedCounter(2400, statsActive, { suffix: '+' })
-  const subjects = useAnimatedCounter(18, statsActive)
+  const tutors = useAnimatedCounter(50, statsActive, { suffix: '+' })
+  const sessions = useAnimatedCounter(30, statsActive, { suffix: '+' })
+  const subjects = useAnimatedCounter(12, statsActive)
   const rating = useAnimatedCounter(4.9, statsActive, { suffix: '★', decimals: 1 })
 
   useEffect(() => {

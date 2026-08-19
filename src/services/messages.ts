@@ -16,7 +16,10 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { createMessageReceivedNotification, markMessageNotificationRead } from './notificationsFirestore'
-import { getSharedAppointmentId } from './appointments'
+import {
+  appointmentUnlocksMessaging,
+  getSharedAppointmentId,
+} from './appointments'
 import { grantMessagingEligibility, hasMessagingEligibility } from './messagingEligibility'
 import type { Conversation, Message } from '@/types/message'
 
@@ -74,6 +77,7 @@ export async function getOrCreateConversation(
   otherUid: string,
   otherName: string,
   otherRole: string,
+  options?: { appointmentId?: string },
 ): Promise<string> {
   const conversationId = getConversationId(currentUid, otherUid)
   const ref = doc(db, 'conversations', conversationId)
@@ -89,7 +93,16 @@ export async function getOrCreateConversation(
   if (!exists) {
     let eligible = await hasMessagingEligibility(currentUid, otherUid)
     if (!eligible) {
-      const appointmentId = await getSharedAppointmentId(currentUid, otherUid)
+      let appointmentId: string | null = null
+      if (
+        options?.appointmentId &&
+        (await appointmentUnlocksMessaging(options.appointmentId, currentUid, otherUid))
+      ) {
+        appointmentId = options.appointmentId
+      } else {
+        appointmentId = await getSharedAppointmentId(currentUid, otherUid)
+      }
+
       if (!appointmentId) {
         throw new Error(
           'Send a booking request before messaging. Use Book a session on the tutor profile first.',

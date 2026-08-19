@@ -21,6 +21,7 @@ import type { TutoringMode } from '@/types/tutor'
 import { formatRosarioAddress } from '@/utils/rosarioAddress'
 import { grantTutorReviewEligibility } from './tutorProfileReviews'
 import { grantMessagingEligibility } from './messagingEligibility'
+import { getConfirmedLinksForParent } from './parentStudentLinks'
 import { syncStudentGuardianFields } from './students'
 import {
   calculateAgeFromBirthdate,
@@ -121,6 +122,7 @@ function mapAppointmentPaymentFields(
       ? toIsoString(data.videoSessionClosedAt)
       : null,
     videoSessionClosedBy: (data.videoSessionClosedBy as string | null) ?? null,
+    demoJoinAnytime: data.demoJoinAnytime === true,
   }
 }
 
@@ -440,9 +442,13 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
   const durationMinutes = input.durationMinutes ?? 60
 
   try {
-    if (!isBookableStartTime(input.scheduledAt)) {
+    const tutorLeadSnap = await getDoc(doc(db, 'tutors', input.tutorId))
+    const skipBookingLead = tutorLeadSnap.data()?.demoAccount === true
+    if (!isBookableStartTime(input.scheduledAt, new Date(), skipBookingLead ? 0 : BOOKING_LEAD_MINUTES)) {
       throw new Error(
-        `Session time must be at least ${BOOKING_LEAD_MINUTES} minutes from now. Past times cannot be booked.`,
+        skipBookingLead
+          ? 'That session time has already passed. Pick a later slot.'
+          : `Session time must be at least ${BOOKING_LEAD_MINUTES} minutes from now. Past times cannot be booked.`,
       )
     }
 
@@ -629,6 +635,9 @@ function assertPostSessionOutcome(appointment: Appointment): void {
   if (appointment.status !== 'confirmed') {
     throw new Error('Only confirmed sessions can be closed with an outcome.')
   }
+  if (appointment.demoJoinAnytime) {
+    throw new Error('This defense demo session stays open — it cannot be marked complete.')
+  }
   if (!isSessionEnded(appointment.scheduledAt, appointment.durationMinutes)) {
     throw new Error('Wait until the scheduled session time has ended.')
   }
@@ -809,13 +818,37 @@ export async function getStudentAppointments(studentId: string): Promise<Appoint
   return enrichAppointments(mapped)
 }
 
-export async function getParentAppointments(parentId: string): Promise<Appointment[]> {
-  const snapshot = await getDocs(
-    query(collection(db, 'appointments'), where('parentId', '==', parentId)),
+export async function getParentAppointments(
+  parentId: string,
+  options?: { studentIds?: string[] },
+): Promise<Appointment[]> {
+  // Include bookings the parent placed (parentId) and sessions children booked themselves
+  // (studentId on a confirmed link). Student self-bookings often omit parentId.
+  const studentIds =
+    options?.studentIds ??
+    [
+      ...new Set(
+        (await getConfirmedLinksForParent(parentId)).map((link) => link.studentId).filter(Boolean),
+      ),
+    ]
+
+  const snapshots = await Promise.all([
+    getDocs(query(collection(db, 'appointments'), where('parentId', '==', parentId))),
+    ...studentIds.map((studentId) =>
+      getDocs(query(collection(db, 'appointments'), where('studentId', '==', studentId))),
+    ),
+  ])
+
+  const byId = new Map<string, Appointment>()
+  for (const snapshot of snapshots) {
+    for (const docSnap of snapshot.docs) {
+      byId.set(docSnap.id, mapAppointment(docSnap.id, docSnap.data()))
+    }
+  }
+
+  const mapped = [...byId.values()].sort(
+    (a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime(),
   )
-  const mapped = snapshot.docs
-    .map((docSnap) => mapAppointment(docSnap.id, docSnap.data()))
-    .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
   return enrichAppointments(mapped)
 }
 
@@ -876,30 +909,89 @@ export async function hasAppointmentBetween(uidA: string, uidB: string): Promise
   return (await getSharedAppointmentId(uidA, uidB)) != null
 }
 
-export async function getSharedAppointmentId(uidA: string, uidB: string): Promise<string | null> {
+async function appointmentConnectsUsers(
+  appointment: Appointment,
+  uidA: string,
+  uidB: string,
+): Promise<boolean> {
+  const direct = new Set(
+    [appointment.tutorId, appointment.studentId, appointment.parentId].filter(
+      (id): id is string => Boolean(id),
+    ),
+  )
+  if (direct.has(uidA) && direct.has(uidB)) return true
+
+  // Parent viewing a child's self-booking (no parentId on the appointment)
+  if (appointment.tutorId !== uidA && appointment.tutorId !== uidB) return false
+  const other = appointment.tutorId === uidA ? uidB : uidA
+  if (other === appointment.studentId) return true
+
+  try {
+    const links = await getConfirmedLinksForParent(other)
+    return links.some((link) => link.studentId === appointment.studentId)
+  } catch {
+    return false
+  }
+}
+
+async function collectAppointmentsInvolvingUser(uid: string): Promise<Map<string, Appointment>> {
   const results = await Promise.allSettled([
-    getDocs(query(collection(db, 'appointments'), where('tutorId', '==', uidA))),
-    getDocs(query(collection(db, 'appointments'), where('studentId', '==', uidA))),
-    getDocs(query(collection(db, 'appointments'), where('parentId', '==', uidA))),
+    getDocs(query(collection(db, 'appointments'), where('tutorId', '==', uid))),
+    getDocs(query(collection(db, 'appointments'), where('studentId', '==', uid))),
+    getDocs(query(collection(db, 'appointments'), where('parentId', '==', uid))),
   ])
 
-  const appointments = results.flatMap((result) => {
-    if (result.status !== 'fulfilled') return []
-    return result.value.docs.map((docSnap) => mapAppointment(docSnap.id, docSnap.data()))
-  })
+  const unique = new Map<string, Appointment>()
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue
+    for (const docSnap of result.value.docs) {
+      unique.set(docSnap.id, mapAppointment(docSnap.id, docSnap.data()))
+    }
+  }
 
-  const unique = new Map(appointments.map((appointment) => [appointment.id, appointment]))
-
-  for (const appointment of unique.values()) {
-    const related = new Set(
-      [appointment.tutorId, appointment.studentId, appointment.parentId].filter(
-        (id): id is string => Boolean(id),
+  try {
+    const childIds = [
+      ...new Set(
+        (await getConfirmedLinksForParent(uid)).map((link) => link.studentId).filter(Boolean),
+      ),
+    ]
+    const childResults = await Promise.allSettled(
+      childIds.map((studentId) =>
+        getDocs(query(collection(db, 'appointments'), where('studentId', '==', studentId))),
       ),
     )
-    if (related.has(uidA) && related.has(uidB)) {
+    for (const result of childResults) {
+      if (result.status !== 'fulfilled') continue
+      for (const docSnap of result.value.docs) {
+        unique.set(docSnap.id, mapAppointment(docSnap.id, docSnap.data()))
+      }
+    }
+  } catch {
+    // Caller is not a parent or links are unavailable.
+  }
+
+  return unique
+}
+
+export async function getSharedAppointmentId(uidA: string, uidB: string): Promise<string | null> {
+  const unique = await collectAppointmentsInvolvingUser(uidA)
+
+  for (const appointment of unique.values()) {
+    if (await appointmentConnectsUsers(appointment, uidA, uidB)) {
       return appointment.id
     }
   }
 
   return null
+}
+
+/** True when both users are on this booking (including linked parent ↔ tutor). */
+export async function appointmentUnlocksMessaging(
+  appointmentId: string,
+  uidA: string,
+  uidB: string,
+): Promise<boolean> {
+  const appointment = await getAppointmentById(appointmentId)
+  if (!appointment) return false
+  return appointmentConnectsUsers(appointment, uidA, uidB)
 }

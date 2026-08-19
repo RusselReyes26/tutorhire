@@ -186,11 +186,11 @@ export function AppointmentRefundPanel({
           </div>
           <p className="appt-refund-origin-label">{origin.title}</p>
           <p className="appt-refund-origin-reason">{origin.reason}</p>
-          <p className="appt-refund-panel-route-hint">
-            {isPayer
-              ? 'Use Report on this appointment only for separate misconduct — not as a substitute for the refund steps here.'
-              : 'If the student disputes your proof, admin will review. Use Report only for separate misconduct concerns.'}
-          </p>
+          {isTutor ? (
+            <p className="appt-refund-panel-route-hint">
+              If the student disputes your proof, admin will review.
+            </p>
+          ) : null}
         </div>
       )}
 

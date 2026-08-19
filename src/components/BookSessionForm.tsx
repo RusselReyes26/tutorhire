@@ -306,9 +306,11 @@ export function BookSessionForm({ tutor, onSuccess, variant = 'default', preview
       setError('Please pick a valid date and time.')
       return
     }
-    if (!isBookableStartTime(chosenTime)) {
+    if (!isBookableStartTime(chosenTime, new Date(), tutor.demoAccount ? 0 : BOOKING_LEAD_MINUTES)) {
       setError(
-        `That time has already passed (or starts within ${BOOKING_LEAD_MINUTES} minutes). Pick a later slot.`,
+        tutor.demoAccount
+          ? 'That time has already passed. Pick a later slot.'
+          : `That time has already passed (or starts within ${BOOKING_LEAD_MINUTES} minutes). Pick a later slot.`,
       )
       return
     }

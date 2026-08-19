@@ -6,14 +6,17 @@ import { getSubjectColor } from '@/utils/assignmentDisplay'
 
 const SUBJECT_ICONS: Record<string, string> = {
   Mathematics: 'ph:calculator',
+  Math: 'ph:calculator',
   English: 'ph:book-open',
-  Filipino: 'ph:book-bookmark',
+  Filipino: 'ph:translate',
   Science: 'ph:flask',
   'Reading & Literacy': 'ph:book-open-text',
   'Social Studies': 'ph:globe-hemisphere-west',
   History: 'ph:hourglass',
   'Values Education': 'ph:heart',
   MAPEH: 'ph:music-notes',
+  PE: 'ph:person-simple-run',
+  'Physical Education': 'ph:person-simple-run',
   'Technology and Livelihood Education (TLE)': 'ph:wrench',
   Physics: 'ph:atom',
   Chemistry: 'ph:flask',

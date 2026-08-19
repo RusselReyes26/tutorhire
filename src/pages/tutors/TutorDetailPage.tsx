@@ -155,6 +155,7 @@ export function TutorDetailPage() {
         tutor.uid,
         tutor.displayName,
         'tutor',
+        bookedAppointmentId ? { appointmentId: bookedAppointmentId } : undefined,
       )
       navigate(`/messages/${conversationId}`)
     } catch (err) {
@@ -179,6 +180,7 @@ export function TutorDetailPage() {
         tutor.uid,
         tutor.displayName,
         'tutor',
+        { appointmentId },
       )
     } catch {
       // Booking already succeeded; messaging can still be opened via Message tutor.

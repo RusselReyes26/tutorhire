@@ -123,6 +123,8 @@ async function runExpireUnpaidAppointments() {
         .get();
     let expired = 0;
     for (const docSnap of snapshot.docs) {
+        if (docSnap.data()?.demoSeed === true)
+            continue;
         const appointment = mapAppointment(docSnap.id, docSnap.data());
         const dueAt = appointment.paymentDueAt;
         if (!dueAt)

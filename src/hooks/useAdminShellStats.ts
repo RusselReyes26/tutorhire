@@ -11,6 +11,8 @@ const ADMIN_STATS_POLL_MS = 30_000
 export interface AdminShellStats {
   stats: AdminStats | null
   pendingVerifications: number
+  pendingTutorVerifications: number
+  pendingParentVerifications: number
   pendingCredentials: number
   pendingReports: number
   loading: boolean
@@ -20,6 +22,8 @@ export interface AdminShellStats {
 export function useAdminShellStats(): AdminShellStats {
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [pendingVerifications, setPendingVerifications] = useState(0)
+  const [pendingTutorVerifications, setPendingTutorVerifications] = useState(0)
+  const [pendingParentVerifications, setPendingParentVerifications] = useState(0)
   const [pendingCredentials, setPendingCredentials] = useState(0)
   const [pendingReports, setPendingReports] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -46,6 +50,8 @@ export function useAdminShellStats(): AdminShellStats {
           ])
         if (!cancelled) {
           setStats(statsData)
+          setPendingTutorVerifications(pendingTutors.length)
+          setPendingParentVerifications(pendingParents)
           setPendingVerifications(pendingTutors.length + pendingParents)
           setPendingCredentials(credentialCount + photoCount)
           setPendingReports(openReports)
@@ -67,5 +73,14 @@ export function useAdminShellStats(): AdminShellStats {
     }
   }, [refreshKey])
 
-  return { stats, pendingVerifications, pendingCredentials, pendingReports, loading, refresh }
+  return {
+    stats,
+    pendingVerifications,
+    pendingTutorVerifications,
+    pendingParentVerifications,
+    pendingCredentials,
+    pendingReports,
+    loading,
+    refresh,
+  }
 }

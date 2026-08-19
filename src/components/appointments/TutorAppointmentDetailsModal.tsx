@@ -18,10 +18,7 @@ import {
 import { tutorStudentWorkspacePath } from '@/utils/profilePaths'
 import { shouldShowRefundPanel } from '@/utils/refundFlow'
 import { getAvatarStyle, getInitials } from '@/utils/studentUi'
-import {
-  isSessionJoinWindow,
-  supportsVideoSession,
-} from '@/utils/sessionVideo'
+import { canJoinVideoSession } from '@/utils/sessionVideo'
 
 interface TutorAppointmentDetailsModalProps {
   appointment: Appointment | null
@@ -115,10 +112,10 @@ export function TutorAppointmentDetailsModal({
 
   if (!appointment) return null
 
-  const sessionEnded = isSessionEnded(appointment.scheduledAt, appointment.durationMinutes)
-  const canJoin =
-    supportsVideoSession(appointment) &&
-    isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes)
+  const sessionEnded =
+    !appointment.demoJoinAnytime &&
+    isSessionEnded(appointment.scheduledAt, appointment.durationMinutes)
+  const canJoin = canJoinVideoSession(appointment)
   const hasActiveRefundFlow =
     Boolean(appointment.refundStatus) && appointment.paymentStatus !== 'refunded'
   const showSessionOutcomes =

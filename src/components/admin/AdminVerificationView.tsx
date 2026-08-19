@@ -44,16 +44,22 @@ type VerificationSection = 'tutors' | 'parents'
 function VerificationSectionTabs({
   section,
   onChange,
+  pendingTutors,
+  pendingParents,
 }: {
   section: VerificationSection
   onChange: (section: VerificationSection) => void
+  pendingTutors: number
+  pendingParents: number
 }) {
   return (
     <div className="admin-verif-section-switch">
-      {([
-        { id: 'tutors' as const, label: 'Tutors' },
-        { id: 'parents' as const, label: 'Parents' },
-      ]).map((tab) => (
+      {(
+        [
+          { id: 'tutors' as const, label: 'Tutors', count: pendingTutors },
+          { id: 'parents' as const, label: 'Parents', count: pendingParents },
+        ] as const
+      ).map((tab) => (
         <button
           key={tab.id}
           type="button"
@@ -61,6 +67,9 @@ function VerificationSectionTabs({
           onClick={() => onChange(tab.id)}
         >
           {tab.label}
+          {tab.count > 0 ? (
+            <span className="admin-verif-section-count">{tab.count}</span>
+          ) : null}
         </button>
       ))}
     </div>
@@ -76,8 +85,15 @@ const QUEUE_FILTERS: { id: VerificationQueueFilter; label: string }[] = [
 
 export function AdminVerificationView() {
   const { profile } = useAuth()
-  const { showToast, refresh: refreshAdminStats } = useAdminShell()
+  const {
+    showToast,
+    refresh: refreshAdminStats,
+    pendingTutorVerifications,
+    pendingParentVerifications,
+    loading: statsLoading,
+  } = useAdminShell()
   const [verificationSection, setVerificationSection] = useState<VerificationSection>('tutors')
+  const [sectionInitialized, setSectionInitialized] = useState(false)
   const [applications, setApplications] = useState<VerificationApplication[]>([])
   const [tutorsById, setTutorsById] = useState<Map<string, TutorProfile>>(new Map())
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -94,6 +110,19 @@ export function AdminVerificationView() {
 
   const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (sectionInitialized || statsLoading) return
+    if (pendingTutorVerifications === 0 && pendingParentVerifications > 0) {
+      setVerificationSection('parents')
+    }
+    setSectionInitialized(true)
+  }, [
+    sectionInitialized,
+    statsLoading,
+    pendingTutorVerifications,
+    pendingParentVerifications,
+  ])
 
   const selected = applications.find((app) => app.id === selectedId) ?? null
 
@@ -305,7 +334,12 @@ export function AdminVerificationView() {
               : 'Review tutor applications and approve or decline.'
           }
         />
-        <VerificationSectionTabs section={verificationSection} onChange={setVerificationSection} />
+        <VerificationSectionTabs
+          section={verificationSection}
+          onChange={setVerificationSection}
+          pendingTutors={pendingTutorVerifications}
+          pendingParents={pendingParentVerifications}
+        />
       </div>
 
       {verificationSection === 'parents' ? (
@@ -322,7 +356,9 @@ export function AdminVerificationView() {
         <LoadingSpinner label="Loading verification queue…" size="sm" />
       ) : applications.length === 0 ? (
         <div className="glass-card admin-verif-empty admin-fade-in admin-fd3">
-          No verification applications yet.
+          {pendingParentVerifications > 0
+            ? `No tutor applications yet. ${pendingParentVerifications} parent application${pendingParentVerifications === 1 ? '' : 's'} waiting under the Parents tab.`
+            : 'No verification applications yet.'}
         </div>
       ) : (
         <div className="admin-verif-queue-panel admin-fade-in admin-fd3">
@@ -343,7 +379,11 @@ export function AdminVerificationView() {
           </div>
 
           {listItems.length === 0 ? (
-            <div className="admin-verif-empty">No applications in this view.</div>
+            <div className="admin-verif-empty">
+              {statusFilter === 'pending_review' && pendingParentVerifications > 0
+                ? `No pending tutor applications. Check the Parents tab (${pendingParentVerifications} waiting).`
+                : 'No applications in this view.'}
+            </div>
           ) : (
             <div ref={listRef} className="admin-verif-list">
               {showPendingCards && (

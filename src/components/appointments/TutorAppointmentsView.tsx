@@ -14,6 +14,8 @@ import {
   daysUntilDate,
   groupAppointmentsByDate,
   isSameCalendarDay,
+  isPastAppointment,
+  isUpcomingAppointment,
   isUpcomingStatus,
 } from '@/utils/appointmentDisplay'
 import { canTutorConfirmPayment } from '@/utils/bookingPayment'
@@ -87,10 +89,6 @@ interface TutorAppointmentsViewProps {
   onRefundUpdated?: () => void
 }
 
-function isPastTutorStatus(status: Appointment['status']): boolean {
-  return status === 'completed' || status === 'cancelled' || status === 'declined'
-}
-
 export function TutorAppointmentsView({
   appointments,
   loading,
@@ -142,7 +140,7 @@ export function TutorAppointmentsView({
   )
 
   const upcomingBase = useMemo(
-    () => appointments.filter((appointment) => isUpcomingStatus(appointment.status)),
+    () => appointments.filter((appointment) => isUpcomingAppointment(appointment)),
     [appointments],
   )
 
@@ -150,12 +148,12 @@ export function TutorAppointmentsView({
     const now = new Date()
     return appointments.filter(
       (appointment) =>
-        isUpcomingStatus(appointment.status) && isSameCalendarDay(appointment.scheduledAt, now),
+        isUpcomingAppointment(appointment) && isSameCalendarDay(appointment.scheduledAt, now),
     )
   }, [appointments])
 
   const completedBase = useMemo(
-    () => appointments.filter((appointment) => isPastTutorStatus(appointment.status)),
+    () => appointments.filter((appointment) => isPastAppointment(appointment)),
     [appointments],
   )
 
@@ -450,6 +448,15 @@ export function TutorAppointmentsView({
                   appointment={appointment}
                   appointmentsPath={appointmentsPath}
                   rating={ratingsByAppointment[appointment.id]}
+                  actionsEnabled={
+                    actionsEnabled && isUpcomingStatus(appointment.status)
+                  }
+                  onConfirm={onConfirm}
+                  onDecline={onDecline}
+                  onComplete={onComplete}
+                  onStudentNoShow={onStudentNoShow}
+                  onCancelWithRefund={onCancelWithRefund}
+                  onMarkBalanceReceived={onMarkBalanceReceived}
                   onDetails={setDetailsAppointment}
                   onReport={() => openReportForAppointment(appointment)}
                   onRefundUpdated={onRefundUpdated}

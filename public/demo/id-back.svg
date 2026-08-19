@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="540" viewBox="0 0 860 540">
+  <rect width="860" height="540" rx="28" fill="#0f3d8c"/>
+  <rect x="18" y="18" width="824" height="504" rx="20" fill="#f8fafc"/>
+  <rect x="18" y="18" width="824" height="88" rx="20" fill="#1e3a8a"/>
+  <rect x="18" y="70" width="824" height="36" fill="#1e3a8a"/>
+  <text x="430" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffff">Philippine National ID  Back</text>
+  <rect x="56" y="150" width="748" height="70" rx="8" fill="#0f172a"/>
+  <text x="80" y="194" font-family="Consolas, monospace" font-size="28" fill="#ffffff">||||| |||| | ||||| ||||</text>
+  <text x="56" y="280" font-family="Arial, sans-serif" font-size="14" fill="#64748b">ID Number</text>
+  <text x="56" y="312" font-family="Arial, sans-serif" font-size="20" font-weight="700" fill="#0f172a">0000-0000-0000-0000</text>
+  <text x="56" y="370" font-family="Arial, sans-serif" font-size="14" fill="#64748b">Remarks</text>
+  <text x="56" y="402" font-family="Arial, sans-serif" font-size="16" fill="#0f172a">Sample document  defense demonstration only</text>
+</svg>

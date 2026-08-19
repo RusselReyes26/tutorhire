@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { SessionReminderBanner } from '@/components/SessionReminderBanner'
 import { EmptyState } from '@/components/ui/Card'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
+import { ParentRelationshipBadge } from '@/components/parent/ParentRelationshipBadge'
 import { useParentShell } from '@/context/ParentShellContext'
 import { AccountBannedBanner } from '@/components/AccountBannedBanner'
 import { ParentSuspendedBanner } from '@/components/ParentSuspendedBanner'
@@ -12,6 +13,7 @@ import { useAuth } from '@/context/AuthContext'
 import { useNextSessionReminder } from '@/hooks/useNextSessionReminder'
 import {
   formatHeaderDate,
+  formatSessionWhen,
   getAvatarStyle,
   getGreeting,
   getInitials,
@@ -30,18 +32,27 @@ export function ParentDashboard() {
   const { profile } = useAuth()
   const { session, loading: sessionLoading } = useNextSessionReminder()
 
-  const summaries = children.map((student) => ({
-    student,
-    upcomingAppointments: appointments.filter(
-      (a) =>
-        a.studentId === student.uid &&
-        (a.status === 'pending' || a.status === 'confirmed') &&
-        new Date(a.scheduledAt).getTime() > Date.now(),
-    ).length,
-    pendingAssignments: assignments.filter(
+  const summaries = children.map((student) => {
+    const childUpcoming = appointments
+      .filter(
+        (a) =>
+          a.studentId === student.uid &&
+          (a.status === 'pending' || a.status === 'confirmed') &&
+          new Date(a.scheduledAt).getTime() > Date.now(),
+      )
+      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
+    const pending = assignments.filter(
       (a) => a.studentId === student.uid && a.status === 'assigned',
-    ).length,
-  }))
+    ).length
+    const next = childUpcoming[0]
+    return {
+      student,
+      upcomingAppointments: childUpcoming.length,
+      pendingAssignments: pending,
+      nextSessionLabel: next ? formatSessionWhen(next.scheduledAt) : null,
+      needsAttention: pending > 0,
+    }
+  })
 
   if (loading) {
     return (
@@ -143,8 +154,19 @@ export function ParentDashboard() {
         ))}
       </div>
 
-      <div className="section-header" style={{ marginBottom: 14 }}>
-        <h2 style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-secondary)' }}>Children overview</h2>
+      <div className="parent-overview-head">
+        <div>
+          <h2 className="parent-overview-title">Children overview</h2>
+          <p className="parent-overview-subtitle">
+            A quick look at each linked student&apos;s sessions and schoolwork.
+          </p>
+        </div>
+        {summaries.length > 0 && (
+          <Link to="/parent/children" className="parent-overview-manage">
+            Manage all
+            <Icon icon="ph:arrow-right" width={13} />
+          </Link>
+        )}
       </div>
 
       {summaries.length === 0 && (
@@ -158,50 +180,103 @@ export function ParentDashboard() {
       )}
 
       {summaries.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginBottom: 24 }}>
-          {summaries.map(({ student, upcomingAppointments, pendingAssignments: pending }) => {
-            const avatar = getAvatarStyle(student.displayName)
-            return (
-              <div key={student.uid} className="glass-card" style={{ padding: 18 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-                  <div
-                    style={{
-                      width: 40,
-                      height: 40,
-                      borderRadius: 10,
-                      background: avatar.background,
-                      color: avatar.color,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 600,
-                      fontSize: 14,
-                    }}
-                  >
-                    {getInitials(student.displayName)}
+        <div className="parent-overview-grid">
+          {summaries.map(
+            ({
+              student,
+              upcomingAppointments,
+              pendingAssignments: pending,
+              nextSessionLabel,
+              needsAttention,
+            }) => {
+              const avatar = getAvatarStyle(student.displayName)
+              return (
+                <article
+                  key={student.uid}
+                  className={`parent-overview-card${needsAttention ? ' needs-attention' : ''}`}
+                  style={
+                    {
+                      ['--child-accent' as string]: avatar.color,
+                      ['--child-accent-bg' as string]: avatar.background,
+                    } as CSSProperties
+                  }
+                >
+                  <div className="parent-overview-card-top">
+                    <div className="parent-overview-avatar" aria-hidden>
+                      <span className="parent-overview-avatar-glow" />
+                      {getInitials(student.displayName)}
+                    </div>
+                    <div className="parent-overview-identity">
+                      <div className="parent-overview-name-row">
+                        <h3 className="parent-overview-name">{student.displayName}</h3>
+                        {student.relationship ? (
+                          <ParentRelationshipBadge relationship={student.relationship} />
+                        ) : null}
+                      </div>
+                      <p className="parent-overview-email">{student.email}</p>
+                    </div>
+                    <span
+                      className={`parent-overview-status${needsAttention ? ' alert' : ' ok'}`}
+                    >
+                      <span className="parent-overview-status-dot" aria-hidden />
+                      {needsAttention ? 'Needs attention' : 'On track'}
+                    </span>
                   </div>
-                  <div>
-                    <p style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{student.displayName}</p>
-                    <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>{student.email}</p>
+
+                  <div className="parent-overview-stats">
+                    <div className="parent-overview-stat">
+                      <div className="parent-overview-stat-icon sessions">
+                        <Icon icon="ph:calendar-check-fill" width={16} />
+                      </div>
+                      <div>
+                        <div className="parent-overview-stat-value">{upcomingAppointments}</div>
+                        <div className="parent-overview-stat-label">Upcoming</div>
+                      </div>
+                    </div>
+                    <div className="parent-overview-stat">
+                      <div className="parent-overview-stat-icon work">
+                        <Icon icon="ph:notebook-fill" width={16} />
+                      </div>
+                      <div>
+                        <div className="parent-overview-stat-value">{pending}</div>
+                        <div className="parent-overview-stat-label">Pending work</div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <dl style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, fontSize: 13 }}>
-                  <div>
-                    <dt style={{ color: 'var(--text-muted)' }}>Upcoming sessions</dt>
-                    <dd style={{ marginTop: 4, fontSize: 22, fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {upcomingAppointments}
-                    </dd>
+
+                  <div className="parent-overview-next">
+                    <Icon icon="ph:clock" width={13} />
+                    <span>
+                      {nextSessionLabel
+                        ? `Next session · ${nextSessionLabel}`
+                        : 'No upcoming sessions booked'}
+                    </span>
                   </div>
-                  <div>
-                    <dt style={{ color: 'var(--text-muted)' }}>Pending work</dt>
-                    <dd style={{ marginTop: 4, fontSize: 22, fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {pending}
-                    </dd>
+
+                  <div className="parent-overview-actions">
+                    <Link
+                      to={`/parent/progress?child=${student.uid}`}
+                      className="parent-overview-action"
+                    >
+                      <Icon icon="ph:chart-line-up" width={13} />
+                      Progress
+                    </Link>
+                    <Link to="/parent/appointments" className="parent-overview-action">
+                      <Icon icon="ph:calendar-dots" width={13} />
+                      Sessions
+                    </Link>
+                    <Link
+                      to="/parent/children"
+                      className="parent-overview-action primary"
+                    >
+                      <Icon icon="ph:user-focus" width={13} />
+                      Manage
+                    </Link>
                   </div>
-                </dl>
-              </div>
-            )
-          })}
+                </article>
+              )
+            },
+          )}
         </div>
       )}
 

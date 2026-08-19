@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
 import { Icon } from '@iconify/react'
 import { LegalPolicyModal } from '@/components/legal/LegalPolicyModal'
 import { submitParentVerificationApplication } from '@/services/parentVerification'
@@ -13,6 +13,7 @@ import {
   sanitizeContactNumberInput,
 } from '@/utils/contactNumber'
 import { legalNameValidationMessage } from '@/utils/legalName'
+import '@/styles/parent-verification.css'
 
 const ID_TYPES = ['UMID', 'Passport', "Driver's License", 'National ID', 'Other']
 
@@ -30,24 +31,35 @@ export function ParentVerificationApplyForm({
   const [legalName, setLegalName] = useState(profile.displayName)
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
-  const [idType, setIdType] = useState(ID_TYPES[0])
+  const [idType, setIdType] = useState(ID_TYPES[0]!)
   const [idFront, setIdFront] = useState<File | null>(null)
   const [idBack, setIdBack] = useState<File | null>(null)
   const [termsAccepted, setTermsAccepted] = useState(false)
   const [termsModalOpen, setTermsModalOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{
+    legalName?: string
+    phone?: string
+    address?: string
+  }>({})
+
+  function validateFields(): boolean {
+    const next = {
+      legalName: legalNameValidationMessage(legalName) ?? undefined,
+      phone: contactNumberValidationMessage(phone, { required: true }) ?? undefined,
+      address: address.trim() ? undefined : 'Address in Rosario is required.',
+    }
+    setFieldErrors(next)
+    return !next.legalName && !next.phone && !next.address
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const nameError = legalNameValidationMessage(legalName)
-    if (nameError) {
-      setError(nameError)
-      return
-    }
-    const phoneError = contactNumberValidationMessage(phone, { required: true })
-    if (phoneError) {
-      setError(phoneError)
+    setError('')
+
+    if (!validateFields()) {
+      setError('Please fix the highlighted fields before submitting.')
       return
     }
     if (!idFront || !idBack) {
@@ -60,7 +72,6 @@ export function ParentVerificationApplyForm({
     }
 
     setSubmitting(true)
-    setError('')
     try {
       const [front, back] = await Promise.all([
         uploadParentVerificationFile(profile.uid, idFront),
@@ -89,9 +100,35 @@ export function ParentVerificationApplyForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="tutor-verification-form">
-      <div className="tutor-verification-form-section">
-        <h3>Your details</h3>
+    <form onSubmit={handleSubmit} className="parent-ver-form" noValidate>
+      <div className="parent-ver-steps" aria-hidden>
+        <span className="parent-ver-step is-active">
+          <span className="parent-ver-step-num">1</span>
+          Details
+        </span>
+        <span className="parent-ver-step-line" />
+        <span className="parent-ver-step is-active">
+          <span className="parent-ver-step-num">2</span>
+          ID upload
+        </span>
+        <span className="parent-ver-step-line" />
+        <span className="parent-ver-step is-active">
+          <span className="parent-ver-step-num">3</span>
+          Submit
+        </span>
+      </div>
+
+      <section className="tutor-verification-form-section parent-ver-section">
+        <div className="parent-ver-section-head">
+          <span className="parent-ver-section-icon" style={{ background: 'rgba(6,182,212,.12)', color: '#0891b2' }}>
+            <Icon icon="ph:user-circle" width={18} />
+          </span>
+          <div>
+            <h3>Your details</h3>
+            <p>Use the name and address that match your government ID.</p>
+          </div>
+        </div>
+
         <div className="tutor-verification-form-grid two-col">
           <div className="tutor-verification-field">
             <label htmlFor="parent-ver-legal-name">Legal name *</label>
@@ -100,9 +137,21 @@ export function ParentVerificationApplyForm({
               required
               autoComplete="name"
               value={legalName}
-              onChange={(e) => setLegalName(e.target.value)}
+              className={fieldErrors.legalName ? 'is-invalid' : undefined}
+              onChange={(e) => {
+                setLegalName(e.target.value)
+                if (fieldErrors.legalName) {
+                  setFieldErrors((current) => ({
+                    ...current,
+                    legalName: legalNameValidationMessage(e.target.value) ?? undefined,
+                  }))
+                }
+              }}
               placeholder="e.g. Juan Dela Cruz"
             />
+            {fieldErrors.legalName ? (
+              <p className="parent-ver-field-error">{fieldErrors.legalName}</p>
+            ) : null}
           </div>
           <div className="tutor-verification-field">
             <label htmlFor="parent-ver-phone">Phone *</label>
@@ -113,11 +162,20 @@ export function ParentVerificationApplyForm({
               autoComplete="tel"
               required
               value={phone}
-              onChange={(e) =>
-                setPhone(sanitizeContactNumberInput(e.target.value).slice(0, CONTACT_DIGITS_MAX))
-              }
+              className={fieldErrors.phone ? 'is-invalid' : undefined}
+              onChange={(e) => {
+                const next = sanitizeContactNumberInput(e.target.value).slice(0, CONTACT_DIGITS_MAX)
+                setPhone(next)
+                if (fieldErrors.phone) {
+                  setFieldErrors((current) => ({
+                    ...current,
+                    phone: contactNumberValidationMessage(next, { required: true }) ?? undefined,
+                  }))
+                }
+              }}
               placeholder="09XXXXXXXXX"
             />
+            {fieldErrors.phone ? <p className="parent-ver-field-error">{fieldErrors.phone}</p> : null}
           </div>
           <div className="tutor-verification-field span-2">
             <label htmlFor="parent-ver-address">Address in Rosario *</label>
@@ -125,55 +183,71 @@ export function ParentVerificationApplyForm({
               id="parent-ver-address"
               required
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              className={fieldErrors.address ? 'is-invalid' : undefined}
+              onChange={(e) => {
+                setAddress(e.target.value)
+                if (fieldErrors.address) {
+                  setFieldErrors((current) => ({
+                    ...current,
+                    address: e.target.value.trim() ? undefined : 'Address in Rosario is required.',
+                  }))
+                }
+              }}
+              placeholder="Barangay, street, house/unit number"
             />
+            {fieldErrors.address ? (
+              <p className="parent-ver-field-error">{fieldErrors.address}</p>
+            ) : (
+              <p className="parent-ver-field-hint">Must be within Rosario, Batangas.</p>
+            )}
           </div>
           <div className="tutor-verification-field">
             <label htmlFor="parent-ver-id-type">ID type *</label>
             <select id="parent-ver-id-type" value={idType} onChange={(e) => setIdType(e.target.value)}>
               {ID_TYPES.map((type) => (
-                <option key={type} value={type}>{type}</option>
+                <option key={type} value={type}>
+                  {type}
+                </option>
               ))}
             </select>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="tutor-verification-form-section">
-        <h3>Government ID</h3>
-        <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
-          PDF, JPG, or PNG — max 10 MB each. We use this to confirm you are the parent or legal guardian.
-        </p>
-        <div className="tutor-verification-form-grid two-col">
-          <div className="tutor-verification-field">
-            <label>Government ID (front) *</label>
-            <input
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              required
-              onChange={(e) => setIdFront(e.target.files?.[0] ?? null)}
-            />
-          </div>
-          <div className="tutor-verification-field">
-            <label>Government ID (back) *</label>
-            <input
-              type="file"
-              accept=".pdf,.jpg,.jpeg,.png"
-              required
-              onChange={(e) => setIdBack(e.target.files?.[0] ?? null)}
-            />
+      <section className="tutor-verification-form-section parent-ver-section">
+        <div className="parent-ver-section-head">
+          <span className="parent-ver-section-icon" style={{ background: 'rgba(37,99,235,.1)', color: '#2563eb' }}>
+            <Icon icon="ph:identification-card" width={18} />
+          </span>
+          <div>
+            <h3>Government ID</h3>
+            <p>PDF, JPG, or PNG — max 10 MB each. Clear photos of both sides.</p>
           </div>
         </div>
-      </div>
 
-      <div className="tutor-verification-form-section">
-        <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer' }}>
+        <div className="parent-ver-upload-grid">
+          <ParentIdUploadCard
+            label="ID front"
+            file={idFront}
+            onChange={setIdFront}
+            required
+          />
+          <ParentIdUploadCard
+            label="ID back"
+            file={idBack}
+            onChange={setIdBack}
+            required
+          />
+        </div>
+      </section>
+
+      <section className="tutor-verification-form-section parent-ver-section parent-ver-section--submit">
+        <label className="parent-ver-terms">
           <input
             type="checkbox"
             checked={termsAccepted}
             onChange={(e) => setTermsAccepted(e.target.checked)}
             required
-            style={{ marginTop: 3 }}
           />
           <span>
             I have read and agree to the{' '}
@@ -201,30 +275,80 @@ export function ParentVerificationApplyForm({
             submitted is authentic.
           </span>
         </label>
-      </div>
 
-      {latestApp?.status === 'rejected' && latestApp.rejectionReason && (
-        <p style={{ fontSize: 13, color: '#f43f5e', marginBottom: 14 }}>
-          Previous decline reason: {latestApp.rejectionReason}
-        </p>
-      )}
+        {latestApp?.status === 'rejected' && latestApp.rejectionReason ? (
+          <p className="parent-ver-decline">Previous decline reason: {latestApp.rejectionReason}</p>
+        ) : null}
 
-      {error && <p style={{ fontSize: 13, color: '#f43f5e', marginBottom: 14 }}>{error}</p>}
+        {error ? <p className="parent-ver-error">{error}</p> : null}
 
-      {!isUploadConfigured && (
-        <p style={{ fontSize: 13, color: '#f59e0b', marginBottom: 14 }}>
-          File uploads are not configured. Contact support before submitting.
-        </p>
-      )}
+        {!isUploadConfigured ? (
+          <p className="parent-ver-warn">File uploads are not configured. Contact support before submitting.</p>
+        ) : null}
 
-      <button type="submit" disabled={submitting || !isUploadConfigured} className="btn-primary">
-        <Icon icon="ph:paper-plane-tilt" style={{ fontSize: 14 }} />
-        {submitting ? 'Submitting…' : 'Submit for verification'}
-      </button>
+        <button type="submit" disabled={submitting || !isUploadConfigured} className="btn-primary parent-ver-submit">
+          <Icon icon={submitting ? 'ph:spinner' : 'ph:shield-check'} width={15} className={submitting ? 'spin' : ''} />
+          {submitting ? 'Submitting…' : 'Submit for verification'}
+        </button>
+      </section>
+
       <LegalPolicyModal
         kind={termsModalOpen ? 'parent-verification' : null}
         onClose={() => setTermsModalOpen(false)}
       />
     </form>
+  )
+}
+
+function ParentIdUploadCard({
+  label,
+  file,
+  onChange,
+  required,
+}: {
+  label: string
+  file: File | null
+  onChange: (file: File | null) => void
+  required?: boolean
+}) {
+  const inputId = useId()
+
+  return (
+    <label
+      htmlFor={inputId}
+      className={`parent-ver-upload${file ? ' has-file' : ''}`}
+    >
+      <input
+        id={inputId}
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png"
+        required={required}
+        className="parent-ver-upload-input"
+        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
+      />
+      <span className="parent-ver-upload-icon">
+        <Icon icon={file ? 'ph:file-check-fill' : 'ph:upload-simple'} width={22} />
+      </span>
+      <span className="parent-ver-upload-label">
+        {label}
+        {required ? ' *' : ''}
+      </span>
+      <span className="parent-ver-upload-meta">
+        {file ? file.name : 'Choose PDF, JPG, or PNG'}
+      </span>
+      {file ? (
+        <button
+          type="button"
+          className="parent-ver-upload-clear"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            onChange(null)
+          }}
+        >
+          Remove
+        </button>
+      ) : null}
+    </label>
   )
 }

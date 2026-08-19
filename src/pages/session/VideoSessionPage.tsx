@@ -15,7 +15,7 @@ import type { SessionMessage } from '@/types/sessionChat'
 import { formatAppointmentDate } from '@/utils/scheduling'
 import { getFirebaseErrorMessage } from '@/utils/firebaseErrors'
 import { linkifyMessageText } from '@/utils/linkifyMessageText'
-import { isSessionJoinWindow, supportsVideoSession } from '@/utils/sessionVideo'
+import { canJoinVideoSession, isDemoAnytimeSession, isScheduledSessionOver, isVideoSessionRole, supportsVideoSession } from '@/utils/sessionVideo'
 import { useJitsiMeet } from '@/hooks/useJitsiMeet'
 import './videoSession.css'
 
@@ -33,9 +33,8 @@ function defaultBackPath(role: string): string {
   return '/student/appointments'
 }
 
-function canAccessAppointment(appointment: Appointment, uid: string, role: string): boolean {
+function canAccessVideoRoom(appointment: Appointment, uid: string, role: string): boolean {
   if (role === 'tutor') return appointment.tutorId === uid
-  if (role === 'parent') return appointment.parentId === uid
   if (role === 'student') return appointment.studentId === uid
   return false
 }
@@ -93,6 +92,8 @@ export function VideoSessionPage() {
   const [endModalOpen, setEndModalOpen] = useState(false)
   const [ending, setEnding] = useState(false)
   const [toast, setToast] = useState<{ msg: string; icon: string } | null>(null)
+  const [stayInRoom, setStayInRoom] = useState(false)
+  const [, setJoinClock] = useState(0)
 
   const chatEndRef = useRef<HTMLDivElement | null>(null)
   const closingLocally = useRef(false)
@@ -115,8 +116,12 @@ export function VideoSessionPage() {
           setError('Session not found.')
           return
         }
-        if (!canAccessAppointment(data, profile.uid, profile.role)) {
-          setError('You do not have access to this session.')
+        if (!canAccessVideoRoom(data, profile.uid, profile.role)) {
+          setError(
+            profile.role === 'parent'
+              ? 'Video sessions are for the student and tutor only. Your child joins from their student account.'
+              : 'You do not have access to this session.',
+          )
           return
         }
         if (!supportsVideoSession(data) && !data.videoSessionClosedAt) {
@@ -157,27 +162,46 @@ export function VideoSessionPage() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, panel])
 
-  const sessionClosed = Boolean(appointment?.videoSessionClosedAt)
-  const joinOpen =
+  const sessionClosed = Boolean(
+    appointment && appointment.videoSessionClosedAt && !isDemoAnytimeSession(appointment),
+  )
+  const canEnterRoom =
     Boolean(appointment) &&
     !sessionClosed &&
-    isSessionJoinWindow(appointment!.scheduledAt, appointment!.durationMinutes)
+    isVideoSessionRole(profile?.role) &&
+    canJoinVideoSession(appointment!)
+
+  useEffect(() => {
+    if (!appointment || sessionClosed) return
+    const id = window.setInterval(() => setJoinClock((n) => n + 1), 1000)
+    return () => window.clearInterval(id)
+  }, [appointment?.id, sessionClosed])
+
+  useEffect(() => {
+    if (canEnterRoom) setStayInRoom(true)
+  }, [canEnterRoom])
+
+  useEffect(() => {
+    if (sessionClosed) setStayInRoom(false)
+  }, [sessionClosed])
+
+  const roomOpen = !sessionClosed && (canEnterRoom || stayInRoom)
 
   const jitsi = useJitsiMeet({
     appointmentId: appointmentId ?? '',
     displayName: profile?.displayName ?? 'Guest',
-    enabled: Boolean(appointmentId && profile && joinOpen),
+    enabled: Boolean(appointmentId && profile && roomOpen),
   })
 
   useEffect(() => {
-    if (!joinOpen) return
+    if (!roomOpen) return
     const startedAt = Date.now()
     setElapsed(0)
     const id = window.setInterval(() => {
       setElapsed(Math.floor((Date.now() - startedAt) / 1000))
     }, 1000)
     return () => window.clearInterval(id)
-  }, [joinOpen, appointmentId])
+  }, [roomOpen, appointmentId])
 
   useEffect(() => {
     if (!appointment?.videoSessionClosedAt || closingLocally.current) return
@@ -221,6 +245,7 @@ export function VideoSessionPage() {
   }
 
   const leaveSession = () => {
+    setStayInRoom(false)
     jitsi.hangup()
     showToast('Leaving session...', 'ph:sign-out')
     navigate(backPath)
@@ -257,7 +282,7 @@ export function VideoSessionPage() {
     }
   }
 
-  const controlsEnabled = joinOpen && !sessionClosed
+  const controlsEnabled = roomOpen && !sessionClosed
 
   const roster = [
     {
@@ -276,18 +301,6 @@ export function VideoSessionPage() {
       isYou: profile.uid === appointment.studentId,
       host: false,
     },
-    ...(appointment.parentId
-      ? [
-          {
-            uid: appointment.parentId,
-            name: profile.uid === appointment.parentId ? profile.displayName : 'Parent',
-            role: 'Parent',
-            color: 'linear-gradient(135deg,#f59e0b,#ef4444)',
-            isYou: profile.uid === appointment.parentId,
-            host: false,
-          },
-        ]
-      : []),
   ]
 
   const liveInRoom = new Set(
@@ -527,7 +540,7 @@ export function VideoSessionPage() {
 
       <div className={`vs-video-area${panel ? ' panel-open' : ''}`}>
         <div className="vs-video-main">
-          {joinOpen ? (
+          {roomOpen ? (
             <div ref={jitsi.containerRef} className="vs-jitsi-host" />
           ) : (
             <div className="vs-waiting">
@@ -550,7 +563,11 @@ export function VideoSessionPage() {
               </div>
               <div>
                 <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--vs-text-2)' }}>
-                  {sessionClosed ? 'Live session ended' : 'Video room not open yet'}
+                  {sessionClosed
+                    ? 'Live session ended'
+                    : isScheduledSessionOver(appointment)
+                      ? 'Join window closed'
+                      : 'Video room not open yet'}
                 </p>
                 <p
                   style={{
@@ -563,7 +580,9 @@ export function VideoSessionPage() {
                 >
                   {sessionClosed
                     ? 'This tutoring room was closed for all participants. You can still review the appointment from your dashboard.'
-                    : `You can join 15 minutes before ${formatAppointmentDate(appointment.scheduledAt)}.`}
+                    : isScheduledSessionOver(appointment)
+                      ? 'The scheduled session time has ended. If you left or dropped after that, you cannot rejoin. Anyone who stayed in the room can keep talking until End Session.'
+                      : `You can join 15 minutes before ${formatAppointmentDate(appointment.scheduledAt)}.`}
                 </p>
               </div>
               <Link
@@ -589,7 +608,7 @@ export function VideoSessionPage() {
           <div className="vs-timer">
             <div className="vs-timer-badge">
               <Icon icon="ph:timer" width={13} style={{ color: 'var(--vs-accent)' }} />
-              <span className="vs-timer-digits">{formatClock(joinOpen ? elapsed : 0)}</span>
+              <span className="vs-timer-digits">{formatClock(roomOpen ? elapsed : 0)}</span>
             </div>
           </div>
 
@@ -658,7 +677,6 @@ export function VideoSessionPage() {
             onClick={() => {
               const emoji = REACTIONS[Math.floor(Math.random() * REACTIONS.length)]!
               jitsi.sendReaction(emoji)
-              showToast(`Sent ${emoji}`, 'ph:smiley')
             }}
           >
             <Icon icon="ph:smiley" width={20} />
@@ -771,7 +789,7 @@ export function VideoSessionPage() {
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--vs-text-5)' }}>
                     {person.role}
-                    {joinOpen ? (inRoom ? ' · In room' : ' · Not joined') : ''}
+                    {roomOpen ? (inRoom ? ' · In room' : ' · Not joined') : ''}
                   </div>
                 </div>
                 {person.host && (

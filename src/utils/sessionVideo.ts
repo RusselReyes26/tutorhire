@@ -14,15 +14,54 @@ export function supportsVideoSession(appointment: Appointment): boolean {
   )
 }
 
+export function isDemoAnytimeSession(
+  appointment: Pick<Appointment, 'demoJoinAnytime' | 'status'>,
+): boolean {
+  return appointment.demoJoinAnytime === true && appointment.status === 'confirmed'
+}
+
+export function sessionStartMs(scheduledAt: string): number {
+  return new Date(scheduledAt).getTime()
+}
+
+export function sessionEndMs(scheduledAt: string, durationMinutes: number): number {
+  return sessionStartMs(scheduledAt) + durationMinutes * 60 * 1000
+}
+
+/** 15 minutes before start through the scheduled end. No extra time after the hour. */
 export function isSessionJoinWindow(
   scheduledAt: string,
   durationMinutes: number,
-  bufferMinutes = 15,
+  earlyJoinMinutes = 15,
 ): boolean {
-  const start = new Date(scheduledAt).getTime()
-  const end = start + durationMinutes * 60 * 1000
+  const start = sessionStartMs(scheduledAt)
+  const end = sessionEndMs(scheduledAt, durationMinutes)
   const now = Date.now()
-  return now >= start - bufferMinutes * 60 * 1000 && now <= end + bufferMinutes * 60 * 1000
+  return now >= start - earlyJoinMinutes * 60 * 1000 && now < end
+}
+
+export function isScheduledSessionOver(appointment: Pick<Appointment, 'scheduledAt' | 'durationMinutes'>): boolean {
+  return Date.now() > sessionEndMs(appointment.scheduledAt, appointment.durationMinutes)
+}
+
+export function isVideoSessionRole(role: string | undefined): boolean {
+  return role === 'student' || role === 'tutor'
+}
+
+export function canJoinVideoSession(appointment: Appointment, earlyJoinMinutes = 15): boolean {
+  if (!supportsVideoSession(appointment)) return false
+  if (isDemoAnytimeSession(appointment)) return true
+  if (appointment.videoSessionClosedAt) return false
+  return isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes, earlyJoinMinutes)
+}
+
+/** Join button / URL entry — parents never enter the video room. */
+export function viewerCanJoinVideoSession(
+  appointment: Appointment,
+  role: string | undefined,
+): boolean {
+  if (!isVideoSessionRole(role)) return false
+  return canJoinVideoSession(appointment)
 }
 
 export function minutesUntilSession(scheduledAt: string): number {

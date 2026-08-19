@@ -153,7 +153,7 @@ export function SessionCard({
           Details
         </button>
 
-        {session.canJoin && (
+        {session.canJoin && role !== 'parent' && (
           <SessionJoinLink sessionId={session.id}>
             <Icon icon="ph:video-camera-fill" width={14} />
             Join Session

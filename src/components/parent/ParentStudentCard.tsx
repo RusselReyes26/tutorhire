@@ -1,6 +1,7 @@
 import { Icon } from '@iconify/react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ParentChildAddressForm } from '@/components/parent/ParentChildAddressForm'
 import { ParentRelationshipBadge } from '@/components/parent/ParentRelationshipBadge'
 import type { ParentStudentRelationship } from '@/constants/parentStudentRelationship'
 
@@ -179,6 +180,10 @@ export function ParentStudentCard({ student, onUnlink, animate }: ParentStudentC
             ))
           )}
         </div>
+      </div>
+
+      <div className="parent-student-address-slot">
+        <ParentChildAddressForm studentId={student.uid} studentName={student.displayName} />
       </div>
     </article>
   )

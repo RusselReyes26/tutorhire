@@ -18,10 +18,10 @@ import {
   tutorStudentWorkspacePath,
 } from '@/utils/profilePaths'
 import {
-  isSessionJoinWindow,
+  isDemoAnytimeSession,
   isSessionStartingSoon,
   minutesUntilSession,
-  supportsVideoSession,
+  viewerCanJoinVideoSession,
 } from '@/utils/sessionVideo'
 
 interface SessionReminderBannerProps {
@@ -36,12 +36,13 @@ export function SessionReminderBanner({
   viewerRole,
 }: SessionReminderBannerProps) {
   const minutes = minutesUntilSession(appointment.scheduledAt)
-  if (minutes > 24 * 60) return null
-  if (minutes < -(appointment.durationMinutes + 15)) return null
+  const demoLive = isDemoAnytimeSession(appointment)
+  if (!demoLive) {
+    if (minutes > 24 * 60) return null
+    if (minutes < -appointment.durationMinutes) return null
+  }
 
-  const canJoinVideo =
-    supportsVideoSession(appointment) &&
-    isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes)
+  const canJoinVideo = viewerCanJoinVideoSession(appointment, viewerRole)
   const startingSoon = isSessionStartingSoon(appointment.scheduledAt, 24 * 60)
   const isHome = appointment.mode === 'home'
 
@@ -63,7 +64,7 @@ export function SessionReminderBanner({
         <div>
           <p className="session-reminder-banner__eyebrow">
             <Icon icon="ph:bell-ringing-fill" width={14} aria-hidden />
-            Upcoming session
+            {demoLive ? 'Live session' : 'Upcoming session'}
           </p>
           <h3 className="session-reminder-banner__title">
             {appointment.subject} with{' '}
@@ -105,6 +106,10 @@ export function SessionReminderBanner({
           ) : isHome ? (
             <span className="session-reminder-banner__btn session-reminder-banner__btn--muted">
               Home session — see Appointments for address
+            </span>
+          ) : viewerRole === 'parent' ? (
+            <span className="session-reminder-banner__btn session-reminder-banner__btn--muted">
+              Child joins from the student account
             </span>
           ) : (
             <span className="session-reminder-banner__btn session-reminder-banner__btn--muted">

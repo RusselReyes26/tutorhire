@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="540" viewBox="0 0 860 540">
+  <rect width="860" height="540" rx="28" fill="#0f3d8c"/>
+  <rect x="18" y="18" width="824" height="504" rx="20" fill="#f8fafc"/>
+  <rect x="18" y="18" width="824" height="88" rx="20" fill="#1d4ed8"/>
+  <rect x="18" y="70" width="824" height="36" fill="#1d4ed8"/>
+  <text x="430" y="72" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#ffffff">Philippine National ID  Front</text>
+  <rect x="56" y="140" width="180" height="220" rx="12" fill="#cbd5e1"/>
+  <text x="146" y="255" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#334155">PHOTO</text>
+  <text x="270" y="170" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Full name</text>
+  <text x="270" y="200" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="#0f172a">DEMO CARDHOLDER</text>
+  <text x="270" y="250" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Date of birth</text>
+  <text x="270" y="278" font-family="Arial, sans-serif" font-size="16" fill="#0f172a">01 January 1988</text>
+  <text x="270" y="328" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Address</text>
+  <text x="270" y="356" font-family="Arial, sans-serif" font-size="16" fill="#0f172a">Rosario, Batangas</text>
+  <text x="430" y="480" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Sample ID image for TutorHire defense demo</text>
+</svg>

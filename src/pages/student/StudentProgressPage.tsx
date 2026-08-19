@@ -593,12 +593,12 @@ export function StudentProgressPage() {
                 )}
               </div>
             </div>
-
-            <AchievementsBoard
-              achievements={data.achievements}
-              unlockedCount={data.unlockedCount}
-            />
           </div>
+
+          <AchievementsBoard
+            achievements={data.achievements}
+            unlockedCount={data.unlockedCount}
+          />
 
           <div
             className="glass-card progress-section-card progress-panel progress-reveal"

@@ -20,8 +20,8 @@ interface NotificationPreferencesSectionProps {
   /** Persist a single-key patch; return saved prefs. */
   onUpdate: PrefsUpdater
   onToast: (message: string, icon: string) => void
-  /** settings = Settings page cards; profile = student profile tab layout. */
-  variant?: 'settings' | 'profile'
+  /** settings = Settings page cards; profile = student profile tab; embedded = rows only (inside another card). */
+  variant?: 'settings' | 'profile' | 'embedded'
 }
 
 export function NotificationPreferencesSection({
@@ -57,6 +57,35 @@ export function NotificationPreferencesSection({
   )
 
   const rows = getNotifPrefRows(role)
+
+  if (variant === 'embedded') {
+    return (
+      <div className="settings-embedded-notifications">
+        <div className="settings-embedded-notifications-heading">
+          <Icon icon="ph:bell-ringing" style={{ color: '#f59e0b', fontSize: 15 }} aria-hidden />
+          <span>Notifications</span>
+        </div>
+        <p className="settings-label-desc" style={{ margin: '0 0 8px', padding: '0 4px' }}>
+          Choose which in-app bell alerts you want for your tutoring activity
+        </p>
+        {rows.map(({ label, desc, key, icon, iconColor }) => (
+          <SettingRow
+            key={label}
+            icon={icon}
+            iconColor={iconColor}
+            title={label}
+            description={desc}
+          >
+            <SettingToggle
+              checked={prefs[key]}
+              onChange={() => toggle(key)}
+              ariaLabel={label}
+            />
+          </SettingRow>
+        ))}
+      </div>
+    )
+  }
 
   if (variant === 'profile') {
     return (

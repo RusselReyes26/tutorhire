@@ -97,6 +97,11 @@ service cloud.firestore {
       );
     }
 
+    function appointmentDemoJoinUnchanged() {
+      return request.resource.data.get('demoJoinAnytime', false) ==
+        resource.data.get('demoJoinAnytime', false);
+    }
+
     function canRateCompletedAppointment(appointmentId) {
       let appt = get(/databases/$(database)/documents/appointments/$(appointmentId)).data;
       return request.auth != null &&
@@ -114,7 +119,8 @@ service cloud.firestore {
         request.resource.data.verified == resource.data.get('verified', false) &&
         request.resource.data.verificationStatus == resource.data.get('verificationStatus', 'not_started') &&
         request.resource.data.get('suspendedUntilMs', 0) == resource.data.get('suspendedUntilMs', 0) &&
-        request.resource.data.get('noShowSuspensionCount', 0) == resource.data.get('noShowSuspensionCount', 0);
+        request.resource.data.get('noShowSuspensionCount', 0) == resource.data.get('noShowSuspensionCount', 0) &&
+        request.resource.data.get('demoAccount', false) == resource.data.get('demoAccount', false);
     }
 
     function isTutorVerificationSubmitUpdate(tutorId) {
@@ -280,15 +286,29 @@ service cloud.firestore {
     function appointmentLinksParticipants(appointmentId, uidA, uidB) {
       let appt = get(/databases/$(database)/documents/appointments/$(appointmentId)).data;
       return uidA != uidB &&
-        (appt.tutorId == uidA || appt.studentId == uidA || appt.get('parentId', '') == uidA) &&
-        (appt.tutorId == uidB || appt.studentId == uidB || appt.get('parentId', '') == uidB);
+        userLinkedToAppointment(appt, uidA) &&
+        userLinkedToAppointment(appt, uidB);
+    }
+
+    // Tutor, student, booking parentId, or confirmed linked parent of the student.
+    function userLinkedToAppointment(appt, uid) {
+      return appt.tutorId == uid ||
+        appt.studentId == uid ||
+        (appt.get('parentId', null) != null && appt.parentId == uid) ||
+        hasConfirmedParentLink(uid, appt.studentId);
     }
 
     function isAppointmentParticipant(appointmentId) {
       let appt = get(/databases/$(database)/documents/appointments/$(appointmentId)).data;
       return request.auth.uid == appt.tutorId ||
         request.auth.uid == appt.studentId ||
-        (appt.get('parentId', null) != null && request.auth.uid == appt.parentId);
+        (appt.get('parentId', null) != null && request.auth.uid == appt.parentId) ||
+        hasConfirmedParentLink(request.auth.uid, appt.studentId);
+    }
+
+    function isVideoRoomParticipant(appointmentId) {
+      let appt = get(/databases/$(database)/documents/appointments/$(appointmentId)).data;
+      return request.auth.uid == appt.tutorId || request.auth.uid == appt.studentId;
     }
 
     function isMessagingEligibilityWrite(eligibilityId) {
@@ -483,27 +503,31 @@ service cloud.firestore {
         request.resource.data.status == 'pending' &&
         isVerifiedTutor(request.resource.data.tutorId) &&
         homeSessionAddressOnAppointmentIsPrivate() &&
+        request.resource.data.get('demoJoinAnytime', false) == false &&
         (isStudentSelfBooking() || isParentBookingForChild());
 
       allow update: if request.auth != null && (
         resource.data.tutorId == request.auth.uid ||
         resource.data.studentId == request.auth.uid ||
         (resource.data.parentId != null && resource.data.parentId == request.auth.uid) ||
+        isParentOfStudent(resource.data.studentId) ||
         isAdmin()
-      ) && appointmentAddressFieldsUnchangedOrCleared();
+      ) && appointmentAddressFieldsUnchangedOrCleared() &&
+        appointmentDemoJoinUnchanged();
 
       allow delete: if request.auth != null && (
         resource.data.tutorId == request.auth.uid ||
         resource.data.studentId == request.auth.uid ||
         (resource.data.parentId != null && resource.data.parentId == request.auth.uid) ||
+        isParentOfStudent(resource.data.studentId) ||
         isAdmin()
       );
 
       match /sessionMessages/{messageId} {
-        allow read: if request.auth != null && isAppointmentParticipant(appointmentId);
+        allow read: if request.auth != null && isVideoRoomParticipant(appointmentId);
 
         allow create: if request.auth != null &&
-          isAppointmentParticipant(appointmentId) &&
+          isVideoRoomParticipant(appointmentId) &&
           request.resource.data.keys().hasOnly([
             'senderId', 'senderName', 'text', 'createdAt', 'readBy'
           ]) &&
@@ -520,7 +544,7 @@ service cloud.firestore {
           request.resource.data.readBy[0] == request.auth.uid;
 
         allow update: if request.auth != null &&
-          isAppointmentParticipant(appointmentId) &&
+          isVideoRoomParticipant(appointmentId) &&
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']) &&
           request.resource.data.senderId == resource.data.senderId &&
           request.resource.data.senderName == resource.data.senderName &&

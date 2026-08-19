@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="920" viewBox="0 0 720 920">
+  <rect width="720" height="920" fill="#f4f7fb"/>
+  <rect x="48" y="48" width="624" height="824" rx="24" fill="#ffffff" stroke="#d7e3f4"/>
+  <rect x="48" y="48" width="624" height="112" rx="24" fill="#007dff"/>
+  <rect x="48" y="112" width="624" height="48" fill="#007dff"/>
+  <text x="360" y="118" text-anchor="middle" font-family="Arial, sans-serif" font-size="28" font-weight="700" fill="#ffffff">GCash</text>
+  <text x="360" y="200" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#5b6b7c">You have sent</text>
+  <text x="360" y="258" text-anchor="middle" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#0f172a">±250.00</text>
+  <text x="360" y="310" text-anchor="middle" font-family="Arial, sans-serif" font-size="16" fill="#334155">To Paolo Hernandez</text>
+  <text x="360" y="338" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#64748b">0917 123 4567</text>
+  <rect x="96" y="380" width="528" height="1" fill="#e2e8f0"/>
+  <text x="110" y="430" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Reference No.</text>
+  <text x="610" y="430" text-anchor="end" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">TH-GCASH-88421</text>
+  <text x="110" y="470" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Sender</text>
+  <text x="610" y="470" text-anchor="end" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">Maricel Mendoza</text>
+  <text x="110" y="510" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Purpose</text>
+  <text x="610" y="510" text-anchor="end" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#0f172a">TutorHire session</text>
+  <text x="110" y="550" font-family="Arial, sans-serif" font-size="13" fill="#64748b">Status</text>
+  <text x="610" y="550" text-anchor="end" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#16a34a">SUCCESS</text>
+  <rect x="96" y="600" width="528" height="88" rx="16" fill="#eef6ff"/>
+  <text x="360" y="638" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#1d4ed8">Sample receipt for TutorHire defense demo</text>
+  <text x="360" y="664" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#64748b">Not a live GCash transaction</text>
+</svg>

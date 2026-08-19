@@ -159,6 +159,7 @@ export function mapTutorProfile(data: Record<string, unknown>, uid: string): Tut
     banReason: typeof data.banReason === 'string' ? data.banReason : null,
     createdAt: toIsoString(data.createdAt),
     updatedAt: toIsoString(data.updatedAt),
+    demoAccount: data.demoAccount === true,
   }
 }
 
@@ -225,6 +226,7 @@ export function buildDefaultTutorProfile(
     lastSuspensionReason: null,
     createdAt: now,
     updatedAt: now,
+    demoAccount: false,
   }
 }
 

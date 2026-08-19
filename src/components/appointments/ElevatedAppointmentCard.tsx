@@ -22,10 +22,7 @@ import {
   getSessionLocationLabel,
 } from '@/utils/appointmentDisplay'
 import { getAvatarStyle, getInitials } from '@/utils/studentUi'
-import {
-  isSessionJoinWindow,
-  supportsVideoSession,
-} from '@/utils/sessionVideo'
+import { supportsVideoSession, viewerCanJoinVideoSession } from '@/utils/sessionVideo'
 import { shouldShowRefundPanel } from '@/utils/refundFlow'
 import {
   parentChildWorkspacePath,
@@ -79,9 +76,7 @@ export function ElevatedAppointmentCard({
   const isCompleted = appointment.status === 'completed'
   const isUpcoming = appointment.status === 'pending' || appointment.status === 'confirmed'
   const avatarStyle = getAvatarStyle(appointment.tutorName)
-  const canJoin =
-    supportsVideoSession(appointment) &&
-    isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes)
+  const canJoin = viewerCanJoinVideoSession(appointment, role)
   const showLearnerActions =
     (role === 'student' || role === 'parent') && isUpcoming && !isCancelled
   const locationLabel = getSessionLocationLabel(appointment)
@@ -237,6 +232,11 @@ export function ElevatedAppointmentCard({
                     <Icon icon="ph:video-camera-fill" width={14} />
                     Join
                   </Link>
+                )}
+                {role === 'parent' && supportsVideoSession(appointment) && isUpcoming && (
+                  <span className="appt-card-meta" style={{ width: '100%' }}>
+                    Your child joins the video room from their student account.
+                  </span>
                 )}
                 {rescheduleSlots.length > 0 && (
                   <button

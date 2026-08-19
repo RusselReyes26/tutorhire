@@ -76,6 +76,8 @@ export interface TutorProfile extends SuspensionMeta, AccountBanMeta {
   noShowSuspensionCount: number
   createdAt: string
   updatedAt: string
+  /** Admin-seeded defense tutor — booking lead time is skipped. Clients cannot set this. */
+  demoAccount?: boolean
 }
 
 export interface TutorFilters {

@@ -1,11 +1,12 @@
+import type { ReactNode } from 'react'
 import { SettingRow, SettingsSection, SettingToggle } from '@/components/settings/SettingParts'
 import type { UserRole } from '@/types'
 import type { ProfileVisibility } from '@/utils/studentSettings'
 
 export interface StudentPrivacyValues {
   profileVisibility: ProfileVisibility
-  showProgressToTutors: boolean
   showOnlineStatus: boolean
+  showProgressToTutors: boolean
   showRatings: boolean
 }
 
@@ -20,6 +21,9 @@ interface PrivacySettingsSectionProps {
     onShowProgressChange: (checked: boolean) => void
     onShowRatingsChange: (checked: boolean) => void
   }
+  /** Extra content in the same card (e.g. notification prefs). */
+  children?: ReactNode
+  title?: string
 }
 
 export function PrivacySettingsSection({
@@ -27,11 +31,13 @@ export function PrivacySettingsSection({
   showOnlineStatus,
   onShowOnlineStatusChange,
   studentPrivacy,
+  children,
+  title = 'Privacy',
 }: PrivacySettingsSectionProps) {
   const isStudent = role === 'student'
 
   return (
-    <SettingsSection title="Privacy" icon="ph:shield-check" iconColor="#10b981">
+    <SettingsSection title={title} icon="ph:shield-check" iconColor="#10b981">
       {isStudent && studentPrivacy ? (
         <>
           <SettingRow
@@ -94,6 +100,8 @@ export function PrivacySettingsSection({
           />
         </SettingRow>
       ) : null}
+
+      {children}
     </SettingsSection>
   )
 }

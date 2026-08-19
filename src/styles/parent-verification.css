@@ -1,0 +1,303 @@
+/* Parent verification — form + aside polish */
+
+.parent-ver-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.parent-ver-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08), rgba(14, 116, 144, 0.04));
+  border: 1px solid rgba(6, 182, 212, 0.16);
+}
+
+.parent-ver-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.parent-ver-step.is-active {
+  color: var(--text-secondary);
+}
+
+.parent-ver-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(6, 182, 212, 0.14);
+  color: #0891b2;
+}
+
+.parent-ver-step-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(6, 182, 212, 0.22);
+  min-width: 12px;
+}
+
+.parent-ver-section .tutor-verification-form-section h3,
+.parent-ver-section-head h3 {
+  margin-bottom: 0;
+}
+
+/* Override shared section title spacing when using section-head */
+.tutor-verification-form-section.parent-ver-section > h3 {
+  display: none;
+}
+
+.parent-ver-section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.parent-ver-section-head h3 {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.parent-ver-section-head p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.parent-ver-section-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.parent-ver-field-error {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #e11d48;
+  line-height: 1.35;
+}
+
+.parent-ver-field-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--text-faint);
+}
+
+.tutor-verification-field input.is-invalid,
+.tutor-verification-field select.is-invalid {
+  border-color: rgba(225, 29, 72, 0.45);
+}
+
+.parent-ver-upload-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.parent-ver-upload {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 132px;
+  padding: 18px 14px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(6, 182, 212, 0.35);
+  background: rgba(6, 182, 212, 0.04);
+  cursor: pointer;
+  text-align: center;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.15s ease;
+}
+
+.parent-ver-upload:hover {
+  border-color: rgba(6, 182, 212, 0.55);
+  background: rgba(6, 182, 212, 0.08);
+  transform: translateY(-1px);
+}
+
+.parent-ver-upload.has-file {
+  border-style: solid;
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.parent-ver-upload-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.parent-ver-upload-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 182, 212, 0.12);
+  color: #0891b2;
+}
+
+.parent-ver-upload.has-file .parent-ver-upload-icon {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+}
+
+.parent-ver-upload-label {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.parent-ver-upload-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 8px;
+}
+
+.parent-ver-upload-clear {
+  position: relative;
+  z-index: 1;
+  margin-top: 4px;
+  border: none;
+  background: none;
+  color: #e11d48;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.parent-ver-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-bottom: 14px;
+}
+
+.parent-ver-terms input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.parent-ver-error,
+.parent-ver-decline {
+  font-size: 13px;
+  color: #e11d48;
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+.parent-ver-warn {
+  font-size: 13px;
+  color: #d97706;
+  margin: 0 0 12px;
+}
+
+.parent-ver-submit {
+  height: 44px;
+}
+
+.parent-ver-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.parent-ver-aside-card {
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-card);
+}
+
+.parent-ver-aside-card h3 {
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.parent-ver-checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.parent-ver-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.parent-ver-checklist li svg,
+.parent-ver-checklist li .iconify {
+  color: #0891b2;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.parent-ver-help-link {
+  text-decoration: none;
+}
+
+.parent-ver-terms-btn {
+  height: 40px;
+  font-weight: 650;
+}
+
+@media (max-width: 720px) {
+  .parent-ver-upload-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .parent-ver-steps {
+    flex-wrap: wrap;
+  }
+
+  .parent-ver-step-line {
+    display: none;
+  }
+}

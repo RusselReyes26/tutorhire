@@ -162,7 +162,7 @@ export function SessionDetailModal({
           </div>
         )}
 
-        {session.status === 'live' && (
+        {session.canJoin && role !== 'parent' && (
           <div className="sess-modal-live-box" style={{ marginTop: 20 }}>
             <div className="sess-live-dot" style={{ margin: '0 auto 10px' }} />
             <div className="sess-modal-live-title">Session is Live</div>
@@ -171,6 +171,16 @@ export function SessionDetailModal({
               <Icon icon="ph:video-camera-fill" width={14} />
               Join Now
             </SessionJoinLink>
+          </div>
+        )}
+        {session.status === 'live' && role === 'parent' && (
+          <div className="sess-modal-live-box" style={{ marginTop: 20 }}>
+            <div className="sess-live-dot" style={{ margin: '0 auto 10px' }} />
+            <div className="sess-modal-live-title">Session is Live</div>
+            <div className="sess-modal-live-elapsed">{liveElapsed}</div>
+            <p style={{ marginTop: 10, fontSize: 13 }}>
+              Your child joins from their student account. You can still view the booking, pay, and message.
+            </p>
           </div>
         )}
       </div>

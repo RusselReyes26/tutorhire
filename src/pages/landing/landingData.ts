@@ -79,11 +79,11 @@ export const PLATFORM_HIGHLIGHTS = [
 ] as const
 
 export const TESTIMONIALS = [
-  { name: 'Maria Santos', role: 'Grade 11 Student', rating: 5, text: 'My math grades went from 72 to 94 in one semester. TutorHire changed everything.', avatar: 'MS' },
-  { name: 'James Rivera', role: 'Parent', rating: 5, text: 'Finding verified tutors for my two kids has never been easier. The platform feels premium.', avatar: 'JR' },
-  { name: 'Dr. Elena Cruz', role: 'Chemistry Tutor', rating: 5, text: 'The scheduling and video tools let me focus on teaching, not admin work.', avatar: 'EC' },
-  { name: 'Kenji Tanaka', role: 'College Student', rating: 5, text: 'Progress tracking keeps me motivated. I can literally see my improvement week by week.', avatar: 'KT' },
-  { name: 'Sofia Mendoza', role: 'Grade 9 Student', rating: 5, text: 'Booking sessions takes seconds. My tutor is amazing and always prepared.', avatar: 'SM' },
+  { name: 'Ryan Dimaano', role: 'Grade 11 Student', rating: 5, text: 'My math grades went from 72 to 94 in one semester. TutorHire changed everything.', avatar: 'RD' },
+  { name: 'Angelo Villanueva', role: 'Parent', rating: 5, text: 'Finding verified tutors for my two kids has never been easier. The platform feels premium.', avatar: 'AV' },
+  { name: 'Daniel Mercado', role: 'Chemistry Tutor', rating: 5, text: 'The scheduling and video tools let me focus on teaching, not admin work.', avatar: 'DM' },
+  { name: 'Kenneth Gonzales', role: 'College Student', rating: 5, text: 'Progress tracking keeps me motivated. I can literally see my improvement week by week.', avatar: 'KG' },
+  { name: 'Patrick Evangelista', role: 'Grade 9 Student', rating: 5, text: 'Booking sessions takes seconds. My tutor is amazing and always prepared.', avatar: 'PE' },
 ] as const
 
 export const VALUE_HIGHLIGHTS = [

@@ -10,6 +10,7 @@
     "build:watch": "tsc --watch",
     "automation": "node lib/runAutomationCli.js",
     "reset-platform": "npm run build && node lib/runResetPlatformCli.js",
+    "seed-demo": "npm run build && node lib/runSeedDemoCli.js",
     "serve": "npm run build && firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions"
   },

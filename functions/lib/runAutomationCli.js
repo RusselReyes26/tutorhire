@@ -8,6 +8,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
  */
 const app_1 = require("firebase-admin/app");
 const appointmentAutomation_1 = require("./appointmentAutomation");
+const refreshDemoDefense_1 = require("./refreshDemoDefense");
 function initFirebaseAdmin() {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
     if (!raw) {
@@ -25,16 +26,18 @@ function initFirebaseAdmin() {
 }
 async function main() {
     initFirebaseAdmin();
-    const [expired, paymentReminders, sessionReminders] = await Promise.all([
+    const [expired, paymentReminders, sessionReminders, demo] = await Promise.all([
         (0, appointmentAutomation_1.runExpireUnpaidAppointments)(),
         (0, appointmentAutomation_1.runPaymentReminders)(),
         (0, appointmentAutomation_1.runSessionReminders)(),
+        (0, refreshDemoDefense_1.refreshDemoDefenseData)(),
     ]);
     console.log(JSON.stringify({
         ok: true,
         expired,
         paymentReminders,
         sessionReminders,
+        demo,
         at: new Date().toISOString(),
     }));
 }

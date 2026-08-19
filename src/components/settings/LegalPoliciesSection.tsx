@@ -15,6 +15,7 @@ import { SuspensionBanRefundEffectNote } from '@/components/legal/SuspensionBanR
 interface LegalPoliciesSectionProps {
   profile: AppUser
   helpPath: string
+  className?: string
 }
 
 function formatAcceptedAt(iso: string | undefined | null): string | null {
@@ -29,13 +30,22 @@ function formatAcceptedAt(iso: string | undefined | null): string | null {
   }
 }
 
-export function LegalPoliciesSection({ profile, helpPath }: LegalPoliciesSectionProps) {
+export function LegalPoliciesSection({
+  profile,
+  helpPath,
+  className = '',
+}: LegalPoliciesSectionProps) {
   const acceptedLabel = formatAcceptedAt(profile.platformTermsAcceptedAt)
   const parentBookingAckLabel =
     profile.role === 'parent' ? formatAcceptedAt(profile.parentBookingPolicyAcknowledgedAt) : null
 
   return (
-    <SettingsSection title="Legal & policies" icon="ph:scales-fill" iconColor="#6366f1">
+    <SettingsSection
+      title="Legal & policies"
+      icon="ph:scales-fill"
+      iconColor="#6366f1"
+      className={className}
+    >
       {acceptedLabel ? (
         <p className="settings-legal-accepted-note">
           <Icon icon="ph:check-circle-fill" width={14} aria-hidden />

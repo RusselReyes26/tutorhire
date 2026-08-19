@@ -13,7 +13,7 @@ import {
   getInitials,
   formatDuration,
 } from '@/utils/studentUi'
-import { isSessionJoinWindow, supportsVideoSession } from '@/utils/sessionVideo'
+import { canJoinVideoSession } from '@/utils/sessionVideo'
 import type { Appointment } from '@/types/appointment'
 import { LoadingSpinner } from '@/components/LoadingSpinner'
 import { UnverifiedTutorBanner } from '@/components/UnverifiedTutorBanner'
@@ -199,7 +199,7 @@ export function TutorDashboard() {
             ) : (
               upcomingSessions.map((appt) => {
                 const avatar = getAvatarStyle(appt.studentName)
-                const canJoin = supportsVideoSession(appt) && isSessionJoinWindow(appt.scheduledAt, appt.durationMinutes)
+                const canJoin = canJoinVideoSession(appt)
                 return (
                   <div key={appt.id} className="appt-row">
                     <div className="appt-avatar" style={{ background: avatar.background, color: avatar.color }}>

@@ -76,6 +76,11 @@ export interface Appointment {
   /** Live video room closed for all participants (Leave keeps this null). */
   videoSessionClosedAt: string | null
   videoSessionClosedBy: string | null
+  /**
+   * Admin-seeded defense session — Join stays available regardless of the
+   * scheduled clock. Clients cannot set this; Firestore rules keep it immutable.
+   */
+  demoJoinAnytime?: boolean
 }
 
 export interface BookableSlot {

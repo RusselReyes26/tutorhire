@@ -275,12 +275,19 @@ export function buildDerivedNotifications(input: BuildNotificationsInput): AppNo
         type: 'session_reminder',
         title: 'Upcoming tutoring session',
         body:
-          minutes <= 0
-            ? `${appointment.subject} with ${counterparty} is starting now.`
-            : `${appointment.subject} with ${counterparty} starts in ${minutes} min.`,
+          role === 'parent'
+            ? minutes <= 0
+              ? `${appointment.subject} with ${counterparty} is starting now. Your child joins from their student account.`
+              : `${appointment.subject} with ${counterparty} starts in ${minutes} min. Your child joins from their student account.`
+            : minutes <= 0
+              ? `${appointment.subject} with ${counterparty} is starting now.`
+              : `${appointment.subject} with ${counterparty} starts in ${minutes} min.`,
         read: false,
         createdAt: now,
-        link: `/session/${appointment.id}?from=${encodeURIComponent(appointmentsPath)}`,
+        link:
+          role === 'parent'
+            ? appointmentsPath
+            : `/session/${appointment.id}?from=${encodeURIComponent(appointmentsPath)}`,
       })
     }
 

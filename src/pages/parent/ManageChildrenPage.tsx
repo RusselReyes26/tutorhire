@@ -5,7 +5,6 @@ import {
   ParentStudentCard,
   type ParentStudentCardData,
 } from '@/components/parent/ParentStudentCard'
-import { ParentChildAddressForm } from '@/components/parent/ParentChildAddressForm'
 import { ParentRelationshipBadge } from '@/components/parent/ParentRelationshipBadge'
 import {
   UnlinkStudentModal,
@@ -690,7 +689,6 @@ export function ManageChildrenPage() {
               animate={mounted}
               onUnlink={() => openUnlinkModal(card)}
             />
-            <ParentChildAddressForm studentId={card.uid} studentName={card.displayName} />
           </div>
         ))
       )}

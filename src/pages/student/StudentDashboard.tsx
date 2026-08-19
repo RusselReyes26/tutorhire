@@ -22,7 +22,7 @@ import {
   getGreeting,
   getInitials,
 } from '@/utils/studentUi'
-import { isSessionJoinWindow, supportsVideoSession } from '@/utils/sessionVideo'
+import { canJoinVideoSession } from '@/utils/sessionVideo'
 import { AccountBannedBanner } from '@/components/AccountBannedBanner'
 import { StudentSuspendedBanner } from '@/components/StudentSuspendedBanner'
 
@@ -247,8 +247,7 @@ function MiniCalendar({
             {[...selectedEvents.sessions]
               .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
               .map((appt) => {
-                const canJoin =
-                  supportsVideoSession(appt) && isSessionJoinWindow(appt.scheduledAt, appt.durationMinutes)
+                const canJoin = canJoinVideoSession(appt)
                 return (
                   <div key={`session-${appt.id}`} className="cal-day-item">
                     <div className="cal-day-item-icon" style={{ background: 'rgba(139,92,246,0.12)', color: '#8b5cf6' }}>
@@ -493,7 +492,7 @@ export function StudentDashboard() {
               upcomingSessions.map((appt) => {
                 const avatar = getAvatarStyle(appt.tutorName)
                 const isOnline = appt.mode === 'online' || appt.mode === 'both'
-                const canJoin = supportsVideoSession(appt) && isSessionJoinWindow(appt.scheduledAt, appt.durationMinutes)
+                const canJoin = canJoinVideoSession(appt)
 
                 return (
                   <div key={appt.id} className="appt-row">

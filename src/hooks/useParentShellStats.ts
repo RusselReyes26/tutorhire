@@ -43,9 +43,10 @@ export function useParentShellStats(): ParentShellStats {
       setLoading(true)
       try {
         const linked = await getLinkedStudents(uid)
+        const studentIds = linked.map((s) => s.uid)
         const [appts, assigns] = await Promise.all([
-          getParentAppointments(uid),
-          getAssignmentsForStudents(linked.map((s) => s.uid)),
+          getParentAppointments(uid, { studentIds }),
+          getAssignmentsForStudents(studentIds),
         ])
         if (!cancelled) {
           setChildren(linked)

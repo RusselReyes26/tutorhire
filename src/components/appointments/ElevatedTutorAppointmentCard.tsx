@@ -29,7 +29,7 @@ import { tutorStudentWorkspacePath } from '@/utils/profilePaths'
 import { shouldShowRefundPanel } from '@/utils/refundFlow'
 import { getAvatarStyle, getInitials } from '@/utils/studentUi'
 import {
-  isSessionJoinWindow,
+  canJoinVideoSession,
   isSessionStartingSoon,
   supportsVideoSession,
 } from '@/utils/sessionVideo'
@@ -113,10 +113,10 @@ export function ElevatedTutorAppointmentCard({
   const isCompleted = appointment.status === 'completed'
   const isCancelled =
     appointment.status === 'cancelled' || appointment.status === 'declined'
-  const canJoin =
-    supportsVideoSession(appointment) &&
-    isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes)
-  const sessionEnded = isSessionEnded(appointment.scheduledAt, appointment.durationMinutes)
+  const canJoin = canJoinVideoSession(appointment)
+  const sessionEnded =
+    !appointment.demoJoinAnytime &&
+    isSessionEnded(appointment.scheduledAt, appointment.durationMinutes)
   const awaitingPayment = isPending && appointment.paymentStatus === 'unpaid'
   const hasActiveRefundFlow =
     Boolean(appointment.refundStatus) && appointment.paymentStatus !== 'refunded'

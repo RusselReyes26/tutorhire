@@ -55,6 +55,29 @@ export function isPastStatus(status: AppointmentStatus): boolean {
   return status === 'completed' || status === 'cancelled' || status === 'declined'
 }
 
+/** Pending/confirmed and the scheduled session window has not ended yet. */
+export function isUpcomingAppointment(
+  appointment: Pick<Appointment, 'status' | 'scheduledAt' | 'durationMinutes' | 'demoJoinAnytime'>,
+): boolean {
+  if (appointment.demoJoinAnytime === true && isUpcomingStatus(appointment.status)) return true
+  return (
+    isUpcomingStatus(appointment.status) &&
+    !isSessionEnded(appointment.scheduledAt, appointment.durationMinutes)
+  )
+}
+
+/** Terminal status, or still open but the scheduled time has already passed. */
+export function isPastAppointment(
+  appointment: Pick<Appointment, 'status' | 'scheduledAt' | 'durationMinutes' | 'demoJoinAnytime'>,
+): boolean {
+  if (appointment.demoJoinAnytime === true && isUpcomingStatus(appointment.status)) return false
+  if (isPastStatus(appointment.status)) return true
+  return (
+    isUpcomingStatus(appointment.status) &&
+    isSessionEnded(appointment.scheduledAt, appointment.durationMinutes)
+  )
+}
+
 const RATING_LABELS = ['', 'Poor', 'Fair', 'Good', 'Very Good', 'Excellent'] as const
 
 export function getRatingLabel(stars: number): string {

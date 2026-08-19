@@ -13,6 +13,10 @@ export interface SubjectProgress {
   sessions: number
   hrs: number
   grade: number | null
+  /** Most frequent tutor name for this subject, if any. */
+  tutorName: string | null
+  /** Graded assignment percents (newest first), for mini score bars. */
+  assignmentScores: number[]
   /** Assignment titles for this subject (not curriculum topics). */
   topics: string[]
   /** Assignment titles with a score ≥ 75% (not true mastery). */
@@ -46,6 +50,10 @@ export interface AchievementItem {
   bg: string
   accent: string
   tier: 'spark' | 'glow' | 'blaze' | 'legend'
+  /** Progress toward unlock when still locked (optional). */
+  progressCurrent?: number
+  progressTarget?: number
+  progressUnit?: string
 }
 
 const SUBJECT_META: Record<string, { color: string; gradient: string }> = {
@@ -174,18 +182,70 @@ function buildAchievements(input: {
     'Time Investor': input.totalHrs >= 20,
   }
 
-  const base = ACHIEVEMENT_DEFS.map((def) => ({
-    ...def,
-    unlocked: unlockedByName[def.name] ?? false,
-  }))
+  const progressByName: Record<string, { current: number; target: number; unit: string }> = {
+    'First Session': { current: input.sessionsCompleted, target: 1, unit: 'sessions' },
+    'Early Bird': { current: input.sessionsCompleted, target: 3, unit: 'sessions' },
+    Bookworm: { current: input.sessionsCompleted, target: 10, unit: 'sessions' },
+    'Session Pro': { current: input.sessionsCompleted, target: 25, unit: 'sessions' },
+    'Diamond Learner': { current: input.sessionsCompleted, target: 50, unit: 'sessions' },
+    'Century Scholar': { current: input.sessionsCompleted, target: 100, unit: 'sessions' },
+    'First Submission': { current: input.submittedCount, target: 1, unit: 'submissions' },
+    'Assignment Ace': { current: input.submittedCount, target: 5, unit: 'submissions' },
+    'Homework Hero': { current: input.submittedCount, target: 15, unit: 'submissions' },
+    'Deadline Destroyer': { current: input.submittedCount, target: 30, unit: 'submissions' },
+    'Feedback Fan': { current: input.ratingsGiven, target: 1, unit: 'ratings' },
+    'Top Rater': { current: input.ratingsGiven, target: 5, unit: 'ratings' },
+    'Review Champion': { current: input.ratingsGiven, target: 10, unit: 'ratings' },
+    Consistent: { current: input.dayStreak, target: 3, unit: 'day streak' },
+    'Week Warrior': { current: input.dayStreak, target: 7, unit: 'day streak' },
+    'Streak Master': { current: input.dayStreak, target: 30, unit: 'day streak' },
+    'High Achiever': {
+      current: input.gradePercents.filter((p) => p >= 90).length,
+      target: 3,
+      unit: '90%+ scores',
+    },
+    'Subject Explorer': { current: subjectCount, target: 2, unit: 'subjects' },
+    'Multi-Subject Star': { current: subjectCount, target: 3, unit: 'subjects' },
+    'Time Investor': { current: Math.floor(input.totalHrs), target: 20, unit: 'hours' },
+  }
+
+  const base = ACHIEVEMENT_DEFS.map((def) => {
+    const unlocked = unlockedByName[def.name] ?? false
+    const progress = progressByName[def.name]
+    return {
+      ...def,
+      unlocked,
+      ...(progress && !unlocked
+        ? {
+            progressCurrent: Math.min(progress.current, progress.target),
+            progressTarget: progress.target,
+            progressUnit: progress.unit,
+          }
+        : {}),
+    }
+  })
 
   const othersUnlocked = base
     .filter((a) => a.name !== 'TutorHire Legend')
     .every((a) => a.unlocked)
 
-  return base.map((a) =>
-    a.name === 'TutorHire Legend' ? { ...a, unlocked: othersUnlocked } : a,
-  )
+  const othersCount = base.filter((a) => a.name !== 'TutorHire Legend').length
+  const othersDone = base.filter((a) => a.name !== 'TutorHire Legend' && a.unlocked).length
+
+  return base.map((a) => {
+    if (a.name !== 'TutorHire Legend') return a
+    return {
+      ...a,
+      unlocked: othersUnlocked,
+      ...(!othersUnlocked
+        ? {
+            progressCurrent: othersDone,
+            progressTarget: othersCount,
+            progressUnit: 'badges',
+          }
+        : {}),
+    }
+  })
 }
 
 function buildSubjectTopics(
@@ -456,6 +516,32 @@ export function buildStudentProgress(
     const hrs = Math.round((subjectAppts.reduce((s, a) => s + a.durationMinutes, 0) / 60) * 10) / 10
     const { topics, mastered } = buildSubjectTopics(name, subjectAppts, subjectAssigns)
 
+    const tutorCounts = new Map<string, number>()
+    for (const appt of subjectAppts) {
+      const tutor = appt.tutorName?.trim()
+      if (!tutor) continue
+      tutorCounts.set(tutor, (tutorCounts.get(tutor) ?? 0) + 1)
+    }
+    let tutorName: string | null = null
+    let tutorBest = 0
+    for (const [tutor, count] of tutorCounts) {
+      if (count > tutorBest) {
+        tutorBest = count
+        tutorName = tutor
+      }
+    }
+
+    const assignmentScores = [...subjectGraded]
+      .sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime())
+      .map((a) => {
+        if (typeof a.score === 'number' && typeof a.maxScore === 'number' && a.maxScore > 0) {
+          return Math.round((a.score / a.maxScore) * 100)
+        }
+        return parseGradeDisplay(a.grade).percent
+      })
+      .filter((p): p is number => p !== null)
+      .slice(0, 6)
+
     return {
       name,
       pct: Math.min(100, pct),
@@ -465,6 +551,8 @@ export function buildStudentProgress(
       sessions: subjectAppts.length,
       hrs,
       grade: avgSubjectGrade,
+      tutorName,
+      assignmentScores,
       topics,
       mastered,
     }

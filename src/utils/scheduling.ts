@@ -80,10 +80,14 @@ export function toDatetimeLocalValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
-export function isBookableStartTime(isoOrLocal: string, from = new Date()): boolean {
+export function isBookableStartTime(
+  isoOrLocal: string,
+  from = new Date(),
+  leadMinutes = BOOKING_LEAD_MINUTES,
+): boolean {
   const start = new Date(isoOrLocal)
   if (Number.isNaN(start.getTime())) return false
-  return start.getTime() >= earliestBookableStart(from).getTime()
+  return start.getTime() >= from.getTime() + leadMinutes * 60 * 1000
 }
 
 /** True when the full session window fits inside one of the tutor's weekly availability ranges. */

@@ -159,6 +159,7 @@ export async function runExpireUnpaidAppointments(): Promise<number> {
   let expired = 0
 
   for (const docSnap of snapshot.docs) {
+    if (docSnap.data()?.demoSeed === true) continue
     const appointment = mapAppointment(docSnap.id, docSnap.data())
     const dueAt = appointment.paymentDueAt
     if (!dueAt) continue
@@ -348,20 +349,31 @@ export async function runSessionReminders(): Promise<number> {
           ? `${appointment.subject} with ${recipient.counterparty} is starting now.`
           : `${appointment.subject} with ${recipient.counterparty} starts in ${minutes} min.`
 
+      const appointmentsPath = appointmentsPathForRole(user.role)
+      const isParent = user.role === 'parent'
+      const sessionLink = isParent
+        ? appointmentsPath
+        : `/session/${docSnap.id}?from=${encodeURIComponent(appointmentsPath)}`
+
       const created = await createNotification({
         id: perUserId,
         userId: recipient.userId,
         type: 'session_reminder',
         title: 'Upcoming online session',
-        body,
-        link: `/session/${docSnap.id}?from=${encodeURIComponent(appointmentsPathForRole(user.role))}`,
+        body: isParent
+          ? `${body} Your child joins from their student account.`
+          : body,
+        link: sessionLink,
       })
 
       if (created && user.email) {
+        const cta = isParent
+          ? `<p><a href="https://tutorhire.ph${appointmentsPath}">View appointment</a></p>`
+          : `<p><a href="https://tutorhire.ph/session/${docSnap.id}">Join session</a></p>`
         await sendOptionalEmail({
           to: user.email,
           subject: 'TutorHire session starting soon',
-          html: `<p>${body}</p><p><a href="https://tutorhire.ph/session/${docSnap.id}">Join session</a></p>`,
+          html: `<p>${isParent ? `${body} Your child joins from their student account.` : body}</p>${cta}`,
         })
       }
 

@@ -12,6 +12,7 @@ import type { ParentVerificationApplication } from '@/types/parentVerification'
 import type { AppUser } from '@/types'
 import { canSubmitParentVerification } from '@/utils/parentVerification'
 import '@/styles/tutor-verification.css'
+import '@/styles/parent-verification.css'
 
 interface ParentVerificationWorkspaceProps {
   profile: AppUser
@@ -29,9 +30,9 @@ export function ParentVerificationWorkspace({
   const [termsOpen, setTermsOpen] = useState(false)
 
   const termsButton = (
-    <button type="button" className="btn-secondary" onClick={() => setTermsOpen(true)}>
-      <Icon icon="ph:file-text" style={{ fontSize: 14 }} />
-      Read terms
+    <button type="button" className="btn-primary parent-ver-terms-btn" onClick={() => setTermsOpen(true)}>
+      <Icon icon="ph:file-text-fill" style={{ fontSize: 15 }} />
+      Read Parent Verification Terms
     </button>
   )
 
@@ -242,15 +243,34 @@ function ParentHero({
 
 function ParentHelpCard() {
   return (
-    <Link to="/parent/help" className="tutor-verification-help-card">
-      <Icon icon="ph:lifebuoy-fill" style={{ fontSize: 22, color: '#06b6d4' }} />
-      <div>
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Need help?</div>
-        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-          Open Help Center for linking children, bookings, and verification FAQs.
-        </div>
+    <aside className="parent-ver-aside">
+      <div className="parent-ver-aside-card">
+        <h3>How verification works</h3>
+        <ol className="parent-ver-checklist">
+          <li>
+            <Icon icon="ph:identification-card" width={16} style={{ color: '#0891b2', flexShrink: 0 }} />
+            Submit a clear government ID (front &amp; back)
+          </li>
+          <li>
+            <Icon icon="ph:hourglass-medium" width={16} style={{ color: '#0891b2', flexShrink: 0 }} />
+            Wait for admin review (usually 1–2 business days)
+          </li>
+          <li>
+            <Icon icon="ph:link-simple" width={16} style={{ color: '#0891b2', flexShrink: 0 }} />
+            Link your children, then book tutors for ages 6–14
+          </li>
+        </ol>
       </div>
-      <Icon icon="ph:arrow-right" style={{ marginLeft: 'auto', color: 'var(--text-faint)' }} />
-    </Link>
+      <Link to="/parent/help" className="tutor-verification-help-card parent-ver-help-link">
+        <Icon icon="ph:lifebuoy-fill" style={{ fontSize: 22, color: '#06b6d4' }} />
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>Need help?</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+            Linking children, bookings, and verification FAQs.
+          </div>
+        </div>
+        <Icon icon="ph:arrow-right" style={{ marginLeft: 'auto', color: 'var(--text-faint)' }} />
+      </Link>
+    </aside>
   )
 }

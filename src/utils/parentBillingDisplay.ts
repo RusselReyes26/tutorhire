@@ -80,6 +80,7 @@ export function buildParentBillingSummary(appointments: Appointment[]): ParentBi
   const relevant = relevantAppointments(appointments)
   const now = new Date()
   const thisMonth = monthKey(now)
+  const lookbackMonths = 6
 
   let spentThisMonth = 0
   let totalSpent = 0
@@ -107,11 +108,13 @@ export function buildParentBillingSummary(appointments: Appointment[]): ParentBi
     }
   }
 
-  const monthAmounts = [...monthlyTotals.values()]
-  const avgPerMonth =
-    monthAmounts.length > 0
-      ? Math.round(monthAmounts.reduce((a, b) => a + b, 0) / monthAmounts.length)
-      : 0
+  // Average over the full lookback window (include ₱0 months), matching the "Last 6 months" label.
+  let spentLast6Months = 0
+  for (let i = 0; i < lookbackMonths; i += 1) {
+    const date = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    spentLast6Months += monthlyTotals.get(monthKey(date)) ?? 0
+  }
+  const avgPerMonth = Math.round(spentLast6Months / lookbackMonths)
 
   return {
     spentThisMonth,
@@ -127,14 +130,15 @@ export function buildParentMonthlySpendingChart(
   appointments: Appointment[],
   range: EarningsChartRange = '6m',
 ): MonthlyEarningsBar[] {
-  return buildMonthlyEarningsChart(appointments, range)
+  return buildMonthlyEarningsChart(relevantAppointments(appointments), range)
 }
 
 export function buildParentChildSpend(appointments: Appointment[]): ParentChildSpend[] {
-  const breakdown = buildStudentEarningsBreakdown(appointments)
+  const relevant = relevantAppointments(appointments)
+  const breakdown = buildStudentEarningsBreakdown(relevant)
   const sessionCounts = new Map<string, number>()
 
-  for (const appointment of appointments) {
+  for (const appointment of relevant) {
     if (collectedAmount(appointment) <= 0) continue
     sessionCounts.set(
       appointment.studentId,
@@ -161,16 +165,15 @@ export function buildUpcomingCharges(appointments: Appointment[]): UpcomingCharg
   const now = Date.now()
 
   return appointments
-    .filter(
-      (a) =>
-        (a.status === 'pending' || a.status === 'confirmed') &&
-        new Date(a.scheduledAt).getTime() > now,
-    )
+    .filter((a) => {
+      if (a.status !== 'pending' && a.status !== 'confirmed') return false
+      if (new Date(a.scheduledAt).getTime() <= now) return false
+      return awaitingAmount(a) > 0
+    })
     .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime())
     .slice(0, 6)
     .map((a) => {
       const scheduled = new Date(a.scheduledAt)
-      const amount = awaitingAmount(a) > 0 ? awaitingAmount(a) : a.sessionFee
       return {
         id: a.id,
         subject: a.subject,
@@ -178,7 +181,7 @@ export function buildUpcomingCharges(appointments: Appointment[]): UpcomingCharg
         child: a.studentName.split(' ')[0],
         date: scheduled.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
         time: scheduled.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
-        amount,
+        amount: awaitingAmount(a),
       }
     })
 }
@@ -265,5 +268,5 @@ export function filterParentBillingTransactions(
 
 export function chartBarHeight(amount: number, maxAmount: number): number {
   if (maxAmount <= 0) return 4
-  return Math.max(4, Math.round((amount / maxAmount) * 128))
+  return Math.max(4, Math.round((amount / maxAmount) * 100))
 }

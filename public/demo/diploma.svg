@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="640" viewBox="0 0 900 640">
+  <rect width="900" height="640" fill="#f6f1e3"/>
+  <rect x="36" y="36" width="828" height="568" rx="8" fill="#fffdf8" stroke="#c5a572" stroke-width="4"/>
+  <text x="450" y="130" text-anchor="middle" font-family="Georgia, serif" font-size="28" fill="#7c5c2a">BATANGAS STATE UNIVERSITY</text>
+  <text x="450" y="180" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="#64748b">This certifies that</text>
+  <text x="450" y="250" text-anchor="middle" font-family="Georgia, serif" font-size="34" fill="#1e293b">Paolo R. Hernandez</text>
+  <text x="450" y="320" text-anchor="middle" font-family="Georgia, serif" font-size="16" fill="#475569">has completed the degree of</text>
+  <text x="450" y="370" text-anchor="middle" font-family="Georgia, serif" font-size="24" fill="#7c5c2a">Bachelor of Secondary Education  Mathematics</text>
+  <text x="450" y="440" text-anchor="middle" font-family="Georgia, serif" font-size="15" fill="#64748b">Sample diploma for TutorHire defense demo</text>
+  <text x="450" y="520" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#94a3b8">Rosario, Batangas · 2020</text>
+</svg>

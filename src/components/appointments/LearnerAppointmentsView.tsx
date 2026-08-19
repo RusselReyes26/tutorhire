@@ -8,7 +8,7 @@ import { getOrCreateConversation } from '@/services/messages'
 import type { Appointment } from '@/types/appointment'
 import type { TutorProfile } from '@/types/tutor'
 import type { UserRole } from '@/types'
-import { isPastStatus, isUpcomingStatus } from '@/utils/appointmentDisplay'
+import { isPastAppointment, isUpcomingAppointment } from '@/utils/appointmentDisplay'
 import { isTutorNoShowRefundClaim } from '@/utils/refundFlow'
 import { ReportUserModal, type ReportTarget } from '@/components/reports/ReportUserModal'
 import { useDashboardShellToast } from '@/hooks/useDashboardShellToast'
@@ -127,11 +127,11 @@ export function LearnerAppointmentsView({
   }, [appointments, childFilter])
 
   const upcoming = useMemo(
-    () => filteredByChild.filter((appointment) => isUpcomingStatus(appointment.status)),
+    () => filteredByChild.filter((appointment) => isUpcomingAppointment(appointment)),
     [filteredByChild],
   )
   const past = useMemo(
-    () => filteredByChild.filter((appointment) => isPastStatus(appointment.status)),
+    () => filteredByChild.filter((appointment) => isPastAppointment(appointment)),
     [filteredByChild],
   )
 
@@ -156,6 +156,7 @@ export function LearnerAppointmentsView({
         appointment.tutorId,
         appointment.tutorName,
         'tutor',
+        { appointmentId: appointment.id },
       )
       navigate(`/messages/${conversationId}`)
     } catch (err) {

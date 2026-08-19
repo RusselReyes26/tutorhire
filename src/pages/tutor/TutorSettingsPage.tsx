@@ -123,18 +123,23 @@ export function TutorSettingsPage() {
           role="tutor"
           showOnlineStatus={showOnlineStatus}
           onShowOnlineStatusChange={handleOnlineStatusChange}
+        >
+          {notifPrefs ? (
+            <NotificationPreferencesSection
+              role="tutor"
+              initialPrefs={notifPrefs}
+              onUpdate={updateNotifPrefs}
+              onToast={showToast}
+              variant="embedded"
+            />
+          ) : null}
+        </PrivacySettingsSection>
+
+        <LegalPoliciesSection
+          profile={profile}
+          helpPath="/tutor/help"
+          className="settings-section-span-2"
         />
-
-        {notifPrefs && (
-          <NotificationPreferencesSection
-            role="tutor"
-            initialPrefs={notifPrefs}
-            onUpdate={updateNotifPrefs}
-            onToast={showToast}
-          />
-        )}
-
-        <LegalPoliciesSection profile={profile} helpPath="/tutor/help" />
         <MyReportsSection reporterId={profile.uid} refreshKey={reportsRefreshKey} />
 
         <SettingsSection title="Workplace tutorial" icon="ph:play-circle" iconColor="#06b6d4">

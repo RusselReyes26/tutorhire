@@ -16,8 +16,7 @@ export function isSessionReminderCandidate(appointment: Appointment): boolean {
   const minutes = minutesUntilSession(appointment.scheduledAt)
   if (minutes > REMINDER_WINDOW_MINUTES) return false
 
-  const graceAfterEnd = appointment.durationMinutes + 15
-  if (minutes < -graceAfterEnd) return false
+  if (minutes < -appointment.durationMinutes) return false
 
   return true
 }

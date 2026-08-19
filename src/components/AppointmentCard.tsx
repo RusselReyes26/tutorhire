@@ -10,10 +10,7 @@ import {
 } from '@/utils/scheduling'
 import type { UiVariant } from '@/types/ui'
 import { isElevatedVariant } from '@/types/ui'
-import {
-  isSessionJoinWindow,
-  supportsVideoSession,
-} from '@/utils/sessionVideo'
+import { supportsVideoSession, viewerCanJoinVideoSession } from '@/utils/sessionVideo'
 
 interface AppointmentCardProps {
   appointment: Appointment
@@ -88,7 +85,7 @@ export function AppointmentCard({
       {supportsVideoSession(appointment) && (
         <div className="mt-3 rounded-lg border border-brand-100 bg-brand-50/50 p-3">
           <p className="text-xs font-medium text-brand-800">Online video session</p>
-          {isSessionJoinWindow(appointment.scheduledAt, appointment.durationMinutes) ? (
+          {viewerCanJoinVideoSession(appointment, role) ? (
             <Link
               to={`/session/${appointment.id}${
                 appointmentsPath ? `?from=${encodeURIComponent(appointmentsPath)}` : ''
@@ -98,6 +95,10 @@ export function AppointmentCard({
               <span aria-hidden="true">📹</span>
               Join video session
             </Link>
+          ) : role === 'parent' ? (
+            <p className="mt-1 text-xs text-brand-700">
+              Your child joins from their student account. You can still view the booking, pay, and message.
+            </p>
           ) : (
             <p className="mt-1 text-xs text-brand-700">
               Join opens 15 minutes before the scheduled start time.

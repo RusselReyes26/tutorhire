@@ -886,7 +886,7 @@
 
 .parent-shell .parent-children-card-stack {
   display: grid;
-  gap: 12px;
+  gap: 0;
   margin-bottom: 16px;
 }
 
@@ -894,6 +894,22 @@
   outline: 2px solid rgba(6, 182, 212, 0.45);
   outline-offset: 4px;
   border-radius: 18px;
+}
+
+.parent-shell .parent-student-card {
+  margin-bottom: 0;
+}
+
+.parent-shell .parent-student-address-slot {
+  margin-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.parent-shell .parent-student-address-slot .parent-child-address-panel {
+  border: none;
+  border-radius: 0;
+  background: rgba(6, 182, 212, 0.035);
+  padding: 14px 20px 16px;
 }
 
 .parent-shell .parent-child-address-panel {
@@ -907,7 +923,22 @@
   display: flex;
   gap: 10px;
   align-items: flex-start;
+  margin-bottom: 0;
+}
+
+.parent-shell .parent-child-address-panel.is-open .parent-child-address-head {
   margin-bottom: 12px;
+}
+
+.parent-shell .parent-child-address-head-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.parent-shell .parent-child-address-toggle {
+  flex-shrink: 0;
+  height: 34px;
+  font-size: 12px;
 }
 
 .parent-shell .parent-child-address-title {

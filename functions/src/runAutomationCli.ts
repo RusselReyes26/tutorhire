@@ -10,6 +10,7 @@ import {
   runPaymentReminders,
   runSessionReminders,
 } from './appointmentAutomation'
+import { refreshDemoDefenseData } from './refreshDemoDefense'
 
 function initFirebaseAdmin(): void {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim()
@@ -36,10 +37,11 @@ function initFirebaseAdmin(): void {
 async function main(): Promise<void> {
   initFirebaseAdmin()
 
-  const [expired, paymentReminders, sessionReminders] = await Promise.all([
+  const [expired, paymentReminders, sessionReminders, demo] = await Promise.all([
     runExpireUnpaidAppointments(),
     runPaymentReminders(),
     runSessionReminders(),
+    refreshDemoDefenseData(),
   ])
 
   console.log(
@@ -48,6 +50,7 @@ async function main(): Promise<void> {
       expired,
       paymentReminders,
       sessionReminders,
+      demo,
       at: new Date().toISOString(),
     }),
   )

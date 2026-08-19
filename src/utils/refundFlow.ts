@@ -61,6 +61,7 @@ export function isTutorCancelledWithRefund(appointment: Appointment): boolean {
 export function isTutorNoShowRefundClaim(appointment: Appointment): boolean {
   return (
     appointment.status === 'confirmed' &&
+    appointment.demoJoinAnytime !== true &&
     isSessionEnded(appointment.scheduledAt, appointment.durationMinutes) &&
     canRequestDepositRefund(appointment)
   )
@@ -78,6 +79,7 @@ export function canRequestDepositRefund(appointment: Appointment): boolean {
   // Tutor declined after payment — student is owed a refund.
   if (appointment.status === 'declined') return true
   if (isTutorCancelledWithRefund(appointment)) return true
+  if (appointment.demoJoinAnytime) return false
   return isSessionEnded(appointment.scheduledAt, appointment.durationMinutes) ||
     appointment.status === 'cancelled'
 }

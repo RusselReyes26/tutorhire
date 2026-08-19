@@ -130,44 +130,127 @@ export function StudentSettingsPage() {
             showToast={showToast}
             onChanged={loadLinkedParents}
           />
-          <SettingRow
-            icon="ph:users-three"
-            iconColor="#06b6d4"
-            title="Linked parents"
-            description={`${STUDENT_ELIGIBILITY_CHILD_AGE_SUMMARY} ${STUDENT_ELIGIBILITY_TEEN_AGE_SUMMARY}`}
-          >
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'right' }}>
-              {loadingParents
-                ? 'Loading...'
-                : linkedParents.length > 0
-                  ? `${linkedParents.length} linked`
-                  : 'None linked'}
-            </div>
-          </SettingRow>
-          {!loadingParents && linkedParents.length === 0 && (
-            <p style={{ fontSize: 12, color: 'var(--text-tertiary)', lineHeight: 1.6, marginTop: -4 }}>
-              Ask your parent to create a TutorHire account, complete parent verification, and send a link
-              request from <strong>My children</strong> using your student email ({profile.email}) and
-              birthdate. You must confirm the request here.
-            </p>
-          )}
-          {!loadingParents &&
-            linkedParents.map((parent) => (
-              <SettingRow
-                key={parent.uid}
-                icon="ph:user-circle"
-                iconColor="#10b981"
-                title={parent.displayName}
-                description={
-                  parent.relationship
-                    ? `${parent.email} · Linked as ${formatParentStudentRelationship(parent.relationship)}`
-                    : parent.email
-                }
+
+          <div className="settings-guardians-panel">
+            <div className="settings-guardians-status">
+              <div className="settings-guardians-status-main">
+                <div className="settings-icon settings-guardians-status-icon">
+                  <Icon icon="ph:link-simple" style={{ color: '#06b6d4', fontSize: 16 }} />
+                </div>
+                <div>
+                  <div className="settings-label-text">Linked parents</div>
+                  <div className="settings-guardians-status-sub">
+                    {loadingParents
+                      ? 'Checking your parent links…'
+                      : linkedParents.length > 0
+                        ? 'These accounts can view your progress and help manage bookings.'
+                        : 'No parent is linked to this account yet.'}
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`settings-guardians-badge${
+                  !loadingParents && linkedParents.length === 0 ? ' is-empty' : ''
+                }${!loadingParents && linkedParents.length > 0 ? ' is-linked' : ''}`}
               >
-                <span style={{ fontSize: 12, color: 'var(--verified-text)' }}>Linked</span>
-              </SettingRow>
-            ))}
+                {loadingParents
+                  ? 'Loading'
+                  : linkedParents.length > 0
+                    ? `${linkedParents.length} linked`
+                    : 'None linked'}
+              </span>
+            </div>
+
+            {!loadingParents && linkedParents.length > 0 ? (
+              <div className="settings-guardians-list">
+                {linkedParents.map((parent) => (
+                  <div key={parent.uid} className="settings-guardians-person">
+                    <div className="settings-guardians-person-avatar">
+                      <Icon icon="ph:user" width={16} />
+                    </div>
+                    <div className="settings-guardians-person-copy">
+                      <div className="settings-guardians-person-name">{parent.displayName}</div>
+                      <div className="settings-guardians-person-meta">
+                        {parent.relationship
+                          ? `${parent.email} · ${formatParentStudentRelationship(parent.relationship)}`
+                          : parent.email}
+                      </div>
+                    </div>
+                    <span className="settings-guardians-person-pill">Linked</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            <div className="settings-guardians-guide">
+              <div className="settings-guardians-guide-title">How linking works</div>
+              <ul className="settings-guardians-guide-list">
+                <li>{STUDENT_ELIGIBILITY_CHILD_AGE_SUMMARY}</li>
+                <li>{STUDENT_ELIGIBILITY_TEEN_AGE_SUMMARY}</li>
+              </ul>
+              {!loadingParents && linkedParents.length === 0 ? (
+                <div className="settings-guardians-howto">
+                  <Icon icon="ph:info" className="settings-guardians-howto-icon" />
+                  <p>
+                    Ask your parent to create a TutorHire account, finish parent verification, then
+                    send a link request from <strong>My children</strong> using your email{' '}
+                    <span className="settings-guardians-email">{profile.email}</span> and birthdate.
+                    Confirm the request here when it appears.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          </div>
         </SettingsSection>
+
+        <PrivacySettingsSection
+          role="student"
+          showOnlineStatus={settings.showOnlineStatus}
+          onShowOnlineStatusChange={(checked) =>
+            persist(
+              { showOnlineStatus: checked },
+              {
+                msg: checked ? 'Online status visible' : 'Online status hidden',
+                icon: 'ph:broadcast',
+              },
+            )
+          }
+          studentPrivacy={{
+            values: {
+              profileVisibility: settings.profileVisibility,
+              showProgressToTutors: settings.showProgressToTutors,
+              showOnlineStatus: settings.showOnlineStatus,
+              showRatings: settings.showRatings,
+            },
+            onProfileVisibilityChange: (value) =>
+              persist(
+                { profileVisibility: value },
+                {
+                  msg:
+                    value === 'nobody'
+                      ? 'Profile hidden from tutors'
+                      : 'Profile visible to your tutors',
+                  icon: 'ph:eye',
+                },
+              ),
+            onShowProgressChange: (checked) =>
+              persist(
+                { showProgressToTutors: checked },
+                {
+                  msg: checked ? 'Progress visible to tutors' : 'Progress hidden',
+                  icon: 'ph:chart-line-up',
+                },
+              ),
+            onShowRatingsChange: (checked) =>
+              persist(
+                { showRatings: checked },
+                {
+                  msg: checked ? 'Name shown on reviews' : 'Reviews appear as anonymous',
+                  icon: 'ph:star',
+                },
+              ),
+          }}
+        />
 
         <SettingsSection title="Appearance" icon="ph:palette" iconColor="#8b5cf6">
           <SettingRow
@@ -237,58 +320,19 @@ export function StudentSettingsPage() {
           </SettingRow>
         </SettingsSection>
 
-        <PrivacySettingsSection
+        <AccountSettingsSection
+          email={profile.email}
+          onResetPassword={handleResetPassword}
+          resettingPassword={resettingPassword}
           role="student"
-          showOnlineStatus={settings.showOnlineStatus}
-          onShowOnlineStatusChange={(checked) =>
-            persist(
-              { showOnlineStatus: checked },
-              {
-                msg: checked ? 'Online status visible' : 'Online status hidden',
-                icon: 'ph:broadcast',
-              },
-            )
-          }
-          studentPrivacy={{
-            values: {
-              profileVisibility: settings.profileVisibility,
-              showProgressToTutors: settings.showProgressToTutors,
-              showOnlineStatus: settings.showOnlineStatus,
-              showRatings: settings.showRatings,
-            },
-            onProfileVisibilityChange: (value) =>
-              persist(
-                { profileVisibility: value },
-                {
-                  msg:
-                    value === 'nobody'
-                      ? 'Profile hidden from tutors'
-                      : 'Profile visible to your tutors',
-                  icon: 'ph:eye',
-                },
-              ),
-            onShowProgressChange: (checked) =>
-              persist(
-                { showProgressToTutors: checked },
-                {
-                  msg: checked ? 'Progress visible to tutors' : 'Progress hidden',
-                  icon: 'ph:chart-line-up',
-                },
-              ),
-            onShowRatingsChange: (checked) =>
-              persist(
-                { showRatings: checked },
-                {
-                  msg: checked ? 'Name shown on reviews' : 'Reviews appear as anonymous',
-                  icon: 'ph:star',
-                },
-              ),
-          }}
+          onTicketSubmitted={handleTicketSubmitted}
         />
 
-        <MyReportsSection reporterId={profile.uid} refreshKey={reportsRefreshKey} />
+        <div className="settings-section-span-2">
+          <LegalPoliciesSection profile={profile} helpPath="/student/help" />
+        </div>
 
-        <LegalPoliciesSection profile={profile} helpPath="/student/help" />
+        <MyReportsSection reporterId={profile.uid} refreshKey={reportsRefreshKey} />
 
         <SettingsSection title="Workplace tutorial" icon="ph:play-circle" iconColor="#06b6d4">
           <SettingRow
@@ -316,14 +360,6 @@ export function StudentSettingsPage() {
             </button>
           </SettingRow>
         </SettingsSection>
-
-        <AccountSettingsSection
-          email={profile.email}
-          onResetPassword={handleResetPassword}
-          resettingPassword={resettingPassword}
-          role="student"
-          onTicketSubmitted={handleTicketSubmitted}
-        />
       </div>
     </div>
   )

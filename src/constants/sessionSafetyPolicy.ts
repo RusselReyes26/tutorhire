@@ -32,10 +32,10 @@ export const SESSION_SAFETY_POLICY_SECTIONS = [
     title: '2. Online video sessions',
     paragraphs: [
       '2.1 Third-party video — Online sessions may use embedded video provided through a third-party service (for example, Jitsi). Video quality, connectivity, and availability depend on your device and internet connection. TutorHire is not responsible for third-party outages or technical failures.',
-      '2.2 Joining a session — Join links are available only for confirmed online appointments within the platform’s join window. Do not share session links with people who are not part of the booked session.',
+      '2.2 Joining a session — Students and tutors may join a confirmed online session 15 minutes before the scheduled start, through the scheduled end time. After the scheduled hour, anyone who stayed in the room may keep talking until End Session. Anyone who left, dropped, closed the tab, or lost the connection after that hour cannot rejoin. Do not share session links with people who are not part of the booked session.',
       '2.3 Recording — Do not record video or audio of a session without the explicit consent of all participants. Recording minors without parental consent is prohibited. Unauthorized recording may violate law and TutorHire policies.',
       '2.4 Appropriate conduct on video — Participants should dress appropriately, use a suitable background, and maintain a respectful learning environment. Sexual content, harassment, bullying, or displaying harmful material on camera is prohibited.',
-      '2.5 Parents and guardians — For younger students, a parent or guardian should be nearby or able to monitor the session when appropriate.',
+      '2.5 Parents and guardians — Parents can view the booking, pay, and message on the platform, but they cannot enter the video room. The student joins from their own student account. For younger students, a parent or guardian should still be nearby or able to monitor when appropriate.',
       '2.6 No-show and technical issues — If a participant cannot join due to technical problems, notify the other party through TutorHire messaging when possible. Payment, refund, and no-show rules are governed by the Booking Payment Terms and Account Suspension Policy.',
     ],
   },
@@ -63,7 +63,7 @@ export const SESSION_SAFETY_POLICY_SUMMARY = [
   'Tutors must be 18 years or older to register as a tutor.',
   'Minors: adult supervision recommended for home sessions; parents may monitor online sessions.',
   'Home visits: address shared only after deposit or confirmation; behave professionally; report safety issues immediately.',
-  'Video: no unauthorized recording; appropriate conduct; third-party video may have outages.',
+  'Video: students and tutors join 15 minutes before start through the scheduled hour; a drop after that hour cannot rejoin. Parents cannot enter the video room. No unauthorized recording; appropriate conduct; third-party video may have outages.',
   'Messaging: tutoring only; no off-platform payment or booking; harassment and fraud are prohibited.',
   'TutorHire does not provide background checks or visit insurance.',
 ] as const

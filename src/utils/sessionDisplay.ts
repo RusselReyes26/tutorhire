@@ -1,7 +1,7 @@
 import type { Appointment } from '@/types/appointment'
 import { getSessionLocationLabel } from '@/utils/appointmentDisplay'
 import { getInitials } from '@/utils/studentUi'
-import { isSessionJoinWindow, supportsVideoSession } from '@/utils/sessionVideo'
+import { canJoinVideoSession } from '@/utils/sessionVideo'
 
 export type SessionDisplayStatus =
   | 'live'
@@ -95,12 +95,9 @@ export function getSessionDisplayStatus(appt: Appointment): SessionDisplayStatus
   if (appt.status === 'cancelled') return 'cancelled'
   if (appt.status === 'completed') return 'completed'
 
-  const canBeLive =
-    supportsVideoSession(appt) &&
-    isSessionJoinWindow(appt.scheduledAt, appt.durationMinutes)
-  if (canBeLive) return 'live'
+  if (canJoinVideoSession(appt)) return 'live'
 
-  const pastEnd = Date.now() > sessionEndMs(appt) + 15 * 60 * 1000
+  const pastEnd = Date.now() > sessionEndMs(appt)
   if ((appt.status === 'confirmed' || appt.status === 'pending') && pastEnd) {
     return 'missed'
   }
@@ -129,7 +126,7 @@ export function appointmentToSession(appt: Appointment): SessionItem {
     location,
     notes: appt.notes?.trim() || '',
     startedAt: status === 'live' ? appt.scheduledAt : null,
-    canJoin: status === 'live' && mode === 'Online',
+    canJoin: canJoinVideoSession(appt) && mode === 'Online',
   }
 }
 

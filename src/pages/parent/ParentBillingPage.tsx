@@ -175,21 +175,26 @@ export function ParentBillingPage() {
               <div className="parent-bill-chart">
                 {chartBars.map((bar, i) => (
                   <div key={bar.key} className="parent-bill-chart-col">
-                    <span
-                      className="parent-bill-chart-val"
-                      style={{ color: bar.isCurrent ? '#06b6d4' : 'var(--text-faint)' }}
-                    >
-                      {formatPeso(bar.amount)}
-                    </span>
-                    <div
-                      className="parent-bill-chart-bar"
-                      style={{
-                        height: chartHeights[i] ?? 4,
-                        background: bar.isCurrent
-                          ? 'linear-gradient(180deg, #06b6d4, #0891b2)'
-                          : 'var(--bar-track)',
-                      }}
-                    />
+                    <div className="parent-bill-chart-track">
+                      <div
+                        className="parent-bill-chart-bar"
+                        style={{
+                          height: `${chartHeights[i] ?? 4}%`,
+                          background: bar.isCurrent
+                            ? 'linear-gradient(180deg, #06b6d4, #0891b2)'
+                            : 'var(--bar-track)',
+                        }}
+                      >
+                        {bar.amount > 0 ? (
+                          <span
+                            className="parent-bill-chart-val"
+                            style={{ color: bar.isCurrent ? '#06b6d4' : 'var(--text-faint)' }}
+                          >
+                            {formatPeso(bar.amount)}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
                     <span
                       className={`parent-bill-chart-label${bar.isCurrent ? ' current' : ''}`}
                     >
